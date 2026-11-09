@@ -1,4 +1,10 @@
-{ flake, pkgs, ... }:
+{
+  config,
+  flake,
+  lib,
+  pkgs,
+  ...
+}:
 let
   clusterData = import ../../../modules/data/cluster.nix;
   k3sPkgs = flake.inputs.nixpkgs-k3s.legacyPackages.${pkgs.stdenv.hostPlatform.system};
@@ -34,6 +40,18 @@ let
   };
 in
 {
+  # 125.6 GiB usable RAM: at most 108 GiB for guests leaves 17.6 GiB for
+  # the host kernel, filesystem cache and hypervisor services. Guest zram
+  # and guest hugepages do not make the host's shared memfd unswappable.
+  assertions = [
+    {
+      assertion =
+        lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
+        <= 110592;
+      message = "Artemis guest RAM exceeds its 108 GiB budget; preserve at least 17.6 GiB for the host.";
+    }
+  ];
+
   services.microvm-host = {
     enable = true;
     network = {
@@ -225,9 +243,10 @@ in
       # 4/5 → recurring apiserver flaps. Workers ran ~28% used; 28G is ample.
       # 28G→24G (2026-08-18): funds k3s-server-6; total stays 110592M.
       # 24G→30G (2026-10-26): fit a 5Gi CI test alongside this node's services.
-      # 30G→28G (2026-10-27): give worker-5 the same RAM without increasing
-      # the 116G VM total or reducing the host's ~9.6G reserve.
-      mem = 28672;
+      # 28G→24G (2026-11-09): restore host headroom; together with worker-5
+      # this reduces guest allocations from 116 to 108 GiB. Drain and
+      # redistribute workloads before the next single-VM restart.
+      mem = 24576;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-4/k3s-worker-4-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -254,8 +273,10 @@ in
       # 4/5 → recurring apiserver flaps. Workers ran ~28% used; 28G is ample.
       # 28G→24G (2026-08-18): funds k3s-server-6; total stays 110592M.
       # 24G→26G (2026-10-26): fit a 5Gi CI test without reducing pod requests.
-      # 26G→28G (2026-10-27): restore test-seat headroom as service requests grow.
-      mem = 28672;
+      # 28G→24G (2026-11-09): reserve host RAM instead of depending on NVMe
+      # paging of guest memory. Existing pod requests exceed the smaller
+      # allocatable: redistribute workloads before the single-VM restart.
+      mem = 24576;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-5/k3s-worker-5-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
