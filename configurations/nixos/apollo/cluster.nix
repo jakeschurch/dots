@@ -223,6 +223,11 @@ in
         "openebs.io/engine=mayastor"
       ];
       mayastorBlockDevice = "/dev/apollovg/mayastor-w1";
+      # margo-0u0.110: static kubelet CPU manager, so the Guaranteed io-engine
+      # gets 2 exclusive vCPUs for its SPDK reactors and no other pod shares
+      # them (vmetal docs/ioengine-exclusive-cpus.md). Takes effect on the
+      # VM's next restart; roll one worker at a time.
+      cpuManagerPolicy = "static";
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
       nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
       extraModules = [
@@ -247,6 +252,7 @@ in
         "openebs.io/engine=mayastor"
       ];
       mayastorBlockDevice = "/dev/nvmevg/mayastor-w2";
+      cpuManagerPolicy = "static"; # margo-0u0.110, see worker-1
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
       nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
       extraModules = [
