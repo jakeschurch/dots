@@ -22,7 +22,7 @@ let
   # 6 free groups after server-4), and the host runs NPS1 (one NUMA node), so
   # the straddle costs locality only, not a remote-memory penalty.
   l3Groups = lib.concatMap (g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3));
-  # Large workers (48 GiB, 32-40 vCPU since 2026-11-11): 200 pods leaves
+  # Large workers (56 GiB, 32-40 vCPU since 2026-11-11): 200 pods leaves
   # address headroom within each existing /24 PodCIDR. Servers stay at 80.
   largeWorkerCapacity = {
     services.k3s.extraFlags = [ "--kubelet-arg=--max-pods=200" ];
@@ -65,16 +65,18 @@ in
   # 188.5 GiB usable (MemTotal 197669332 kB, 2026-11-11). Guest RAM is a
   # shared memfd with no free page reporting, so every guest eventually pins
   # its whole allocation on the host (server-4: 9.7G resident + 2.5G swapped
-  # of 12G). Budget against allocation, not live MemAvailable. Floor: 30 GiB
-  # for the host (2026-11-11, owner): host services are <1 GiB, the rest is
-  # page cache for the VM disk images on the single 980 PRO, which is the IO
-  # this host is short of. 158.5 GiB = 162304 MiB for guests.
+  # of 12G). Budget against allocation, not live MemAvailable. Floor: 8 GiB
+  # for the host (owner decision, 2026-11-11): host services are <1 GiB; the
+  # rest is page cache for the VM disk images. A thinner floor means less
+  # host cache for the single 980 PRO and, if guests ever exceed it, host
+  # swap (or, with MemorySwapMax=0, an OOM-killed VM). 188.5 - 8 = 180.5 GiB
+  # = 184832 MiB for guests; allocated 12 + 3x56 = 180 GiB.
   assertions = [
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
-        <= 162304;
-      message = "Artemis guest RAM exceeds the 158.5 GiB budget; keep >= 30 GiB host headroom (page cache for the VM images).";
+        <= 184832;
+      message = "Artemis guest RAM exceeds the 180.5 GiB budget; keep >= 8 GiB host headroom.";
     }
   ];
 
@@ -247,9 +249,9 @@ in
       # rebalance runbook / the vmetal guard).
       vcpu = 40;
       cpuSet = l3Groups (lib.range 3 7);
-      # 44→48 GiB (2026-11-11): server-5/6's 24 GiB minus the 30 GiB host
-      # floor (assertion above) leaves 4 GiB per worker.
-      mem = 49152;
+      # 44→56 GiB (2026-11-11): (188.5 - 8 GiB host floor - 12 GiB
+      # server-4) / 3 = 56.2 GiB per worker (assertion above).
+      mem = 57344;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-4/k3s-worker-4-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -277,7 +279,7 @@ in
       readinessVsockPort = 9024;
       vcpu = 40; # 32→40: group 2 (freed by server-5/6) + 8-11, see worker-4
       cpuSet = l3Groups ([ 2 ] ++ lib.range 8 11);
-      mem = 49152; # 44→48 GiB, see worker-4
+      mem = 57344; # 44→56 GiB, see worker-4
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-5/k3s-worker-5-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -319,7 +321,7 @@ in
       readinessVsockPort = 9025;
       vcpu = 32; # unchanged: four groups, see worker-4
       cpuSet = l3Groups (lib.range 12 15);
-      mem = 49152; # 44→48 GiB, see worker-4
+      mem = 57344; # 44→56 GiB, see worker-4
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-6/k3s-worker-6-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
