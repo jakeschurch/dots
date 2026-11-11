@@ -176,7 +176,11 @@ in
 
     inherit (clusterData) sshKeys;
 
-    # Non-initial server — expands etcd quorum from 3 → 5
+    # Non-initial server: the only artemis etcd voter (margo-0u0.115, 2026-11-11).
+    # etcd is 3 members: server-1/2 on apollo + this one. artemis's consumer
+    # 980 PRO fsyncs at 71-77ms vs apollo's 23ms, so the commit majority stays
+    # on apollo. server-5/6 were removed from etcd and deleted here; an apollo
+    # reboot now takes the API down (2 of 3 voters), an artemis reboot does not.
     vms.k3s-server-4 = {
       extraModules = [ microvmCompat ];
       role = "server";
@@ -199,45 +203,6 @@ in
       # Migration gate: on only after this server's db/ was copied to it
       # (2026-11-10, second attempt). Leave on; turning it off is the rollback.
       etcdDisk.enable = true;
-    };
-
-    vms.k3s-server-5 = {
-      extraModules = [ microvmCompat ];
-      role = "server";
-      ip = "192.168.101.14";
-      mac = "02:00:00:00:00:14";
-      vsockCid = 14;
-      readinessVsockPort = 9014;
-      # 6 vCPU: 4 ran load ~9.5 (>2x oversubscribed) post-12G bump; host
-      # has 128 cores, plenty of headroom.
-      vcpu = 6;
-      cpuSet = l3Groups [ 2 ];
-      # 12G: 8G wedged repeatedly under the ~5G k3s server monolith +
-      # workload (full thrash 2026-06-12/13 even after kube-reserved+zram).
-      mem = 12288;
-      disk = 40;
-      # ext4 p4, fully preallocated (same as server-4): btrfs p5 discard=async
-      # added fsync latency for etcd.
-      rancherImagePath = "/var/lib/microvms/k3s-server-5/k3s-server-5-rancher.img";
-      nixStoreOverlayGiB = 8;
-    };
-
-    # Moved from apollo (was k3s-server-3) 2026-08-18 — etcd majority off the desktop.
-    vms.k3s-server-6 = {
-      extraModules = [ microvmCompat ];
-      role = "server";
-      ip = "192.168.101.15";
-      mac = "02:00:00:00:00:15";
-      vsockCid = 15;
-      readinessVsockPort = 9015;
-      vcpu = 6;
-      cpuSet = l3Groups [ 3 ];
-      mem = 12288;
-      disk = 40;
-      # ext4 p4, fully preallocated (same as server-4): btrfs p5 discard=async
-      # added fsync latency for etcd.
-      rancherImagePath = "/var/lib/microvms/k3s-server-6/k3s-server-6-rancher.img";
-      nixStoreOverlayGiB = 8;
     };
 
     # =========================================================================
@@ -368,9 +333,9 @@ in
     # tier at a time, each gated on the prior tier's vsock readiness
     # (microvm-readiness-signal → kubelet healthz). Same priority = parallel,
     # which bounced all workers at once (kyverno admission outage 2026-06-17).
-    # Workers first (no etcd impact), then etcd servers sequentially so the
-    # 5-member quorum never loses two at once. artemis holds 3 of 5 as of
-    # 2026-08-18 — a full host reboot here drops quorum.
+    # Workers first (no etcd impact), then the etcd server. artemis holds 1 of
+    # 3 voters since 2026-11-11 (margo-0u0.115), so a full host reboot here
+    # keeps quorum on apollo.
     k3s-worker-4 = {
       restartPriority = 0;
       restartTimeout = 300;
@@ -387,14 +352,6 @@ in
       restartPriority = 3;
       restartTimeout = 300;
     };
-    k3s-server-5 = {
-      restartPriority = 4;
-      restartTimeout = 300;
-    };
-    k3s-server-6 = {
-      restartPriority = 5;
-      restartTimeout = 300;
-    };
   };
 
   # Host CPU isolation (margo-0u0.87; replaces the CPUAffinity pins of
@@ -405,12 +362,10 @@ in
   # k3s-cluster module. Nothing else is fenced: host units may run anywhere
   # and yield by weight, and L3 group 0 is left to them.
   systemd.services = {
-    # IOWeight=1000 (workers keep the default 100): etcd voters get a 10:1 IO
+    # IOWeight=1000 (workers keep the default 100): the etcd voter gets a 10:1 IO
     # edge over the workers on the shared 980 PRO. Only enforced because
     # iocost is on for nvme0n1 (storage.nix); applies on daemon-reload.
     "microvm@k3s-server-4".serviceConfig.IOWeight = 1000;
-    "microvm@k3s-server-5".serviceConfig.IOWeight = 1000;
-    "microvm@k3s-server-6".serviceConfig.IOWeight = 1000;
     # Host batch work yields to the VMs, CPU and IO (margo-0u0.87). artemis
     # runs no restic; btrbk's snapshots are cheap metadata operations.
     nix-daemon.serviceConfig = {

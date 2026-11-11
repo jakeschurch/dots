@@ -71,7 +71,8 @@
   ];
 
   # Cilium LB-VIP endpoint set — {ip, name} per server, emitted as the Endpoints
-  # nodeName for eTP=Local locality. Full 5-server list declared on both hosts.
+  # nodeName for eTP=Local locality. Full server list (3 since 2026-11-11,
+  # margo-0u0.115) declared on both hosts.
   lbVipServers = [
     {
       ip = "192.168.100.10";
@@ -84,14 +85,6 @@
     {
       ip = "192.168.101.13";
       name = "k3s-server-4";
-    }
-    {
-      ip = "192.168.101.14";
-      name = "k3s-server-5";
-    }
-    {
-      ip = "192.168.101.15";
-      name = "k3s-server-6";
     }
   ];
 }
