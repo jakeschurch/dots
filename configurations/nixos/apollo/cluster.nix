@@ -1,8 +1,24 @@
-{ flake, pkgs, ... }:
+{
+  flake,
+  lib,
+  pkgs,
+  ...
+}:
 let
   clusterData = import ../../../modules/data/cluster.nix;
   k3sPkgs = flake.inputs.nixpkgs-k3s.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   self = clusterData.hosts.apollo;
+  # Host CPU isolation (margo-0u0.87). apollo is a Ryzen 9 5950X: CCD0 =
+  # cores 0-7 + SMT siblings 16-23, CCD1 = cores 8-15 + 24-31 (one L3 per
+  # CCD, one NUMA node). Only the etcd voters are pinned: two whole cores
+  # each on CCD1. The workers float on every other thread, so the busiest
+  # guests never land on etcd's cores and are no longer boxed into 8 threads
+  # of CCD0 next to the desktop (worker-1: load 173 on 8 vCPU, 2026-11-11).
+  etcdCpus = {
+    k3s-server-1 = lib.range 8 9 ++ lib.range 24 25;
+    k3s-server-2 = lib.range 10 11 ++ lib.range 26 27;
+  };
+  workerCpus = lib.subtractLists (lib.concatLists (lib.attrValues etcdCpus)) (lib.range 0 31);
   peer = clusterData.hosts.artemis;
   microvmCompat = {
     disabledModules = [
@@ -157,6 +173,7 @@ in
       vsockCid = 10;
       readinessVsockPort = 9010;
       vcpu = 4; # bumped from 2: etcd raft consensus was hitting CPU scheduling jitter at 2 vCPU (2026-05-04)
+      cpuSet = etcdCpus.k3s-server-1;
       mem = 12288; # 8→12Gi (2026-07-10): 8Gi starved the etcd voters (~122% of allocatable, 33k+ Event bloat) → apiserver lease writes timed out → ~2-min leader-election storms + registry 520s. Matches servers 4/5.
       # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
       # Migration gate: on only after this server's db/ was copied to it
@@ -173,6 +190,7 @@ in
       vsockCid = 11;
       readinessVsockPort = 9011;
       vcpu = 3; # 4→3 (2026-06-28): 1 core freed for host; etcd floor is 2, 3 has headroom
+      cpuSet = etcdCpus.k3s-server-2;
       mem = 12288; # 8→12Gi (2026-07-10): 8Gi starved the etcd voters (~122% of allocatable, 33k+ Event bloat) → apiserver lease writes timed out → ~2-min leader-election storms + registry 520s. Matches servers 4/5.
       # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
       # Migration gate: on only after this server's db/ was copied to it
@@ -197,6 +215,7 @@ in
       vsockCid = 20;
       readinessVsockPort = 9020;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
+      cpuSet = workerCpus; # float, off the etcd cores
       mem = 28000;
       disk = 100;
       extraLabels = [
@@ -219,6 +238,7 @@ in
       vsockCid = 21;
       readinessVsockPort = 9021;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
+      cpuSet = workerCpus; # float, off the etcd cores
       mem = 28000;
       disk = 100;
       dataDisk = 250;
@@ -269,43 +289,39 @@ in
     };
   };
 
-  # CPU affinity pinning (foundrybox-oh4q.4). Confine each guest's
-  # cloud-hypervisor process to a DISJOINT set of WHOLE physical cores so the
-  # host scheduler stops migrating vCPU threads across guests and no two guests
-  # share an SMT pair. apollo has 16 physical cores; the SMT sibling of core N
-  # is thread N+16.
+  # Host CPU isolation (margo-0u0.87; replaces the CPUAffinity pins of
+  # foundrybox-oh4q.4). The cpusets are services.k3s-cluster.vms.<name>.cpuSet
+  # above (AllowedCPUs=, see etcdCpus); the system-microvm and virtiofsd slice
+  # weights (CPUWeight/IOWeight 1000) come from vmetal's k3s-cluster module.
+  # etcd's CPUs are kept off the workers only: the desktop (user.slice) and
+  # the rest of the host may still run on CPUs 8-11/24-27. Fencing them off
+  # everything would take a quarter of the desktop's 32 threads for two
+  # guests that idle most of the time; under contention the weights (VMs 1000
+  # vs user.slice 50 and batch work 50) put etcd first.
   systemd.services = {
-    "microvm@k3s-worker-1".serviceConfig.CPUAffinity = "0-3 16-19";
-    "microvm@k3s-worker-2".serviceConfig.CPUAffinity = "4-7 20-23";
-    "microvm@k3s-server-1".serviceConfig = {
-      CPUAffinity = "8-9 24-25";
-      IOWeight = 1000;
-    };
-    "microvm@k3s-server-2".serviceConfig = {
-      CPUAffinity = "10-11 26-27";
-      IOWeight = 1000;
+    # IOWeight=1000 (workers keep the default 100): etcd voters get a 10:1 IO
+    # edge over the workers. Only enforced because iocost is on for nvme0n1
+    # (storage.nix); applies on daemon-reload.
+    "microvm@k3s-server-1".serviceConfig.IOWeight = 1000;
+    "microvm@k3s-server-2".serviceConfig.IOWeight = 1000;
+    # Host batch work yields to the VMs and the desktop, CPU and IO
+    # (margo-0u0.87). The hourly backup's weights sit with it in storage.nix.
+    nix-daemon.serviceConfig = {
+      CPUWeight = 50;
+      IOWeight = 50;
     };
   };
 
   # CPU and IO priority of the VMs over user sessions (2026-11-01). Local
-  # builds, test runs and games run in user.slice (or nix-daemon.service in
-  # system.slice) and starved the VMs: worker-1 showed 0.29 CPU steal per vCPU
-  # and an apollo stall took JetStream quorum down at 15:58 UTC.
-  # cpu.weight and io.weight (iocost is on for nvme0n1, see storage.nix) only
-  # divide contended capacity between siblings, so one weight on the VM units is
-  # not enough:
-  #  - root: system.slice and user.slice both default to 100, so a weight inside
-  #    system.slice alone leaves the VMs at half of a contended machine at best.
-  #    user.slice yields (drop-in: the unit file is systemd's own).
-  #  - system.slice: system-microvm.slice outweighs nix-daemon and the rest, and
-  #    so does virtiofsd's slice. "-" is escaped in slice names, so
-  #    system-microvm\x2dvirtiofsd.slice is a sibling, not a child, of
-  #    system-microvm.slice. It carries the guests' /nix/store and so is in
-  #    their IO path.
-  #  - inside system-microvm.slice, the per-VM IOWeight/CPUAffinity above are
-  #    unchanged: etcd servers keep their 10:1 IO edge over the workers.
-  # Idle machines are unaffected; weights apply only under contention. Slice
-  # weights apply on daemon-reload, no VM restart.
+  # builds, test runs and games run in user.slice and starved the VMs:
+  # worker-1 showed 0.29 CPU steal per vCPU and an apollo stall took JetStream
+  # quorum down at 15:58 UTC. cpu.weight and io.weight (iocost is on for
+  # nvme0n1, see storage.nix) only divide contended capacity between siblings:
+  # at the root, system.slice and user.slice both default to 100, so the VM
+  # slices' weight inside system.slice alone leaves the VMs at half of a
+  # contended machine at best. user.slice yields (drop-in: the unit file is
+  # systemd's own). Idle machines are unaffected; weights apply only under
+  # contention, on daemon-reload, no VM restart.
   systemd.slices = {
     user = {
       overrideStrategy = "asDropin";
@@ -313,14 +329,6 @@ in
         CPUWeight = 50;
         IOWeight = 50;
       };
-    };
-    system-microvm.sliceConfig = {
-      CPUWeight = 1000;
-      IOWeight = 1000;
-    };
-    "system-microvm\\x2dvirtiofsd".sliceConfig = {
-      CPUWeight = 1000;
-      IOWeight = 1000;
     };
   };
 

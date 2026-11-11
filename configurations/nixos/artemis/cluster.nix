@@ -10,7 +10,14 @@ let
   k3sPkgs = flake.inputs.nixpkgs-k3s.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   self = clusterData.hosts.artemis;
   peer = clusterData.hosts.apollo;
-  # 2026-11-09: large workers have44GiB/34vCPU;200 pods leaves
+  # Host CPU isolation (margo-0u0.87). artemis is an EPYC 7702P, NPS1: 16 L3
+  # groups (CCXs) of 4 cores; group g = cores 4g..4g+3 plus their SMT siblings
+  # 64+4g..64+4g+3 (lscpu -e=CPU,CORE,CACHE, 2026-11-11). Every VM gets whole
+  # groups, so no guest shares an L3 or an SMT pair with another, and group 0
+  # (CPU 0: housekeeping, IRQs, virtiofsd, nix-daemon) stays the host's.
+  # Each worker sits inside one NPS2 half (cores 0-31 / 32-63).
+  l3Groups = lib.concatMap (g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3));
+  # 2026-11-09: large workers have44GiB/32vCPU;200 pods leaves
   # address headroom within each existing /24 PodCIDR. Servers stay at80.
   largeWorkerCapacity = {
     services.k3s.extraFlags = [ "--kubelet-arg=--max-pods=200" ];
@@ -180,6 +187,7 @@ in
       # 6 vCPU: 4 ran load ~9.5 (>2x oversubscribed) post-12G bump; host
       # has 128 cores, plenty of headroom.
       vcpu = 6;
+      cpuSet = l3Groups [ 1 ]; # one L3 group: 8 threads for 6 vCPUs
       # 12G: 8G wedged repeatedly under the ~5G k3s server monolith +
       # workload (full thrash 2026-06-12/13 even after kube-reserved+zram).
       mem = 12288;
@@ -203,6 +211,7 @@ in
       # 6 vCPU: 4 ran load ~9.5 (>2x oversubscribed) post-12G bump; host
       # has 128 cores, plenty of headroom.
       vcpu = 6;
+      cpuSet = l3Groups [ 2 ];
       # 12G: 8G wedged repeatedly under the ~5G k3s server monolith +
       # workload (full thrash 2026-06-12/13 even after kube-reserved+zram).
       mem = 12288;
@@ -222,6 +231,7 @@ in
       vsockCid = 15;
       readinessVsockPort = 9015;
       vcpu = 6;
+      cpuSet = l3Groups [ 3 ];
       mem = 12288;
       disk = 40;
       # ext4 p4, fully preallocated (same as server-4): btrfs p5 discard=async
@@ -253,10 +263,15 @@ in
       mac = "02:00:00:00:00:23";
       vsockCid = 23;
       readinessVsockPort = 9023;
-      vcpu = 34;
+      # 34→32 (margo-0u0.87): four whole L3 groups are 32 threads, and 34
+      # vCPUs on them would oversubscribe by construction (the 2026-11-09
+      # pins ran 34 on 28). Five groups per worker do not fit: 3×5 + 3 server
+      # groups = 18 of 16. Total guest vCPUs 114 on the 120 threads of groups
+      # 1-15; group 0 stays the host's. Takes effect on the VM's next restart.
+      vcpu = 32;
+      cpuSet = l3Groups (lib.range 4 7);
       # 2026-11-09: RAM day funds 44 GiB per worker while retaining
-      # 20.5 GiB host headroom. 34 vCPUs share the host scheduler;
-      # total guest vCPUs are 120 on 128 SMT threads, without pinning.
+      # 20.5 GiB host headroom.
       mem = 45056;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-4/k3s-worker-4-rancher.img";
@@ -278,10 +293,10 @@ in
       mac = "02:00:00:00:00:24";
       vsockCid = 24;
       readinessVsockPort = 9024;
-      vcpu = 34;
+      vcpu = 32; # 34→32, see worker-4
+      cpuSet = l3Groups (lib.range 8 11);
       # 2026-11-09: RAM day funds 44 GiB per worker while retaining
-      # 20.5 GiB host headroom. 34 vCPUs share the host scheduler;
-      # total guest vCPUs are 120 on 128 SMT threads, without pinning.
+      # 20.5 GiB host headroom.
       mem = 45056;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-5/k3s-worker-5-rancher.img";
@@ -321,10 +336,10 @@ in
       mac = "02:00:00:00:00:25";
       vsockCid = 25;
       readinessVsockPort = 9025;
-      vcpu = 34;
+      vcpu = 32; # 34→32, see worker-4
+      cpuSet = l3Groups (lib.range 12 15);
       # 2026-11-09: RAM day funds 44 GiB per worker while retaining
-      # 20.5 GiB host headroom. 34 vCPUs share the host scheduler;
-      # total guest vCPUs are 120 on 128 SMT threads, without pinning.
+      # 20.5 GiB host headroom.
       mem = 45056;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-6/k3s-worker-6-rancher.img";
@@ -375,48 +390,34 @@ in
     };
   };
 
-  # CPU affinity pinning (foundrybox-oh4q.4). Confine each guest's
-  # cloud-hypervisor process to a DISJOINT set of WHOLE physical cores so the
-  # host scheduler stops migrating vCPU threads across guests and no two guests
-  # share an SMT pair. artemis has 64 physical cores; the SMT sibling of core N
-  # is thread N+64. Sets are NPS2-boundary-aware (node0=cores 0-31,
-  # node1=cores 32-63) so they upgrade cleanly if NPS2 is ever enabled.
+  # Host CPU isolation (margo-0u0.87; replaces the CPUAffinity pins of
+  # foundrybox-oh4q.4, which were not L3-aligned and gave each 34-vCPU worker
+  # 28 threads). The cpusets are services.k3s-cluster.vms.<name>.cpuSet above
+  # (AllowedCPUs=, whole L3 groups via l3Groups); the system-microvm and
+  # virtiofsd slice weights (CPUWeight/IOWeight 1000) come from vmetal's
+  # k3s-cluster module. Nothing else is fenced: host units may run anywhere
+  # and yield by weight, and L3 group 0 is left to them.
   systemd.services = {
-    "microvm@k3s-worker-4".serviceConfig.CPUAffinity = "0-13 64-77";
-    "microvm@k3s-worker-5".serviceConfig.CPUAffinity = "14-27 78-91";
-    "microvm@k3s-worker-6".serviceConfig.CPUAffinity = "32-45 96-109";
     # IOWeight=1000 (workers keep the default 100): etcd voters get a 10:1 IO
     # edge over the workers on the shared 980 PRO. Only enforced because
     # iocost is on for nvme0n1 (storage.nix); applies on daemon-reload.
-    "microvm@k3s-server-4".serviceConfig = {
-      CPUAffinity = "28-30 92-94";
-      IOWeight = 1000;
-    };
-    "microvm@k3s-server-5".serviceConfig = {
-      CPUAffinity = "46-48 110-112";
-      IOWeight = 1000;
-    };
-    "microvm@k3s-server-6".serviceConfig = {
-      CPUAffinity = "49-51 113-115";
-      IOWeight = 1000;
+    "microvm@k3s-server-4".serviceConfig.IOWeight = 1000;
+    "microvm@k3s-server-5".serviceConfig.IOWeight = 1000;
+    "microvm@k3s-server-6".serviceConfig.IOWeight = 1000;
+    # Host batch work yields to the VMs, CPU and IO (margo-0u0.87). artemis
+    # runs no restic; btrbk's snapshots are cheap metadata operations.
+    nix-daemon.serviceConfig = {
+      CPUWeight = 50;
+      IOWeight = 50;
     };
   };
 
-  # CPU and IO priority of the VMs over everything else, mirroring apollo
-  # (apollo/cluster.nix, 2026-11-01). Weights only divide contended capacity
-  # between siblings, so the per-VM IOWeight above needs the parents too:
-  #  - root: system.slice and user.slice both default to 100; user.slice
-  #    yields (drop-in: the unit file is systemd's own). artemis is headless,
-  #    but ssh sessions and ad-hoc builds/benchmarks land there.
-  #  - system.slice: system-microvm.slice outweighs nix-daemon, btrbk, scrub
-  #    and the rest, and so does virtiofsd's slice. "-" is escaped in slice
-  #    names, so system-microvm\x2dvirtiofsd.slice is a sibling, not a child,
-  #    of system-microvm.slice; it serves the guests' /nix/store, /etc/ssh and
-  #    age keys and so is in their IO path.
-  #  - inside system-microvm.slice, the per-VM IOWeight above gives the etcd
-  #    servers their 10:1 edge over the workers.
-  # Idle machines are unaffected; weights apply only under contention. Slice
-  # weights apply on daemon-reload, no VM restart.
+  # The VMs over interactive use, mirroring apollo (2026-11-01, unchanged):
+  # at the root, system.slice and user.slice both default to 100; user.slice
+  # yields (drop-in: the unit file is systemd's own). artemis is headless, but
+  # ssh sessions and ad-hoc builds/benchmarks land there. Idle machines are
+  # unaffected; weights apply only under contention, on daemon-reload, no VM
+  # restart.
   systemd.slices = {
     user = {
       overrideStrategy = "asDropin";
@@ -424,14 +425,6 @@ in
         CPUWeight = 50;
         IOWeight = 50;
       };
-    };
-    system-microvm.sliceConfig = {
-      CPUWeight = 1000;
-      IOWeight = 1000;
-    };
-    "system-microvm\\x2dvirtiofsd".sliceConfig = {
-      CPUWeight = 1000;
-      IOWeight = 1000;
     };
   };
 
