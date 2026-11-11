@@ -232,7 +232,11 @@
   # swap while the hourly restic backup filled the page cache, and the
   # worker VMs logged NVMe-oF admin timeouts and path loss (18:57 and 19:21
   # on 2026-11-10); the 18:57 stall cost an etcd leader. (2026-11-10)
-  boot.kernel.sysctl."vm.swappiness" = 10;
+  # 10 -> 1 (2026-11-11, set live first): ~39 GB was still swapped, the
+  # desktop's own anon (user.slice 17.6 GiB in swap) included. The VMs can
+  # no longer swap at all (system-microvm.slice MemorySwapMax=0, cluster.nix),
+  # so the only anon left to swap is the desktop's: reclaim cache instead.
+  boot.kernel.sysctl."vm.swappiness" = 1;
 
   # This value defines the first NixOS version you installed on this machine.
   # Do NOT change this value unless you have manually inspected all changes it would make.

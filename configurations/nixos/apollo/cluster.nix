@@ -303,8 +303,9 @@ in
   # etcd's CPUs are kept off the workers only: the desktop (user.slice) and
   # the rest of the host may still run on CPUs 8-11/24-27. Fencing them off
   # everything would take a quarter of the desktop's 32 threads for two
-  # guests that idle most of the time; under contention the weights (VMs 1000
-  # vs user.slice 50 and batch work 50) put etcd first.
+  # guests that idle most of the time; under contention the CPU weights (VMs
+  # 1000 vs user.slice 50 and batch work 50) put etcd first. IO no longer
+  # does since 2026-11-11 (user.slice IOWeight 1000, see systemd.slices).
   systemd.services = {
     # IOWeight=1000 (workers keep the default 100): etcd voters get a 10:1 IO
     # edge over the workers. Only enforced because iocost is on for nvme0n1
@@ -339,17 +340,36 @@ in
   # nvme0n1, see storage.nix) only divide contended capacity between siblings:
   # at the root, system.slice and user.slice both default to 100, so the VM
   # slices' weight inside system.slice alone leaves the VMs at half of a
-  # contended machine at best. user.slice yields (drop-in: the unit file is
-  # systemd's own). Idle machines are unaffected; weights apply only under
+  # contended machine at best. user.slice yields CPU (drop-in: the unit file
+  # is systemd's own). Idle machines are unaffected; weights apply only under
   # contention, on daemon-reload, no VM restart.
+  #
+  # IO reversed 2026-11-11 (owner, desktop responsiveness): user.slice
+  # IOWeight 50 -> 1000, so under contention on nvme0n1 the desktop gets ~10:1
+  # over system.slice (100), which holds every VM. Set live via set-property
+  # the same day, but that runtime drop-in (50-IOWeight.conf) sorted before
+  # this file's overrides.conf and never took effect (io.weight stayed 50):
+  # this switch is the first time 1000 applies. Watch etcd: the server-1/2
+  # etcd images are on nvme0n1p4, the same device as /home and swap, and
+  # apollo holds 2 of the 3 etcd voters. Roll back to 50 here if etcd commit
+  # latency regresses under desktop IO.
   systemd.slices = {
     user = {
       overrideStrategy = "asDropin";
       sliceConfig = {
         CPUWeight = 50;
-        IOWeight = 50;
+        IOWeight = 1000;
       };
     };
+    # Guest RAM is a shared memfd (shmem): swapping it out stalls the guest
+    # kernel on a page fault it cannot see, and with no free page reporting
+    # the host never gets it back anyway. ~30 GB of VM memory sat in swap on
+    # 2026-11-11 (server-2 alone 5.9 GB). Set live that day, persisted here.
+    # vmetal sets this slice's CPU/IO weights; this only adds the swap cap.
+    # Existing swap entries stay until the guest touches them or the VM
+    # restarts. Consequence: VM memory must fit in RAM next to the desktop,
+    # which is what the worker sizes above are budgeted for.
+    system-microvm.sliceConfig.MemorySwapMax = 0;
   };
 
   # NAT for microVM external network access
