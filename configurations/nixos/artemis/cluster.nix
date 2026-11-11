@@ -409,6 +409,9 @@ in
     nix-daemon.serviceConfig = {
       CPUWeight = 50;
       IOWeight = 50;
+      # Builds (the daemon and its build children) stay on L3 group 0, the
+      # only threads no VM is allowed on (l3Groups [ 0 ]). (margo-0u0.87)
+      AllowedCPUs = "0-3,64-67";
     };
   };
   # Builds run SCHED_IDLE, so they only use CPU time that no vCPU wants (see

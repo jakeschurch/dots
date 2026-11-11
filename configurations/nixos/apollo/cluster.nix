@@ -309,6 +309,12 @@ in
     nix-daemon.serviceConfig = {
       CPUWeight = 50;
       IOWeight = 50;
+      # Builds (the daemon and its build children) stay on CCD1's non-etcd
+      # threads: off the etcd cores (8-11,24-27) and off CCD0, where the
+      # desktop and most worker time land. apollo has no VM-free threads
+      # (workers float on everything but etcd's cores); SCHED_IDLE below lets
+      # a worker vCPU preempt a build here at once. (margo-0u0.87)
+      AllowedCPUs = "12-15,28-31";
     };
   };
   # CPUWeight only divides contended CPU time; it does not stop a vCPU thread
