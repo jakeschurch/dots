@@ -1,4 +1,5 @@
 {
+  config,
   flake,
   lib,
   pkgs,
@@ -50,6 +51,25 @@ let
   };
 in
 {
+  # Guest RAM budget (2026-11-11). Guest RAM is a shared memfd with no free
+  # page reporting, so each guest ends up holding its whole allocation, and
+  # since 2026-11-11 it cannot swap (system-microvm.slice MemorySwapMax=0
+  # below). What is left of 125.7 GiB is the desktop's: at 78.7 GiB of guests
+  # the host swapped ~39 GB (user.slice 17.5 GiB of it) and the desktop
+  # stalled. 72 GiB of guests leaves ~26 GiB over the desktop's measured
+  # ~20 GiB anon (2.9 resident + 17.5 swapped) and ~7 GiB of host overhead
+  # (unreclaimable slab, VMM processes, services): the owner asked for 15-20
+  # GiB of desktop headroom, and the rest is page cache for the VM images.
+  # Raise a guest only by shrinking another, or move pods to artemis.
+  assertions = [
+    {
+      assertion =
+        lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
+        <= 73728;
+      message = "apollo guest RAM exceeds the 72 GiB budget; keep the desktop's headroom (no host swapping).";
+    }
+  ];
+
   services.microvm-host = {
     enable = true;
     network = {
@@ -216,7 +236,15 @@ in
       readinessVsockPort = 9020;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
-      mem = 28000;
+      # 28000 -> 24576 (2026-11-11, desktop headroom, see the budget
+      # assertion at the top). Guest MemTotal-MemAvailable peaked at
+      # 14.4 GiB (worker-1) / 15.4 GiB (worker-2) over the day before (local
+      # Prometheus; Thanos was down); allocatable drops from
+      # 23.3 to ~19.9 GiB (1Gi system + 256Mi kube reserved, 256Mi eviction,
+      # 2Gi hugepages). Steady non-CI requests were 8.5 / 14.8 GiB; CI spills
+      # here only after artemis, which gains 12 GiB in the same change.
+      # Takes effect on the VM's next restart.
+      mem = 24576;
       disk = 100;
       extraLabels = [
         "workload=storage"
@@ -244,7 +272,7 @@ in
       readinessVsockPort = 9021;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
-      mem = 28000;
+      mem = 24576; # 28000 -> 24576 (2026-11-11), see worker-1
       disk = 100;
       dataDisk = 250;
       extraLabels = [
