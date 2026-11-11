@@ -110,6 +110,9 @@ in
   # (iocost, below) are what actually bound it; CPU idle/nice also apply.
   systemd.services.restic-backups-home.serviceConfig = {
     Nice = 19;
+    # SCHED_IDLE orders its threads inside its own cgroup only; the cgroup
+    # weight is what yields to the VM and user slices (margo-0u0.87).
+    CPUWeight = 50;
     CPUSchedulingPolicy = "idle";
     IOSchedulingClass = "idle";
     IOWeight = 10;
