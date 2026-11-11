@@ -227,6 +227,13 @@
   # ethernet when the cable is in, wifi otherwise. (2026-09-01)
   boot.kernel.sysctl."net.ipv4.conf.all.arp_filter" = 1;
 
+  # Prefer reclaiming page cache over swapping out anonymous memory (the
+  # microvm guests' RAM). At the default 60, apollo carried 60-70 GiB of
+  # swap while the hourly restic backup filled the page cache, and the
+  # worker VMs logged NVMe-oF admin timeouts and path loss (18:57 and 19:21
+  # on 2026-11-10); the 18:57 stall cost an etcd leader. (2026-11-10)
+  boot.kernel.sysctl."vm.swappiness" = 10;
+
   # This value defines the first NixOS version you installed on this machine.
   # Do NOT change this value unless you have manually inspected all changes it would make.
   system.stateVersion = "25.05"; # Did you read the comment?
