@@ -1651,11 +1651,11 @@
       },
       "locked": {
         "dir": "vmetal",
-        "lastModified": 1794419572,
-        "narHash": "sha256-fro3ObbIAO5zPQcJs92fh75n4SXj3ZLQyHzOqLtN6pc=",
+        "lastModified": 1794429400,
+        "narHash": "sha256-S+LbvhrmjfCxd51ZMc2JYaAUSFZtek/ots/scM1vKCQ=",
         "ref": "v1",
-        "rev": "44efc8e78d92c313d8dc3a9c87b4e5e6a575ba5f",
-        "revCount": 5715,
+        "rev": "c9ec7c7a80a8d2c1cdf731160010f22db9c9ca18",
+        "revCount": 5752,
         "type": "git",
         "url": "https://git.jakeschurch.com/jake/homelab"
       },

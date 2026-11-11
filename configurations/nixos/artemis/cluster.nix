@@ -280,6 +280,11 @@ in
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
       nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
       extraLabels = [ "openebs.io/engine=mayastor" ];
+      # margo-0u0.110: static kubelet CPU manager, so the Guaranteed io-engine
+      # gets 2 exclusive vCPUs for its SPDK reactors and no other pod shares
+      # them (vmetal docs/ioengine-exclusive-cpus.md). Takes effect on the
+      # VM's next restart; roll one worker at a time.
+      cpuManagerPolicy = "static";
       extraModules = [
         microvmCompat
         largeWorkerCapacity
@@ -317,6 +322,7 @@ in
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
       nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
       extraLabels = [ "openebs.io/engine=mayastor" ];
+      cpuManagerPolicy = "static"; # margo-0u0.110, see worker-4
       extraModules = [
         microvmCompat
         largeWorkerCapacity
@@ -348,6 +354,7 @@ in
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
       nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
       extraLabels = [ "openebs.io/engine=mayastor" ];
+      cpuManagerPolicy = "static"; # margo-0u0.110, see worker-4
       extraModules = [
         microvmCompat
         largeWorkerCapacity
