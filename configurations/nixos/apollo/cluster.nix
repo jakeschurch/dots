@@ -311,6 +311,13 @@ in
       IOWeight = 50;
     };
   };
+  # CPUWeight only divides contended CPU time; it does not stop a vCPU thread
+  # that wakes up from queueing behind a running build thread on the same CPU.
+  # After the 2026-11-11 switch, apollo workers still saw 11-37% steal
+  # with nix-daemon at 6.5 cores. SCHED_IDLE builds are preempted as soon as
+  # anything else wants the CPU, so builds only use otherwise idle time.
+  nix.daemonCPUSchedPolicy = "idle";
+  nix.daemonIOSchedClass = "idle";
 
   # CPU and IO priority of the VMs over user sessions (2026-11-01). Local
   # builds, test runs and games run in user.slice and starved the VMs:

@@ -411,6 +411,11 @@ in
       IOWeight = 50;
     };
   };
+  # Builds run SCHED_IDLE, so they only use CPU time that no vCPU wants (see
+  # apollo/cluster.nix): weights divide contended time but do not stop a
+  # waking vCPU from queueing behind a running build thread.
+  nix.daemonCPUSchedPolicy = "idle";
+  nix.daemonIOSchedClass = "idle";
 
   # The VMs over interactive use, mirroring apollo (2026-11-01, unchanged):
   # at the root, system.slice and user.slice both default to 100; user.slice
