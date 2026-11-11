@@ -188,11 +188,9 @@ in
       rancherImagePath = "/var/lib/microvms/k3s-server-4/k3s-server-4-rancher.img";
       nixStoreOverlayGiB = 8;
       # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
-      # Migration gate, OFF: the 2026-11-10 attempt stopped before the VM
-      # stop/copy (apollo NVMe-oF stalls during the pre-stop soak). The
-      # formatted, still-empty k3s-server-4-etcd.img stays on disk; flip this
-      # on again at runbook step 2 when retrying.
-      etcdDisk.enable = false;
+      # Migration gate: on only after this server's db/ was copied to it
+      # (2026-11-10, second attempt). Leave on; turning it off is the rollback.
+      etcdDisk.enable = true;
     };
 
     vms.k3s-server-5 = {
