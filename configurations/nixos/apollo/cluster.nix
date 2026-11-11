@@ -169,6 +169,10 @@ in
       readinessVsockPort = 9011;
       vcpu = 3; # 4→3 (2026-06-28): 1 core freed for host; etcd floor is 2, 3 has headroom
       mem = 12288; # 8→12Gi (2026-07-10): 8Gi starved the etcd voters (~122% of allocatable, 33k+ Event bloat) → apiserver lease writes timed out → ~2-min leader-election storms + registry 520s. Matches servers 4/5.
+      # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
+      # Migration gate: on only after this server's db/ was copied to it
+      # (2026-11-10). Leave on; turning it off is the rollback.
+      etcdDisk.enable = true;
     };
 
     # k3s-server-3 moved to artemis as k3s-server-6 (2026-08-18).
