@@ -1,8 +1,8 @@
 { pkgs, lib, ... }:
 let
   # The single NVMe that holds everything latency-sensitive on artemis: the
-  # etcd voters' disks (k3s-server-4 on ext4 /var/lib/microvms = nvme0n1p4,
-  # k3s-server-5/6 on btrfs /microvm-disks = nvme0n1p5), the worker-4/5/6
+  # etcd voter's disks (k3s-server-4 on ext4 /var/lib/microvms = nvme0n1p4;
+  # server-5/6 were removed 2026-11-11, margo-0u0.115), the worker-4/5/6
   # rancher/kata/mayastor-pool images, swap and the host root. Resolved by
   # by-id (same path as disko-config.nix) so a future second NVMe cannot shift
   # the nvme0n1 name under us. The cold-wN worker disks are LVs on the WD HDD
@@ -12,7 +12,8 @@ let
 in
 {
   # Weekly scrub of "/" reads the whole ~1.2 TiB btrfs partition, which carries
-  # /microvm-disks (k3s-server-5/6 etcd). It used to fire Mon 00:00, 42 min
+  # /microvm-disks (worker images; held server-5/6 etcd until 2026-11-11).
+  # It used to fire Mon 00:00, 42 min
   # before fstrim.timer (Mon ~00:42), with no rate limit: an unthrottled
   # full-device read on the disk the etcd voters fsync against. apollo's 990 PRO
   # also hung its controller twice under scrub (apollo/storage.nix), so keep the

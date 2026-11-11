@@ -276,7 +276,8 @@ in
     # which bounced all workers at once (kyverno admission outage 2026-06-17),
     # and previously had server-2/server-3 sharing priority 1 — restarting two
     # etcd members simultaneously. Workers first, then etcd servers strictly
-    # sequentially so the 5-member quorum never loses two at once.
+    # sequentially so etcd never loses two voters at once (apollo holds 2 of
+    # 3 since 2026-11-11: both down = API down).
     k3s-worker-1 = {
       restartPriority = 0;
       restartTimeout = 300;
