@@ -828,17 +828,18 @@
         "spectrum": "spectrum"
       },
       "locked": {
-        "lastModified": 1783966297,
-        "narHash": "sha256-meXk5Y7e950hP8piiGh5KRkCW34tT1bDbLsj1cda/OI=",
-        "owner": "jakeschurch",
-        "repo": "microvm.nix",
-        "rev": "91d3412256ca0f7ccf1551639dffc01bfcf7f735",
-        "type": "github"
+        "lastModified": 1794415489,
+        "narHash": "sha256-AAet8DsxWMwewfnEYs5peCbukVzdY6WhY28gsi7IyWw=",
+        "ref": "foundry",
+        "rev": "a382c259c2ddfd17680741053893dc766c25290b",
+        "revCount": 1239,
+        "type": "git",
+        "url": "https://git.jakeschurch.com/jake/microvm.nix.git"
       },
       "original": {
-        "owner": "jakeschurch",
-        "repo": "microvm.nix",
-        "type": "github"
+        "ref": "foundry",
+        "type": "git",
+        "url": "https://git.jakeschurch.com/jake/microvm.nix.git"
       }
     },
     "neovim-nightly-overlay": {
@@ -1351,11 +1352,11 @@
     "spectrum": {
       "flake": false,
       "locked": {
-        "lastModified": 1783694892,
-        "narHash": "sha256-xO8f7Qng+18FK2UlB9vcrkxCaQMCt5WjCH24aW/11eg=",
+        "lastModified": 1786032750,
+        "narHash": "sha256-+Ba/kIn5BjvV7PN8bWOo7RoqgTY/Yv2M7qeMf3wS2Ag=",
         "ref": "refs/heads/main",
-        "rev": "24c4346e30fdea8d8e80f34aec3554a15a667d24",
-        "revCount": 1410,
+        "rev": "77d2389874bb092b8dbf05ecc5b1030372e80e98",
+        "revCount": 1417,
         "type": "git",
         "url": "https://spectrum-os.org/git/spectrum"
       },
@@ -1650,11 +1651,11 @@
       },
       "locked": {
         "dir": "vmetal",
-        "lastModified": 1794362778,
-        "narHash": "sha256-uAp23qcU/1TR45RObuZU2CAiwB267IPZIJw7epn4ryg=",
+        "lastModified": 1794419572,
+        "narHash": "sha256-fro3ObbIAO5zPQcJs92fh75n4SXj3ZLQyHzOqLtN6pc=",
         "ref": "v1",
-        "rev": "07e77adeb9d02d004370785874f5648949079996",
-        "revCount": 5562,
+        "rev": "44efc8e78d92c313d8dc3a9c87b4e5e6a575ba5f",
+        "revCount": 5715,
         "type": "git",
         "url": "https://git.jakeschurch.com/jake/homelab"
       },
