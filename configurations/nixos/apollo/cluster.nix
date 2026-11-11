@@ -158,6 +158,11 @@ in
       readinessVsockPort = 9010;
       vcpu = 4; # bumped from 2: etcd raft consensus was hitting CPU scheduling jitter at 2 vCPU (2026-05-04)
       mem = 12288; # 8→12Gi (2026-07-10): 8Gi starved the etcd voters (~122% of allocatable, 33k+ Event bloat) → apiserver lease writes timed out → ~2-min leader-election storms + registry 520s. Matches servers 4/5.
+      # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
+      # Migration gate: on only after this server's db/ was copied to it
+      # (2026-11-10). Leave on; turning it off is the rollback, and for this
+      # cluster-init server only the copy-back rollback is valid.
+      etcdDisk.enable = true;
     };
 
     vms.k3s-server-2 = {
