@@ -15,10 +15,15 @@ let
   # 64+4g..64+4g+3 (lscpu -e=CPU,CORE,CACHE, 2026-11-11). Every VM gets whole
   # groups, so no guest shares an L3 or an SMT pair with another, and group 0
   # (CPU 0: housekeeping, IRQs, virtiofsd, nix-daemon) stays the host's.
-  # Each worker sits inside one NPS2 half (cores 0-31 / 32-63).
+  # Layout since 2026-11-11 (server-5/6 removed, margo-0u0.115): group 1
+  # server-4, 3-7 worker-4, 2+8-11 worker-5, 12-15 worker-6. worker-4/6 sit
+  # inside one NPS2 half (cores 0-31 / 32-63); worker-5 straddles (group 2 is
+  # in the low half). 5+5+4+1 groups cannot all fit one half each (low half has
+  # 6 free groups after server-4), and the host runs NPS1 (one NUMA node), so
+  # the straddle costs locality only, not a remote-memory penalty.
   l3Groups = lib.concatMap (g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3));
-  # 2026-11-09: large workers have44GiB/32vCPU;200 pods leaves
-  # address headroom within each existing /24 PodCIDR. Servers stay at80.
+  # Large workers (48 GiB, 32-40 vCPU since 2026-11-11): 200 pods leaves
+  # address headroom within each existing /24 PodCIDR. Servers stay at 80.
   largeWorkerCapacity = {
     services.k3s.extraFlags = [ "--kubelet-arg=--max-pods=200" ];
     # The live rollout uses a kubelet drop-in to avoid a second VM reboot.
@@ -57,14 +62,19 @@ let
   };
 in
 {
-  # 2026-11-09 RAM upgrade: 188.5 GiB usable, with 20.5 GiB retained
-  # for host services and filesystem cache. CPU scheduling remains shared.
+  # 188.5 GiB usable (MemTotal 197669332 kB, 2026-11-11). Guest RAM is a
+  # shared memfd with no free page reporting, so every guest eventually pins
+  # its whole allocation on the host (server-4: 9.7G resident + 2.5G swapped
+  # of 12G). Budget against allocation, not live MemAvailable. Floor: 30 GiB
+  # for the host (2026-11-11, owner): host services are <1 GiB, the rest is
+  # page cache for the VM disk images on the single 980 PRO, which is the IO
+  # this host is short of. 158.5 GiB = 162304 MiB for guests.
   assertions = [
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
-        <= 172032;
-      message = "Artemis guest RAM exceeds the 168 GiB budget; preserve host memory headroom.";
+        <= 162304;
+      message = "Artemis guest RAM exceeds the 158.5 GiB budget; keep >= 30 GiB host headroom (page cache for the VM images).";
     }
   ];
 
@@ -228,16 +238,18 @@ in
       mac = "02:00:00:00:00:23";
       vsockCid = 23;
       readinessVsockPort = 9023;
-      # 34→32 (margo-0u0.87): four whole L3 groups are 32 threads, and 34
-      # vCPUs on them would oversubscribe by construction (the 2026-11-09
-      # pins ran 34 on 28). Five groups per worker do not fit: 3×5 + 3 server
-      # groups = 18 of 16. Total guest vCPUs 114 on the 120 threads of groups
-      # 1-15; group 0 stays the host's. Takes effect on the VM's next restart.
-      vcpu = 32;
-      cpuSet = l3Groups (lib.range 4 7);
-      # 2026-11-09: RAM day funds 44 GiB per worker while retaining
-      # 20.5 GiB host headroom.
-      mem = 45056;
+      # vCPU = threads of its whole L3 groups (margo-0u0.87: never more vCPUs
+      # than threads). 32→40 on 2026-11-11: group 3 (freed by server-5/6)
+      # joins groups 4-7. Guest vCPUs total 6+40+40+32 = 118 on the 120
+      # threads of groups 1-15; group 0 stays the host's. Takes effect on the
+      # VM's next restart. The static CPU manager refuses a cpu_manager_state
+      # written for 32 CPUs, so delete it before that restart (see the
+      # rebalance runbook / the vmetal guard).
+      vcpu = 40;
+      cpuSet = l3Groups (lib.range 3 7);
+      # 44→48 GiB (2026-11-11): server-5/6's 24 GiB minus the 30 GiB host
+      # floor (assertion above) leaves 4 GiB per worker.
+      mem = 49152;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-4/k3s-worker-4-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -263,11 +275,9 @@ in
       mac = "02:00:00:00:00:24";
       vsockCid = 24;
       readinessVsockPort = 9024;
-      vcpu = 32; # 34→32, see worker-4
-      cpuSet = l3Groups (lib.range 8 11);
-      # 2026-11-09: RAM day funds 44 GiB per worker while retaining
-      # 20.5 GiB host headroom.
-      mem = 45056;
+      vcpu = 40; # 32→40: group 2 (freed by server-5/6) + 8-11, see worker-4
+      cpuSet = l3Groups ([ 2 ] ++ lib.range 8 11);
+      mem = 49152; # 44→48 GiB, see worker-4
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-5/k3s-worker-5-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -307,11 +317,9 @@ in
       mac = "02:00:00:00:00:25";
       vsockCid = 25;
       readinessVsockPort = 9025;
-      vcpu = 32; # 34→32, see worker-4
+      vcpu = 32; # unchanged: four groups, see worker-4
       cpuSet = l3Groups (lib.range 12 15);
-      # 2026-11-09: RAM day funds 44 GiB per worker while retaining
-      # 20.5 GiB host headroom.
-      mem = 45056;
+      mem = 49152; # 44→48 GiB, see worker-4
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-6/k3s-worker-6-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
