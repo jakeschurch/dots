@@ -13,6 +13,7 @@ in
     ./hardware.nix
     ./boot.nix
     ./storage.nix
+    ./agents.nix
     ./cluster.nix
     ./disaster-cache.nix
     ./hyprland.nix
