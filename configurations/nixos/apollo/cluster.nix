@@ -61,6 +61,8 @@ in
   # (unreclaimable slab, VMM processes, services): the owner asked for 15-20
   # GiB of desktop headroom, and the rest is page cache for the VM images.
   # Raise a guest only by shrinking another, or move pods to artemis.
+  # 2026-11-12 (margo-0u0.3): rebalance within 72 GiB, servers +4 GiB each
+  # for k3s/etcd headroom (server-1 hit 93% of 12 GiB), workers -4 GiB each.
   assertions = [
     {
       assertion =
@@ -194,7 +196,9 @@ in
       readinessVsockPort = 9010;
       vcpu = 4; # bumped from 2: etcd raft consensus was hitting CPU scheduling jitter at 2 vCPU (2026-05-04)
       cpuSet = etcdCpus.k3s-server-1;
-      mem = 12288; # 8→12Gi (2026-07-10): 8Gi starved the etcd voters (~122% of allocatable, 33k+ Event bloat) → apiserver lease writes timed out → ~2-min leader-election storms + registry 520s. Matches servers 4/5.
+      # 12 -> 16 GiB (2026-11-12, margo-0u0.3): control-plane memory headroom.
+      # Takes effect on this VM's next restart; see the host budget above.
+      mem = 16384;
       # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
       # Migration gate: on only after this server's db/ was copied to it
       # (2026-11-10). Leave on; turning it off is the rollback, and for this
@@ -211,7 +215,8 @@ in
       readinessVsockPort = 9011;
       vcpu = 3; # 4→3 (2026-06-28): 1 core freed for host; etcd floor is 2, 3 has headroom
       cpuSet = etcdCpus.k3s-server-2;
-      mem = 12288; # 8→12Gi (2026-07-10): 8Gi starved the etcd voters (~122% of allocatable, 33k+ Event bloat) → apiserver lease writes timed out → ~2-min leader-election storms + registry 520s. Matches servers 4/5.
+      # 12 -> 16 GiB (2026-11-12, margo-0u0.3), see server-1 and the host budget.
+      mem = 16384;
       # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
       # Migration gate: on only after this server's db/ was copied to it
       # (2026-11-10). Leave on; turning it off is the rollback.
@@ -243,8 +248,12 @@ in
       # 23.3 to ~19.9 GiB (1Gi system + 256Mi kube reserved, 256Mi eviction,
       # 2Gi hugepages). Steady non-CI requests were 8.5 / 14.8 GiB; CI spills
       # here only after artemis, which gains 12 GiB in the same change.
+      # 24 -> 20 GiB (2026-11-12, margo-0u0.3): fund server headroom within
+      # 72 GiB. At 24 GiB, worker-1/2 allocatable is ~20.0 GiB and pod memory
+      # requests are 14.3 GiB (71%); 24h peak pod working set is 11.8 / 13.4
+      # GiB. At 20 GiB, allocatable is ~16.9 GiB: requests ~85%, peaks fit.
       # Takes effect on the VM's next restart.
-      mem = 24576;
+      mem = 20480;
       disk = 100;
       extraLabels = [
         "workload=storage"
@@ -272,7 +281,7 @@ in
       readinessVsockPort = 9021;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
-      mem = 24576; # 28000 -> 24576 (2026-11-11), see worker-1
+      mem = 20480; # 24 -> 20 GiB (2026-11-12), see worker-1 for measured headroom
       disk = 100;
       dataDisk = 250;
       extraLabels = [
