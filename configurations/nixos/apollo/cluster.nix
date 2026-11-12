@@ -51,21 +51,24 @@ let
   };
 in
 {
-  # Guest RAM budget (2026-11-12). Guest RAM is a shared memfd with no free
+  # Guest RAM budget (2026-11-11). Guest RAM is a shared memfd with no free
   # page reporting, so each guest ends up holding its whole allocation, and
   # since 2026-11-11 it cannot swap (system-microvm.slice MemorySwapMax=0
-  # below). The owner-approved control-plane increase (margo-0u0.3) raises
-  # both apollo servers from 12 to 16 GiB; the two workers stay at 24 GiB.
-  # 80 GiB of guests leaves 45 GiB of the conservative 125 GiB host total,
-  # above the required 20 GiB host reserve. This includes the desktop and
-  # host overhead, not just spare page cache; monitor swapping after the roll.
-  # Further guest increases require revisiting this budget.
+  # below). What is left of 125.7 GiB is the desktop's: at 78.7 GiB of guests
+  # the host swapped ~39 GB (user.slice 17.5 GiB of it) and the desktop
+  # stalled. 72 GiB of guests leaves ~26 GiB over the desktop's measured
+  # ~20 GiB anon (2.9 resident + 17.5 swapped) and ~7 GiB of host overhead
+  # (unreclaimable slab, VMM processes, services): the owner asked for 15-20
+  # GiB of desktop headroom, and the rest is page cache for the VM images.
+  # Raise a guest only by shrinking another, or move pods to artemis.
+  # 2026-11-12 (margo-0u0.3): rebalance within 72 GiB, servers +4 GiB each
+  # for k3s/etcd headroom (server-1 hit 93% of 12 GiB), workers -4 GiB each.
   assertions = [
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
-        <= 81920;
-      message = "apollo guest RAM exceeds the 80 GiB budget; keep at least 20 GiB for the host (no host swapping).";
+        <= 73728;
+      message = "apollo guest RAM exceeds the 72 GiB budget; keep the desktop's headroom (no host swapping).";
     }
   ];
 
@@ -245,8 +248,12 @@ in
       # 23.3 to ~19.9 GiB (1Gi system + 256Mi kube reserved, 256Mi eviction,
       # 2Gi hugepages). Steady non-CI requests were 8.5 / 14.8 GiB; CI spills
       # here only after artemis, which gains 12 GiB in the same change.
+      # 24 -> 20 GiB (2026-11-12, margo-0u0.3): fund server headroom within
+      # 72 GiB. At 24 GiB, worker-1/2 allocatable is ~20.0 GiB and pod memory
+      # requests are 14.3 GiB (71%); 24h peak pod working set is 11.8 / 13.4
+      # GiB. At 20 GiB, allocatable is ~16.9 GiB: requests ~85%, peaks fit.
       # Takes effect on the VM's next restart.
-      mem = 24576;
+      mem = 20480;
       disk = 100;
       extraLabels = [
         "workload=storage"
@@ -274,7 +281,7 @@ in
       readinessVsockPort = 9021;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
-      mem = 24576; # 28000 -> 24576 (2026-11-11), see worker-1
+      mem = 20480; # 24 -> 20 GiB (2026-11-12), see worker-1 for measured headroom
       disk = 100;
       dataDisk = 250;
       extraLabels = [
