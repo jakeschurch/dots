@@ -51,22 +51,21 @@ let
   };
 in
 {
-  # Guest RAM budget (2026-11-11). Guest RAM is a shared memfd with no free
+  # Guest RAM budget (2026-11-12). Guest RAM is a shared memfd with no free
   # page reporting, so each guest ends up holding its whole allocation, and
   # since 2026-11-11 it cannot swap (system-microvm.slice MemorySwapMax=0
-  # below). What is left of 125.7 GiB is the desktop's: at 78.7 GiB of guests
-  # the host swapped ~39 GB (user.slice 17.5 GiB of it) and the desktop
-  # stalled. 72 GiB of guests leaves ~26 GiB over the desktop's measured
-  # ~20 GiB anon (2.9 resident + 17.5 swapped) and ~7 GiB of host overhead
-  # (unreclaimable slab, VMM processes, services): the owner asked for 15-20
-  # GiB of desktop headroom, and the rest is page cache for the VM images.
-  # Raise a guest only by shrinking another, or move pods to artemis.
+  # below). The owner-approved control-plane increase (margo-0u0.3) raises
+  # both apollo servers from 12 to 16 GiB; the two workers stay at 24 GiB.
+  # 80 GiB of guests leaves 45 GiB of the conservative 125 GiB host total,
+  # above the required 20 GiB host reserve. This includes the desktop and
+  # host overhead, not just spare page cache; monitor swapping after the roll.
+  # Further guest increases require revisiting this budget.
   assertions = [
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
-        <= 73728;
-      message = "apollo guest RAM exceeds the 72 GiB budget; keep the desktop's headroom (no host swapping).";
+        <= 81920;
+      message = "apollo guest RAM exceeds the 80 GiB budget; keep at least 20 GiB for the host (no host swapping).";
     }
   ];
 
@@ -194,7 +193,9 @@ in
       readinessVsockPort = 9010;
       vcpu = 4; # bumped from 2: etcd raft consensus was hitting CPU scheduling jitter at 2 vCPU (2026-05-04)
       cpuSet = etcdCpus.k3s-server-1;
-      mem = 12288; # 8→12Gi (2026-07-10): 8Gi starved the etcd voters (~122% of allocatable, 33k+ Event bloat) → apiserver lease writes timed out → ~2-min leader-election storms + registry 520s. Matches servers 4/5.
+      # 12 -> 16 GiB (2026-11-12, margo-0u0.3): control-plane memory headroom.
+      # Takes effect on this VM's next restart; see the host budget above.
+      mem = 16384;
       # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
       # Migration gate: on only after this server's db/ was copied to it
       # (2026-11-10). Leave on; turning it off is the rollback, and for this
@@ -211,7 +212,8 @@ in
       readinessVsockPort = 9011;
       vcpu = 3; # 4→3 (2026-06-28): 1 core freed for host; etcd floor is 2, 3 has headroom
       cpuSet = etcdCpus.k3s-server-2;
-      mem = 12288; # 8→12Gi (2026-07-10): 8Gi starved the etcd voters (~122% of allocatable, 33k+ Event bloat) → apiserver lease writes timed out → ~2-min leader-election storms + registry 520s. Matches servers 4/5.
+      # 12 -> 16 GiB (2026-11-12, margo-0u0.3), see server-1 and the host budget.
+      mem = 16384;
       # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
       # Migration gate: on only after this server's db/ was copied to it
       # (2026-11-10). Leave on; turning it off is the rollback.
