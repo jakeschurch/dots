@@ -377,7 +377,16 @@ in
     # IOWeight=1000 (workers keep the default 100): the etcd voter gets a 10:1 IO
     # edge over the workers on the shared 980 PRO. Only enforced because
     # iocost is on for nvme0n1 (storage.nix); applies on daemon-reload.
-    "microvm@k3s-server-4".serviceConfig.IOWeight = 1000;
+    #
+    # OOMScoreAdjust=-500 (2026-11-11, owner): guests cannot swap
+    # (MemorySwapMax=0 below), so a real host overcommit OOM-kills a whole
+    # VM. Make that a worker (default 0, and the biggest), never the etcd
+    # voter. Set at exec: takes effect on the VM's next start (live:
+    # choom -n -500 -p <cloud-hypervisor pid>).
+    "microvm@k3s-server-4".serviceConfig = {
+      IOWeight = 1000;
+      OOMScoreAdjust = -500;
+    };
     # Host batch work yields to the VMs, CPU and IO (margo-0u0.87). artemis
     # runs no restic; btrbk's snapshots are cheap metadata operations.
     nix-daemon.serviceConfig = {
@@ -408,6 +417,16 @@ in
         IOWeight = 50;
       };
     };
+    # No guest RAM in swap (2026-11-11, owner; same as apollo). Guest RAM is a
+    # shared memfd: swapping it stalls the guest kernel on faults it cannot
+    # see (server-4, the etcd voter, had 2.3-2.5 GB swapped). Trade-off: a
+    # real host overcommit now OOM-kills a VM instead of degrading silently;
+    # the guest budget assertion above keeps ~8 GiB real headroom, and
+    # OOMScoreAdjust on microvm@k3s-server-4 makes the victim a worker. The
+    # host keeps its swap device for host processes. Applies live on switch
+    # (memory.swap.max=0); pages already swapped stay until touched.
+    # vmetal sets this slice's CPU/IO weights; this only adds the swap cap.
+    system-microvm.sliceConfig.MemorySwapMax = 0;
   };
 
   networking.nat.externalInterface = self.nic;

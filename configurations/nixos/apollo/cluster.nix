@@ -338,8 +338,20 @@ in
     # IOWeight=1000 (workers keep the default 100): etcd voters get a 10:1 IO
     # edge over the workers. Only enforced because iocost is on for nvme0n1
     # (storage.nix); applies on daemon-reload.
-    "microvm@k3s-server-1".serviceConfig.IOWeight = 1000;
-    "microvm@k3s-server-2".serviceConfig.IOWeight = 1000;
+    #
+    # OOMScoreAdjust=-500 (2026-11-11, owner): guests cannot swap
+    # (system-microvm.slice MemorySwapMax=0), so a real host overcommit
+    # OOM-kills a whole VM. Make that a worker, never an etcd voter (apollo
+    # holds 2 of 3). Set at exec: takes effect on the VM's next start (live:
+    # choom -n -500 -p <cloud-hypervisor pid>).
+    "microvm@k3s-server-1".serviceConfig = {
+      IOWeight = 1000;
+      OOMScoreAdjust = -500;
+    };
+    "microvm@k3s-server-2".serviceConfig = {
+      IOWeight = 1000;
+      OOMScoreAdjust = -500;
+    };
     # Host batch work yields to the VMs and the desktop, CPU and IO
     # (margo-0u0.87). The hourly backup's weights sit with it in storage.nix.
     nix-daemon.serviceConfig = {
