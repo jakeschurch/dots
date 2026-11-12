@@ -395,6 +395,15 @@ in
       # Builds (the daemon and its build children) stay on L3 group 0, the
       # only threads no VM is allowed on (l3Groups [ 0 ]). (margo-0u0.87)
       AllowedCPUs = "0-3,64-67";
+      # Memory fence (margo-0u0.127): the daemon was the only host unit with
+      # MemoryMax=infinity. Guests pin 177 of 188.5 GiB and cannot swap
+      # (MemorySwapMax=0 below), so ~7 GiB of real host MemAvailable is all
+      # a local build has; past it a build OOM-kills a worker VM. MemoryHigh
+      # throttles and reclaims the build first; MemoryMax is the hard stop
+      # that kills the build (nix-daemon's cgroup), not a VM. 5/6 GiB leaves
+      # >= 1 GiB for the rest of the host. Applies live on switch.
+      MemoryHigh = "5G";
+      MemoryMax = "6G";
     };
   };
   # Builds run SCHED_IDLE, so they only use CPU time that no vCPU wants (see
