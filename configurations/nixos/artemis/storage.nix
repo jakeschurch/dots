@@ -1,5 +1,77 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
+  # 2026-11-12: include relative runner volumes and the disks attached outside
+  # microvm.volumes, so a restored image cannot bypass the NOCOW start guard.
+  writableImages = lib.mapAttrs (
+    name: vm:
+    let
+      guest = vm.config.config;
+      hostPath =
+        image: if lib.hasPrefix "/" image then image else "${config.microvm.stateDir}/${name}/${image}";
+    in
+    map (volume: hostPath volume.image) (lib.filter (volume: !volume.readOnly) guest.microvm.volumes)
+    ++ lib.filter (image: image != null) [
+      guest.services.k3s-vm.mayastorBulkImagePath
+      guest.services.k3s-vm.etcdDiskImagePath
+    ]
+  ) config.microvm.vms;
+  imageDirs = lib.unique (
+    [ "/microvm-disks" ]
+    ++ map builtins.dirOf (
+      lib.filter (lib.hasPrefix "/microvm-disks/") (lib.concatLists (lib.attrValues writableImages))
+    )
+  );
+  nocowGuard = pkgs.writeShellApplication {
+    name = "microvm-nocow-guard";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.e2fsprogs
+    ];
+    text = ''
+      for image in "$@"; do
+        # Raw LVs/devices have no host filesystem attributes to validate.
+        [ ! -b "$image" ] || continue
+        target="$image"
+        if [ ! -e "$image" ]; then
+          if [ -L "$image" ]; then
+            echo "Refusing VM start: $image is a dangling image symlink" >&2
+            exit 1
+          fi
+          # The runner creates missing volumes after ExecStartPre. Require
+          # inheritance here, before it writes anything to a new Btrfs file.
+          target="$(dirname -- "$image")"
+        fi
+        # stat -f follows symlinks, but lsattr does not (worker-4's rancher
+        # image also has a symlink from its ext4 runner directory).
+        target="$(readlink -e -- "$target")"
+        filesystem="$(stat -f -c %T -- "$target")"
+        [ "$filesystem" = btrfs ] || continue
+        attributes="$(lsattr -d -- "$target")"
+        case "''${attributes%% *}" in
+          *C*) ;;
+          *)
+            echo "Refusing VM start: $image requires Btrfs NOCOW (+C), but $target lacks C; O_DIRECT on a checksummed image risks checksum errors/EIO. Set +C before creating an empty image or restore it into a NOCOW file while the VM is stopped; chattr cannot convert existing data." >&2
+            exit 1
+            ;;
+        esac
+      done
+    '';
+  };
+  # Run after bulk/etcd preparation, on every start, including restored files.
+  nocowServices = lib.mapAttrs' (
+    name: images:
+    lib.nameValuePair "microvm@${name}" {
+      after = [ "systemd-tmpfiles-setup.service" ];
+      serviceConfig.ExecStartPre = lib.mkAfter [
+        "+${lib.getExe nocowGuard} ${lib.escapeShellArgs images}"
+      ];
+    }
+  ) writableImages;
   # The single NVMe that holds everything latency-sensitive on artemis: the
   # etcd voter's disks (k3s-server-4 on ext4 /var/lib/microvms = nvme0n1p4;
   # server-5/6 were removed 2026-11-11, margo-0u0.115), the worker-4/5/6
@@ -11,6 +83,14 @@ let
   majMin = ''$(cat "/sys/class/block/$(basename "$(readlink -f ${nvmeById})")/dev")'';
 in
 {
+  # 2026-11-12: O_DIRECT VM disks on Btrfs must be NOCOW (homelab #613).
+  # +C is inherited by newly created files; it does not convert existing data.
+  # Keep the live 0755 modes, with root owning these external image dirs.
+  systemd.tmpfiles.rules = lib.concatMap (dir: [
+    "d ${dir} 0755 root root - -"
+    "h ${dir} - - - - +C"
+  ]) imageDirs;
+
   # Weekly scrub of "/" reads the whole ~1.2 TiB btrfs partition, which carries
   # /microvm-disks (worker images; held server-5/6 etcd until 2026-11-11).
   # It used to fire Mon 00:00, 42 min
@@ -101,26 +181,28 @@ in
   #   echo "$(cat /sys/block/nvme0n1/dev) enable=0" > /sys/fs/cgroup/io.cost.qos
   # (259:0 at the time of writing). Re-enable: systemctl start iocost-nvme.
   # Permanently: delete this unit (or wantedBy = [ ]) and switch.
-  systemd.services.iocost-nvme = {
-    description = "Enable blk-iocost QoS on the 980 PRO (nvme0n1)";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "local-fs.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      ExecStart = pkgs.writeShellScript "iocost-nvme" ''
-        set -eu
-        dev=${majMin}
-        echo "$dev ctrl=user model=linear \
-          rbps=6000000000 rseqiops=700000 rrandiops=600000 \
-          wbps=2000000000 wseqiops=450000 wrandiops=200000" \
-          > /sys/fs/cgroup/io.cost.model
-        echo "$dev enable=1 ctrl=user rpct=95.00 rlat=5000 wpct=95.00 wlat=10000 min=25.00 max=10000.00" \
-          > /sys/fs/cgroup/io.cost.qos
-      '';
-      ExecStop = pkgs.writeShellScript "iocost-nvme-off" ''
-        echo "${majMin} enable=0" > /sys/fs/cgroup/io.cost.qos
-      '';
+  systemd.services = nocowServices // {
+    iocost-nvme = {
+      description = "Enable blk-iocost QoS on the 980 PRO (nvme0n1)";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "local-fs.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = pkgs.writeShellScript "iocost-nvme" ''
+          set -eu
+          dev=${majMin}
+          echo "$dev ctrl=user model=linear \
+            rbps=6000000000 rseqiops=700000 rrandiops=600000 \
+            wbps=2000000000 wseqiops=450000 wrandiops=200000" \
+            > /sys/fs/cgroup/io.cost.model
+          echo "$dev enable=1 ctrl=user rpct=95.00 rlat=5000 wpct=95.00 wlat=10000 min=25.00 max=10000.00" \
+            > /sys/fs/cgroup/io.cost.qos
+        '';
+        ExecStop = pkgs.writeShellScript "iocost-nvme-off" ''
+          echo "${majMin} enable=0" > /sys/fs/cgroup/io.cost.qos
+        '';
+      };
     };
   };
 }
