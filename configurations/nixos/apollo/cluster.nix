@@ -1,4 +1,5 @@
 {
+  config,
   flake,
   lib,
   pkgs,
@@ -50,6 +51,25 @@ let
   };
 in
 {
+  # Guest RAM budget (2026-11-11). Guest RAM is a shared memfd with no free
+  # page reporting, so each guest ends up holding its whole allocation, and
+  # since 2026-11-11 it cannot swap (system-microvm.slice MemorySwapMax=0
+  # below). What is left of 125.7 GiB is the desktop's: at 78.7 GiB of guests
+  # the host swapped ~39 GB (user.slice 17.5 GiB of it) and the desktop
+  # stalled. 72 GiB of guests leaves ~26 GiB over the desktop's measured
+  # ~20 GiB anon (2.9 resident + 17.5 swapped) and ~7 GiB of host overhead
+  # (unreclaimable slab, VMM processes, services): the owner asked for 15-20
+  # GiB of desktop headroom, and the rest is page cache for the VM images.
+  # Raise a guest only by shrinking another, or move pods to artemis.
+  assertions = [
+    {
+      assertion =
+        lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
+        <= 73728;
+      message = "apollo guest RAM exceeds the 72 GiB budget; keep the desktop's headroom (no host swapping).";
+    }
+  ];
+
   services.microvm-host = {
     enable = true;
     network = {
@@ -216,7 +236,15 @@ in
       readinessVsockPort = 9020;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
-      mem = 28000;
+      # 28000 -> 24576 (2026-11-11, desktop headroom, see the budget
+      # assertion at the top). Guest MemTotal-MemAvailable peaked at
+      # 14.4 GiB (worker-1) / 15.4 GiB (worker-2) over the day before (local
+      # Prometheus; Thanos was down); allocatable drops from
+      # 23.3 to ~19.9 GiB (1Gi system + 256Mi kube reserved, 256Mi eviction,
+      # 2Gi hugepages). Steady non-CI requests were 8.5 / 14.8 GiB; CI spills
+      # here only after artemis, which gains 12 GiB in the same change.
+      # Takes effect on the VM's next restart.
+      mem = 24576;
       disk = 100;
       extraLabels = [
         "workload=storage"
@@ -244,7 +272,7 @@ in
       readinessVsockPort = 9021;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
-      mem = 28000;
+      mem = 24576; # 28000 -> 24576 (2026-11-11), see worker-1
       disk = 100;
       dataDisk = 250;
       extraLabels = [
@@ -303,14 +331,27 @@ in
   # etcd's CPUs are kept off the workers only: the desktop (user.slice) and
   # the rest of the host may still run on CPUs 8-11/24-27. Fencing them off
   # everything would take a quarter of the desktop's 32 threads for two
-  # guests that idle most of the time; under contention the weights (VMs 1000
-  # vs user.slice 50 and batch work 50) put etcd first.
+  # guests that idle most of the time; under contention the CPU weights (VMs
+  # 1000 vs user.slice 50 and batch work 50) put etcd first. IO no longer
+  # does since 2026-11-11 (user.slice IOWeight 1000, see systemd.slices).
   systemd.services = {
     # IOWeight=1000 (workers keep the default 100): etcd voters get a 10:1 IO
     # edge over the workers. Only enforced because iocost is on for nvme0n1
     # (storage.nix); applies on daemon-reload.
-    "microvm@k3s-server-1".serviceConfig.IOWeight = 1000;
-    "microvm@k3s-server-2".serviceConfig.IOWeight = 1000;
+    #
+    # OOMScoreAdjust=-500 (2026-11-11, owner): guests cannot swap
+    # (system-microvm.slice MemorySwapMax=0), so a real host overcommit
+    # OOM-kills a whole VM. Make that a worker, never an etcd voter (apollo
+    # holds 2 of 3). Set at exec: takes effect on the VM's next start (live:
+    # choom -n -500 -p <cloud-hypervisor pid>).
+    "microvm@k3s-server-1".serviceConfig = {
+      IOWeight = 1000;
+      OOMScoreAdjust = -500;
+    };
+    "microvm@k3s-server-2".serviceConfig = {
+      IOWeight = 1000;
+      OOMScoreAdjust = -500;
+    };
     # Host batch work yields to the VMs and the desktop, CPU and IO
     # (margo-0u0.87). The hourly backup's weights sit with it in storage.nix.
     nix-daemon.serviceConfig = {
@@ -339,17 +380,36 @@ in
   # nvme0n1, see storage.nix) only divide contended capacity between siblings:
   # at the root, system.slice and user.slice both default to 100, so the VM
   # slices' weight inside system.slice alone leaves the VMs at half of a
-  # contended machine at best. user.slice yields (drop-in: the unit file is
-  # systemd's own). Idle machines are unaffected; weights apply only under
+  # contended machine at best. user.slice yields CPU (drop-in: the unit file
+  # is systemd's own). Idle machines are unaffected; weights apply only under
   # contention, on daemon-reload, no VM restart.
+  #
+  # IO reversed 2026-11-11 (owner, desktop responsiveness): user.slice
+  # IOWeight 50 -> 1000, so under contention on nvme0n1 the desktop gets ~10:1
+  # over system.slice (100), which holds every VM. Set live via set-property
+  # the same day, but that runtime drop-in (50-IOWeight.conf) sorted before
+  # this file's overrides.conf and never took effect (io.weight stayed 50):
+  # this switch is the first time 1000 applies. Watch etcd: the server-1/2
+  # etcd images are on nvme0n1p4, the same device as /home and swap, and
+  # apollo holds 2 of the 3 etcd voters. Roll back to 50 here if etcd commit
+  # latency regresses under desktop IO.
   systemd.slices = {
     user = {
       overrideStrategy = "asDropin";
       sliceConfig = {
         CPUWeight = 50;
-        IOWeight = 50;
+        IOWeight = 1000;
       };
     };
+    # Guest RAM is a shared memfd (shmem): swapping it out stalls the guest
+    # kernel on a page fault it cannot see, and with no free page reporting
+    # the host never gets it back anyway. ~30 GB of VM memory sat in swap on
+    # 2026-11-11 (server-2 alone 5.9 GB). Set live that day, persisted here.
+    # vmetal sets this slice's CPU/IO weights; this only adds the swap cap.
+    # Existing swap entries stay until the guest touches them or the VM
+    # restarts. Consequence: VM memory must fit in RAM next to the desktop,
+    # which is what the worker sizes above are budgeted for.
+    system-microvm.sliceConfig.MemorySwapMax = 0;
   };
 
   # NAT for microVM external network access

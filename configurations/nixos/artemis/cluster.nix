@@ -15,10 +15,15 @@ let
   # 64+4g..64+4g+3 (lscpu -e=CPU,CORE,CACHE, 2026-11-11). Every VM gets whole
   # groups, so no guest shares an L3 or an SMT pair with another, and group 0
   # (CPU 0: housekeeping, IRQs, virtiofsd, nix-daemon) stays the host's.
-  # Each worker sits inside one NPS2 half (cores 0-31 / 32-63).
+  # Layout since 2026-11-11 (server-5/6 removed, margo-0u0.115): group 1
+  # server-4, 3-7 worker-4, 2+8-11 worker-5, 12-15 worker-6. worker-4/6 sit
+  # inside one NPS2 half (cores 0-31 / 32-63); worker-5 straddles (group 2 is
+  # in the low half). 5+5+4+1 groups cannot all fit one half each (low half has
+  # 6 free groups after server-4), and the host runs NPS1 (one NUMA node), so
+  # the straddle costs locality only, not a remote-memory penalty.
   l3Groups = lib.concatMap (g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3));
-  # 2026-11-09: large workers have44GiB/32vCPU;200 pods leaves
-  # address headroom within each existing /24 PodCIDR. Servers stay at80.
+  # Large workers (55 GiB, 32-40 vCPU since 2026-11-11): 200 pods leaves
+  # address headroom within each existing /24 PodCIDR. Servers stay at 80.
   largeWorkerCapacity = {
     services.k3s.extraFlags = [ "--kubelet-arg=--max-pods=200" ];
     # The live rollout uses a kubelet drop-in to avoid a second VM reboot.
@@ -57,14 +62,23 @@ let
   };
 in
 {
-  # 2026-11-09 RAM upgrade: 188.5 GiB usable, with 20.5 GiB retained
-  # for host services and filesystem cache. CPU scheduling remains shared.
+  # 188.5 GiB usable (MemTotal 197669332 kB, 2026-11-11). Guest RAM is a
+  # shared memfd with no free page reporting, so every guest eventually pins
+  # its whole allocation on the host (server-4: 9.7G resident + 2.5G swapped
+  # of 12G). Budget against allocation, not live MemAvailable. Owner target
+  # (2026-11-11): >= 8 GiB of real MemAvailable once the guests are full.
+  # The host itself holds ~4 GiB that never shows as available (kernel,
+  # unreclaimable slab, VMM processes; measured 2026-11-12), so the
+  # unallocated floor is 11.5 GiB: 188.5 - 11.5 = 177 GiB = 181248 MiB for
+  # guests; allocated 12 + 3x55 = 177 GiB. Less than that means less page
+  # cache for the single 980 PRO and, past it, host swap (or, with
+  # MemorySwapMax=0, an OOM-killed VM).
   assertions = [
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
-        <= 172032;
-      message = "Artemis guest RAM exceeds the 168 GiB budget; preserve host memory headroom.";
+        <= 181248;
+      message = "Artemis guest RAM exceeds the 177 GiB budget; keep >= 11.5 GiB unallocated (~8 GiB real MemAvailable after host overhead).";
     }
   ];
 
@@ -228,16 +242,18 @@ in
       mac = "02:00:00:00:00:23";
       vsockCid = 23;
       readinessVsockPort = 9023;
-      # 34→32 (margo-0u0.87): four whole L3 groups are 32 threads, and 34
-      # vCPUs on them would oversubscribe by construction (the 2026-11-09
-      # pins ran 34 on 28). Five groups per worker do not fit: 3×5 + 3 server
-      # groups = 18 of 16. Total guest vCPUs 114 on the 120 threads of groups
-      # 1-15; group 0 stays the host's. Takes effect on the VM's next restart.
-      vcpu = 32;
-      cpuSet = l3Groups (lib.range 4 7);
-      # 2026-11-09: RAM day funds 44 GiB per worker while retaining
-      # 20.5 GiB host headroom.
-      mem = 45056;
+      # vCPU = threads of its whole L3 groups (margo-0u0.87: never more vCPUs
+      # than threads). 32→40 on 2026-11-11: group 3 (freed by server-5/6)
+      # joins groups 4-7. Guest vCPUs total 6+40+40+32 = 118 on the 120
+      # threads of groups 1-15; group 0 stays the host's. Takes effect on the
+      # VM's next restart. The static CPU manager refuses a cpu_manager_state
+      # written for 32 CPUs, so delete it before that restart (see the
+      # rebalance runbook / the vmetal guard).
+      vcpu = 40;
+      cpuSet = l3Groups (lib.range 3 7);
+      # 44→55 GiB (2026-11-11, owner): (188.5 - 11.5 GiB unallocated floor
+      # - 12 GiB server-4) / 3 = 55 GiB per worker (assertion above).
+      mem = 56320;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-4/k3s-worker-4-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -263,11 +279,9 @@ in
       mac = "02:00:00:00:00:24";
       vsockCid = 24;
       readinessVsockPort = 9024;
-      vcpu = 32; # 34→32, see worker-4
-      cpuSet = l3Groups (lib.range 8 11);
-      # 2026-11-09: RAM day funds 44 GiB per worker while retaining
-      # 20.5 GiB host headroom.
-      mem = 45056;
+      vcpu = 40; # 32→40: group 2 (freed by server-5/6) + 8-11, see worker-4
+      cpuSet = l3Groups ([ 2 ] ++ lib.range 8 11);
+      mem = 56320; # 44→55 GiB, see worker-4
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-5/k3s-worker-5-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -307,11 +321,9 @@ in
       mac = "02:00:00:00:00:25";
       vsockCid = 25;
       readinessVsockPort = 9025;
-      vcpu = 32; # 34→32, see worker-4
+      vcpu = 32; # unchanged: four groups, see worker-4
       cpuSet = l3Groups (lib.range 12 15);
-      # 2026-11-09: RAM day funds 44 GiB per worker while retaining
-      # 20.5 GiB host headroom.
-      mem = 45056;
+      mem = 56320; # 44→55 GiB, see worker-4
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-6/k3s-worker-6-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -365,7 +377,16 @@ in
     # IOWeight=1000 (workers keep the default 100): the etcd voter gets a 10:1 IO
     # edge over the workers on the shared 980 PRO. Only enforced because
     # iocost is on for nvme0n1 (storage.nix); applies on daemon-reload.
-    "microvm@k3s-server-4".serviceConfig.IOWeight = 1000;
+    #
+    # OOMScoreAdjust=-500 (2026-11-11, owner): guests cannot swap
+    # (MemorySwapMax=0 below), so a real host overcommit OOM-kills a whole
+    # VM. Make that a worker (default 0, and the biggest), never the etcd
+    # voter. Set at exec: takes effect on the VM's next start (live:
+    # choom -n -500 -p <cloud-hypervisor pid>).
+    "microvm@k3s-server-4".serviceConfig = {
+      IOWeight = 1000;
+      OOMScoreAdjust = -500;
+    };
     # Host batch work yields to the VMs, CPU and IO (margo-0u0.87). artemis
     # runs no restic; btrbk's snapshots are cheap metadata operations.
     nix-daemon.serviceConfig = {
@@ -396,6 +417,16 @@ in
         IOWeight = 50;
       };
     };
+    # No guest RAM in swap (2026-11-11, owner; same as apollo). Guest RAM is a
+    # shared memfd: swapping it stalls the guest kernel on faults it cannot
+    # see (server-4, the etcd voter, had 2.3-2.5 GB swapped). Trade-off: a
+    # real host overcommit now OOM-kills a VM instead of degrading silently;
+    # the guest budget assertion above keeps ~8 GiB real headroom, and
+    # OOMScoreAdjust on microvm@k3s-server-4 makes the victim a worker. The
+    # host keeps its swap device for host processes. Applies live on switch
+    # (memory.swap.max=0); pages already swapped stay until touched.
+    # vmetal sets this slice's CPU/IO weights; this only adds the swap cap.
+    system-microvm.sliceConfig.MemorySwapMax = 0;
   };
 
   networking.nat.externalInterface = self.nic;
