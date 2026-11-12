@@ -21,6 +21,7 @@ in
     ./vial.nix
     # ./vpets.nix # bongocat disabled
     (self + "/modules/nixos/tablet.nix")
+    (self + "/modules/nixos/smartctl.nix")
     self.nixosModules.default
     inputs.disko.nixosModules.disko
     inputs.xremap-flake.nixosModules.default
