@@ -21,8 +21,10 @@ let
   # in the low half). 5+5+4+1 groups cannot all fit one half each (low half has
   # 6 free groups after server-4), and the host runs NPS1 (one NUMA node), so
   # the straddle costs locality only, not a remote-memory penalty.
-  l3Groups = lib.concatMap (g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3));
-  # Large workers (55 GiB, 32-40 vCPU since 2026-11-11): 200 pods leaves
+  l3Groups = lib.concatMap (
+    g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3)
+  );
+  # Large workers (53 GiB, 32-40 vCPU since 2026-11-12): 200 pods leaves
   # address headroom within each existing /24 PodCIDR. Servers stay at 80.
   largeWorkerCapacity = {
     services.k3s.extraFlags = [ "--kubelet-arg=--max-pods=200" ];
@@ -67,18 +69,20 @@ in
   # its whole allocation on the host (server-4: 9.7G resident + 2.5G swapped
   # of 12G). Budget against allocation, not live MemAvailable. Owner target
   # (2026-11-11): >= 8 GiB of real MemAvailable once the guests are full.
-  # The host itself holds ~4 GiB that never shows as available (kernel,
-  # unreclaimable slab, VMM processes; measured 2026-11-12), so the
-  # unallocated floor is 11.5 GiB: 188.5 - 11.5 = 177 GiB = 181248 MiB for
-  # guests; allocated 12 + 3x55 = 177 GiB. Less than that means less page
+  # 2026-11-12: 177 GiB of guests left only 5.2 GiB MemAvailable, below
+  # the owner's 8 GiB floor: the previous ~4 GiB overhead estimate was low.
+  # Cut each worker 55 -> 53 GiB after the homelab CI right-size is live.
+  # The guest ceiling is 12 + 3x53 = 171 GiB = 175104 MiB, leaving
+  # 17.5 GiB unallocated and ~11.2 GiB available at the measured host load
+  # (3.2 GiB margin over the floor). Less than that means less page
   # cache for the single 980 PRO and, past it, host swap (or, with
   # MemorySwapMax=0, an OOM-killed VM).
   assertions = [
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
-        <= 181248;
-      message = "Artemis guest RAM exceeds the 177 GiB budget; keep >= 11.5 GiB unallocated (~8 GiB real MemAvailable after host overhead).";
+        <= 175104;
+      message = "Artemis guest RAM exceeds the 171 GiB budget; keep >= 17.5 GiB unallocated (~11 GiB real MemAvailable, above the 8 GiB floor).";
     }
   ];
 
@@ -251,9 +255,9 @@ in
       # rebalance runbook / the vmetal guard).
       vcpu = 40;
       cpuSet = l3Groups (lib.range 3 7);
-      # 44→55 GiB (2026-11-11, owner): (188.5 - 11.5 GiB unallocated floor
-      # - 12 GiB server-4) / 3 = 55 GiB per worker (assertion above).
-      mem = 56320;
+      # 55 -> 53 GiB (2026-11-12, owner): release 6 GiB on the host once
+      # all three workers roll; CI requests must be right-sized first.
+      mem = 54272;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-4/k3s-worker-4-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -281,7 +285,7 @@ in
       readinessVsockPort = 9024;
       vcpu = 40; # 32→40: group 2 (freed by server-5/6) + 8-11, see worker-4
       cpuSet = l3Groups ([ 2 ] ++ lib.range 8 11);
-      mem = 56320; # 44→55 GiB, see worker-4
+      mem = 54272; # 55 -> 53 GiB, see worker-4
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-5/k3s-worker-5-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -323,7 +327,7 @@ in
       readinessVsockPort = 9025;
       vcpu = 32; # unchanged: four groups, see worker-4
       cpuSet = l3Groups (lib.range 12 15);
-      mem = 56320; # 44→55 GiB, see worker-4
+      mem = 54272; # 55 -> 53 GiB, see worker-4
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-6/k3s-worker-6-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -430,7 +434,7 @@ in
     # shared memfd: swapping it stalls the guest kernel on faults it cannot
     # see (server-4, the etcd voter, had 2.3-2.5 GB swapped). Trade-off: a
     # real host overcommit now OOM-kills a VM instead of degrading silently;
-    # the guest budget assertion above keeps ~8 GiB real headroom, and
+    # the guest budget assertion above keeps ~11 GiB real headroom, and
     # OOMScoreAdjust on microvm@k3s-server-4 makes the victim a worker. The
     # host keeps its swap device for host processes. Applies live on switch
     # (memory.swap.max=0); pages already swapped stay until touched.
