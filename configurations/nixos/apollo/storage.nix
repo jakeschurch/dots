@@ -7,6 +7,28 @@
 let
   cachesData = import ../../../modules/data/caches.nix;
   apolloCaches = cachesData.defaultFor "linux";
+  homeBackup = config.services.restic.backups.home;
+  restic = lib.getExe homeBackup.package;
+  retention = "--keep-hourly 24 --keep-daily 14 --keep-weekly 8 --keep-monthly 6";
+  # 2026-11-12: collect earlier and leave room below MemoryHigh for file cache.
+  # Go's limit is soft; the first nightly run must confirm the working set fits.
+  resticEnvironment = {
+    GOGC = "25";
+    GOMEMLIMIT = "4GiB";
+    GOMAXPROCS = "2";
+  };
+  resticResources = {
+    Nice = 19;
+    CPUWeight = 20;
+    CPUSchedulingPolicy = "idle";
+    IOSchedulingClass = "idle";
+    IOWeight = 10;
+    IOReadBandwidthMax = "/dev/nvme0n1 100M";
+    IOReadIOPSMax = "/dev/nvme0n1 2000";
+    IOWriteBandwidthMax = "/dev/nvme0n1 50M";
+    MemoryHigh = "6G";
+    MemoryMax = "10G";
+  };
 in
 {
   nix.settings.substituters = lib.mkForce (cachesData.urls apolloCaches);
@@ -84,41 +106,64 @@ in
       "/home/jake/.npm"
       "/home/jake/.local/share/pnpm"
       "/home/jake/go/pkg"
+      "/home/jake/.cargo/registry"
+      "/home/jake/Projects/**/.claude/worktrees"
+      "/home/jake/Projects/dots-worktrees"
       "/home/jake/.config/google-chrome*"
       "**/node_modules"
       "**/_build"
       "**/target"
       "**/.direnv"
-      "**/result"
-      "**/result-*"
+      "**/result*"
     ];
+    # A persistent weekly prune may still hold the repository after downtime.
+    extraBackupArgs = [ "--retry-lock 6h" ];
     timerConfig = {
-      OnCalendar = "hourly";
+      OnCalendar = "*-*-* 03:00:00";
       Persistent = true;
-      RandomizedDelaySec = "10m";
+      RandomizedDelaySec = "5m";
     };
-    pruneOpts = [
-      "--keep-hourly 24"
-      "--keep-daily 14"
-      "--keep-weekly 8"
-      "--keep-monthly 6"
-    ];
+    # 2026-11-12: NixOS pruneOpts always invokes forget --prune. Append a
+    # forget-only command instead, preserving retention after successful backup.
+    pruneOpts = [ ];
   };
 
   # restic shares nvme0n1 with the k3s server images (etcd WAL). kyber ignores
   # IOSchedulingClass, so the bandwidth/IOPS caps (blk-throttle) and IOWeight
   # (iocost, below) are what actually bound it; CPU idle/nice also apply.
-  systemd.services.restic-backups-home.serviceConfig = {
-    Nice = 19;
-    # SCHED_IDLE orders its threads inside its own cgroup only; the cgroup
-    # weight is what yields to the VM and user slices (margo-0u0.87).
-    CPUWeight = 50;
-    CPUSchedulingPolicy = "idle";
-    IOSchedulingClass = "idle";
-    IOWeight = 10;
-    IOReadBandwidthMax = "/dev/nvme0n1 100M";
-    IOReadIOPSMax = "/dev/nvme0n1 2000";
-    IOWriteBandwidthMax = "/dev/nvme0n1 50M";
+  systemd.services.restic-backups-home = {
+    environment = resticEnvironment;
+    serviceConfig = resticResources // {
+      ExecStart = lib.mkAfter [ "${restic} forget --retry-lock 6h ${retention}" ];
+    };
+  };
+
+  systemd.services.restic-prune-home = {
+    description = "Weekly prune of the home restic repository";
+    # If Sunday's backup runs past 04:00, wait for it (without starting it).
+    after = [ "restic-backups-home.service" ];
+    environment = resticEnvironment // {
+      RESTIC_REPOSITORY = homeBackup.repository;
+      RESTIC_PASSWORD_FILE = homeBackup.passwordFile;
+      RESTIC_CACHE_DIR = "/var/cache/restic-backups-home";
+    };
+    serviceConfig = resticResources // {
+      Type = "oneshot";
+      ExecStart = "${restic} prune --retry-lock 6h";
+      CacheDirectory = "restic-backups-home";
+      CacheDirectoryMode = "0700";
+      PrivateTmp = true;
+    };
+  };
+
+  systemd.timers.restic-prune-home = {
+    description = "Prune home backups on Sunday at 04:00 local time";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "Sun *-*-* 04:00:00";
+      Persistent = true;
+      RandomizedDelaySec = "5m";
+    };
   };
 
   # blk-iocost on nvme0n1 (259:0) so cgroup IOWeight is honoured under kyber

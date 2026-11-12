@@ -9,6 +9,24 @@ let
   inherit (flake) inputs;
 
   llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+  scopeEnabled = config.programs.agent-scope.enable;
+
+  # 2026-11-12: executable wrappers also cover noninteractive fish/zsh and
+  # agent-deck/editor launches. Absolute package paths avoid wrapper recursion.
+  scopedAgent =
+    name: package:
+    if scopeEnabled then
+      pkgs.symlinkJoin {
+        name = "${name}-scoped";
+        paths = [
+          (pkgs.writeShellScriptBin name ''
+            exec ${pkgs.systemd}/bin/systemd-run --user --scope --slice=agents.slice --quiet -- ${lib.getExe' package name} "$@"
+          '')
+          package
+        ];
+      }
+    else
+      package;
 
   # agent-deck's TestRuntimeHealthHeadlessWebStartup binds a TCP socket, which
   # the darwin sandbox denies ("bind: operation not permitted"); linux passes
@@ -66,10 +84,35 @@ let
   '';
 in
 {
+  imports = [
+    {
+      options.programs.agent-scope.enable = lib.mkEnableOption "soft resource controls for agent CLI launches";
+    }
+  ];
+  assertions = [
+    {
+      assertion = !scopeEnabled || pkgs.stdenv.hostPlatform.isLinux;
+      message = "programs.agent-scope requires a Linux systemd user manager";
+    }
+  ];
+
+  systemd.user.slices = lib.mkIf scopeEnabled {
+    agents = {
+      Unit.Description = "Interactive coding agents";
+      Slice = {
+        IOAccounting = true;
+        IOWeight = 20;
+        CPUWeight = 20;
+        MemoryHigh = "16G";
+        # Soft limits only: MemoryMax remains unset.
+      };
+    };
+  };
+
   home.packages = [
     agent-deck
-    llmAgents.claude-code
-    codex
+    (scopedAgent "claude" llmAgents.claude-code)
+    (scopedAgent "codex" codex)
     pkgs.rtk
     serena-mcp
   ];
