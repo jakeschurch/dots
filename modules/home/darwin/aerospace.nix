@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
   workspaceNames = (map toString (lib.lists.range 1 9)) ++ [ "s" ];
   WithBindingFallthrough =
@@ -231,4 +231,28 @@ in
     };
   };
 
+  # AeroSpace ships ad-hoc signed, so the Accessibility (TCC) grant is pinned
+  # to the binary's cdhash and goes stale whenever the package changes. TCC
+  # can't be managed declaratively (SIP-protected; PPPC needs MDM), so on
+  # package change: drop the stale entry and open the settings pane. Runs
+  # before setupLaunchAgents so the restarted agent re-prompts cleanly.
+  home.activation.aerospaceAccessibility =
+    lib.hm.dag.entryBetween [ "setupLaunchAgents" ] [ "writeBoundary" ]
+      ''
+        stateFile="${config.xdg.stateHome}/aerospace/tcc-store-path"
+        current="${config.programs.aerospace.package}"
+        previous="$(cat "$stateFile" 2>/dev/null || true)"
+
+        if [ -z "$previous" ]; then
+          # First run: assume any existing grant is valid; just record.
+          run mkdir -p "$(dirname "$stateFile")"
+          run sh -c 'echo "$1" > "$2"' _ "$current" "$stateFile"
+        elif [ "$previous" != "$current" ]; then
+          verboseEcho "AeroSpace package changed; resetting Accessibility grant"
+          run /usr/bin/tccutil reset Accessibility bobko.aerospace || true
+          run sh -c 'echo "$1" > "$2"' _ "$current" "$stateFile"
+          echo "AeroSpace changed: re-enable it in Privacy & Security > Accessibility" >&2
+          run /usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" || true
+        fi
+      '';
 }
