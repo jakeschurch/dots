@@ -13,21 +13,21 @@ let
   cachesData = import ../../data/caches.nix;
 in
 {
-  sops.secrets.netrc = {
+  sops.secrets.netrc = lib.mkIf config.profiles.nixCredentials.enable {
     sopsFile = self + "/secrets/netrc.yaml";
     owner = "root";
     mode = "0400";
     path = "/etc/nix/netrc";
   };
 
-  sops.secrets.github-token = {
+  sops.secrets.github-token = lib.mkIf config.profiles.nixCredentials.enable {
     sopsFile = self + "/secrets/netrc.yaml";
     key = "github-token";
     owner = "root";
     mode = "0400";
   };
 
-  system.activationScripts.nix-access-tokens = {
+  system.activationScripts.nix-access-tokens = lib.mkIf config.profiles.nixCredentials.enable {
     deps = [ "setupSecrets" ];
     text = ''
       echo "access-tokens = github.com=$(cat ${config.sops.secrets.github-token.path})" > /etc/nix/access-tokens.conf
@@ -35,8 +35,8 @@ in
     '';
   };
 
-  nix.settings.netrc-file = config.sops.secrets.netrc.path;
-  nix.extraOptions = "!include /etc/nix/access-tokens.conf";
+  nix.settings.netrc-file = lib.mkIf config.profiles.nixCredentials.enable config.sops.secrets.netrc.path;
+  nix.extraOptions = lib.mkIf config.profiles.nixCredentials.enable "!include /etc/nix/access-tokens.conf";
 
   nixpkgs = {
     config = {
