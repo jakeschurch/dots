@@ -111,7 +111,11 @@ hl.config({
 -- "unknown" (a raw lua config replaces the generated hyprland.conf that would
 -- otherwise load them). Paths come from the environment (set in hyprland.nix) so
 -- no store paths live in this file; a missing/empty var is skipped quietly.
-for _, env in ipairs({ "HYPR_PLUGIN_HYPRBARS", "HYPR_PLUGIN_DYNAMIC_CURSORS" }) do
+for _, env in ipairs({
+  "HYPR_PLUGIN_HYPRBARS",
+  "HYPR_PLUGIN_DYNAMIC_CURSORS",
+  "HYPR_PLUGIN_CONFINED_FLOATS",
+}) do
   local so = os.getenv(env)
   if so and #so > 0 then
     hl.plugin.load(so)
@@ -553,6 +557,17 @@ end)
 --------------------------------
 ---- WINDOW + WORKSPACE RULES ----
 --------------------------------
+
+-- confined-floats: keep floating windows from being dragged off-screen.
+-- Guarded like hyprbars — if the plugin fails to load (ABI mismatch before
+-- relogin), the rule key is unknown and would error, so skip it.
+if hl.plugin.confined_floats ~= nil then
+  hl.window_rule({
+    name = "confine-floats",
+    match = { class = ".*" },
+    ["confined-floats:confine"] = true,
+  })
+end
 
 -- Steam games → DP-1, fullscreen mode 3
 hl.window_rule({

@@ -27,6 +27,26 @@ let
           "sha256-BQjuQplkQFA30/7evDxmEAvr2ArIG09JffEBQhuzo80=";
     };
   };
+
+  # Keeps floating windows from being dragged off-screen. Built against the
+  # same pkgs.hyprland as the compositor so the plugin ABI matches.
+  confined-floats = pkgs.hyprlandPlugins.mkHyprlandPlugin {
+    pluginName = "confined-floats";
+    version = "0-unstable-2026-11-15";
+    src = pkgs.fetchFromGitHub {
+      owner = "mennemann";
+      repo = "hyprland-confined-floats";
+      rev = "861f1220a5a37c13284ce5d24a3cf6c046fe2d38";
+      hash = "sha256-70qfYZtFiHwyIh3PB56oNiRy3mfmCdXvkCbPEp2J4jQ=";
+    };
+    nativeBuildInputs = [ pkgs.cmake ];
+    meta = {
+      homepage = "https://github.com/mennemann/hyprland-confined-floats";
+      description = "Hyprland plugin that prevents floating windows from leaving the screen";
+      license = lib.licenses.bsd3;
+      platforms = lib.platforms.linux;
+    };
+  };
 in
 {
   programs.hyprland = {
@@ -155,6 +175,7 @@ in
       # The Lua configuration loads them explicitly from these store paths.
       HYPR_PLUGIN_HYPRBARS = "${hyprbars}/lib/libhyprbars.so";
       HYPR_PLUGIN_DYNAMIC_CURSORS = "${dynamic-cursors}/lib/libhypr-dynamic-cursors.so";
+      HYPR_PLUGIN_CONFINED_FLOATS = "${confined-floats}/lib/libconfined-floats.so";
       # phonto (wallpaper) uses GStreamer but ships as raw ELF without GST_PLUGIN_PATH
       # decodebin3 lives in gst-plugins-base/lib/gstreamer-1.0/libgstplayback.so
       GST_PLUGIN_PATH = lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" (
