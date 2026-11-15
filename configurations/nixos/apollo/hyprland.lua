@@ -586,6 +586,17 @@ hl.window_rule({
   center = true,
 })
 
+-- Google sign-in popups ("Sign in - Google Accounts", account picker) →
+-- floating, centered, 500×700. Matched by title since Chrome popups share
+-- the main browser class.
+hl.window_rule({
+  name = "google-auth-popup",
+  match = { title = "^(.*Google Accounts.*)$" },
+  float = true,
+  size = { 500, 700 },
+  center = true,
+})
+
 -- Bitwarden → floating, centered, 1200×800
 hl.window_rule({
   name = "bitwarden",
