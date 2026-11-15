@@ -140,6 +140,73 @@ vim.keymap.set(
   { noremap = true, silent = true }
 )
 
+-- Move the current wiki file into another directory of the same git repo.
+local function move_wiki_file()
+  local src = vim.api.nvim_buf_get_name(0)
+  if src == "" or vim.fn.filereadable(src) == 0 then
+    vim.notify("Buffer has no file on disk", vim.log.levels.WARN)
+    return
+  end
+
+  local root = vim.fs.root(0, ".git") or vim.fn.fnamemodify(src, ":h")
+  fzf.fzf_exec("echo . && fd --type d --hidden --exclude .git", {
+    prompt = "Move to dir> ",
+    cwd = root,
+    fn_transform = function(x)
+      return (x:gsub("/$", ""))
+    end,
+    actions = {
+      ["default"] = function(selected)
+        if not selected or not selected[1] then
+          return
+        end
+        local dest_dir = vim.fs.normalize(root .. "/" .. selected[1])
+        local dest = dest_dir .. "/" .. vim.fn.fnamemodify(src, ":t")
+        if vim.fs.normalize(src) == dest then
+          return
+        end
+        if vim.uv.fs_stat(dest) then
+          vim.notify("Already exists: " .. dest, vim.log.levels.ERROR)
+          return
+        end
+
+        vim.cmd("silent! write")
+
+        -- Prefer git mv so history follows; fall back to plain rename.
+        local res = vim
+          .system({ "git", "-C", root, "mv", src, dest }, { text = true })
+          :wait()
+        if res.code ~= 0 then
+          local ok, err = vim.uv.fs_rename(src, dest)
+          if not ok then
+            vim.notify("Move failed: " .. err, vim.log.levels.ERROR)
+            return
+          end
+        end
+
+        local old_buf = vim.api.nvim_get_current_buf()
+        vim.cmd.edit(vim.fn.fnameescape(dest))
+        if vim.api.nvim_buf_is_valid(old_buf) then
+          vim.api.nvim_buf_delete(old_buf, { force = true })
+        end
+        vim.notify("Moved to " .. vim.fn.fnamemodify(dest, ":~:."))
+      end,
+    },
+  })
+end
+
+vim.api.nvim_create_user_command(
+  "WikiMove",
+  move_wiki_file,
+  { desc = "Move current wiki file to another directory" }
+)
+vim.keymap.set(
+  "n",
+  "<leader>mm",
+  move_wiki_file,
+  { desc = "Move wiki file to dir" }
+)
+
 vim.keymap.set("n", "]n", function()
   vim.cmd("VimwikiMakeDiaryNote")
   vim.cmd("split")
