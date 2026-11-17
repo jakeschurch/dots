@@ -6,6 +6,16 @@
   home.sessionVariables.BROWSER =
     if pkgs.stdenv.hostPlatform.isLinux then "google-chrome-stable" else "open -a 'Google Chrome'";
 
+  # macOS: default browser lives in LaunchServices. Only call defaultbrowser
+  # when Chrome isn't already current; setting it pops a confirm dialog.
+  home.activation.defaultBrowser = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if ! ${pkgs.defaultbrowser}/bin/defaultbrowser | grep -qx '\* chrome'; then
+        run ${pkgs.defaultbrowser}/bin/defaultbrowser chrome || true
+      fi
+    ''
+  );
+
   # Linux-only: darwin has no xdg mime database (macOS uses LaunchServices).
   xdg.mimeApps = lib.mkIf pkgs.stdenv.hostPlatform.isLinux {
     enable = true;
