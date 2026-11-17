@@ -180,8 +180,8 @@
   };
 
   programs = {
-    # firefox is managed by home-manager (modules/home/all/programs/browser.nix),
-    # which installs the binary and owns the profile. No system-level dup needed.
+    # google-chrome is installed via modules/nixos/default.nix; defaults live in
+    # home-manager (modules/home/all/programs/browser.nix).
     zsh.enable = true;
     git.enable = true;
     # cap_sys_admin wrapper; screen-toolkit's recording backend (NVIDIA-friendly)
