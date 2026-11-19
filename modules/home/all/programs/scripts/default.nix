@@ -165,6 +165,9 @@ let
     ];
     description = "Copy stdin to clipboard, dispatching by OS/display server";
   };
+  # Short name for termcopy: `cmd | copy`. (No clipboard `paste` — that would
+  # shadow coreutils paste; use termpaste.)
+  copy = pkgs.writeShellScriptBin "copy" ''exec ${lib.getExe termcopy} "$@"'';
   termpaste = mkScript {
     pname = "termpaste";
     src = ./termpaste.sh;
@@ -202,6 +205,7 @@ in
     extract
     notify-when
     termcopy
+    copy
     termpaste
     # spell-check-env-vars
   ]
