@@ -31,6 +31,9 @@ in
           language = "en";
           on_demand_loading = false;
         };
+        # voxtype's own OSD frontends aren't in the nixpkgs package; the
+        # jakeschurch/voxtype noctalia plugin is the indicator instead.
+        osd.enabled = false;
         audio = {
           max_duration_secs = 120;
           feedback.enabled = true;

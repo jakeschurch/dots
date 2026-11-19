@@ -26,7 +26,7 @@ start = [
   "network_rx",
   "active_window",
 ]
-center = [ "workspaces", "minimized", "clock", "media" ]
+center = [ "workspaces", "minimized", "dictation", "clock", "media" ]
 end = [
   "github_prs",
   "github_activity",
@@ -68,6 +68,10 @@ type = "media"
 max_length = 500.0
 
 # ── Community-plugin widgets (type = "<author>/<plugin>:<entry>") ──
+
+# Voxtype dictation: hidden when idle; red mic + live waveform while recording.
+[widget.dictation]
+type = "jakeschurch/voxtype:bar"
 
 [widget.claude_agents]
 type = "jakeschurch/agents:bar"
@@ -162,6 +166,7 @@ enable_ddcutil = true
 [plugins]
 enabled = [
   "jakeschurch/agents",
+  "jakeschurch/voxtype",
   "alexmnrs/github-activity",
   "raycursive/github-prs",
   "fr4j4/hyprland-minimize",

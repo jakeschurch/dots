@@ -7,7 +7,10 @@
   ...
 }:
 {
-  imports = [ flake.inputs.noctalia-agents.homeManagerModules.default ];
+  imports = [
+    flake.inputs.noctalia-agents.homeManagerModules.default
+    flake.inputs.noctalia-voxtype.homeManagerModules.default
+  ];
 
   config = lib.mkMerge [
     {
@@ -71,6 +74,8 @@
 
       # Installs the plugin into ~/.local/share/noctalia/plugins/agents (enabled in the toml above).
       programs.noctalia-agents.enable = true;
+      # Dictation indicator + live waveform (voxtype daemon: programs/dictation.nix).
+      programs.noctalia-voxtype.enable = true;
 
       services.hypridle = {
         enable = false;

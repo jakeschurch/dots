@@ -1211,6 +1211,26 @@
         "type": "github"
       }
     },
+    "noctalia-voxtype": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795101593,
+        "narHash": "sha256-pz+0WrASIA+4/7AszCb1/gWmsP8qxuLW9gwzB3Nz0HY=",
+        "owner": "jakeschurch",
+        "repo": "noctalia-voxtype",
+        "rev": "b0bcd2ce71eab35462eb1d8eb4848bb09ceacab3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jakeschurch",
+        "repo": "noctalia-voxtype",
+        "type": "github"
+      }
+    },
     "nur": {
       "inputs": {
         "flake-parts": "flake-parts_7",
@@ -1276,6 +1296,7 @@
         "nixpkgs-k3s": "nixpkgs-k3s",
         "noctalia": "noctalia",
         "noctalia-agents": "noctalia-agents",
+        "noctalia-voxtype": "noctalia-voxtype",
         "nur": "nur",
         "phonto": "phonto",
         "rose-pine-hyprcursor": "rose-pine-hyprcursor",

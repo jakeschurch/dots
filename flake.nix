@@ -76,6 +76,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # jakeschurch/voxtype noctalia plugin (dictation indicator + waveform in the bar)
+    noctalia-voxtype = {
+      url = "github:jakeschurch/noctalia-voxtype";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     expert.url = "github:elixir-lang/expert";
 
     argonaut = {
