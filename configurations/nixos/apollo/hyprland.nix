@@ -7,6 +7,49 @@
 let
   inherit (flake) inputs;
 
+  # Random wallpaper from ~/.dots/wallpapers: videos → mpvpaper (NVDEC, pauses
+  # when a fullscreen/maximized window hides it), images → hyprpaper (static).
+  wallpaper = pkgs.writeShellApplication {
+    name = "wallpaper";
+    runtimeInputs = with pkgs; [
+      mpvpaper
+      hyprpaper
+      jq
+      procps
+      findutils
+      coreutils
+      uwsm
+    ];
+    text = ''
+      dir="''${WALLPAPER_DIR:-$HOME/.dots/wallpapers}"
+      file="''${1:-$(find -L "$dir" -maxdepth 1 -type f \
+        \( -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' \
+           -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.jxl' \) \
+        | shuf -n1)}"
+      [ -n "$file" ] || { echo "no wallpapers in $dir" >&2; exit 1; }
+
+      pkill -x mpvpaper || true
+      pkill -x hyprpaper || true
+
+      case "''${file,,}" in
+        *.mp4 | *.webm | *.mkv | *.mov)
+          exec uwsm app -- mpvpaper -p -a MAX \
+            -o "hwdec=nvdec loop-file=inf no-audio panscan=1.0" ALL "$file"
+          ;;
+        *)
+          conf="''${XDG_RUNTIME_DIR:-/tmp}/hyprpaper.conf"
+          {
+            echo "splash = false"
+            echo "ipc = false"
+            hyprctl monitors -j | jq -r --arg p "$file" \
+              '.[].name | "wallpaper {\n  monitor = \(.)\n  path = \($p)\n  fit_mode = cover\n}"'
+          } >"$conf"
+          exec uwsm app -- hyprpaper -c "$conf"
+          ;;
+      esac
+    '';
+  };
+
   # Nixpkgs builds these plugins against its matching Hyprland package.
   inherit (pkgs.hyprlandPlugins) hyprbars;
   # Keep upstream compatibility pins aligned with the compositor's render API.
@@ -137,7 +180,7 @@ in
       nautilus
       tuigreet
       inputs.rose-pine-hyprcursor.packages.${pkgs.stdenv.hostPlatform.system}.default
-      inputs.phonto.packages.${pkgs.stdenv.hostPlatform.system}.default
+      wallpaper
       inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
       wl-clipboard-rs
       libnotify
@@ -157,18 +200,6 @@ in
       HYPR_PLUGIN_HYPRBARS = "${hyprbars}/lib/libhyprbars.so";
       HYPR_PLUGIN_DYNAMIC_CURSORS = "${dynamic-cursors}/lib/libhypr-dynamic-cursors.so";
       HYPR_PLUGIN_CONFINED_FLOATS = "${confined-floats}/lib/libconfined-floats.so";
-      # phonto (wallpaper) uses GStreamer but ships as raw ELF without GST_PLUGIN_PATH
-      # decodebin3 lives in gst-plugins-base/lib/gstreamer-1.0/libgstplayback.so
-      GST_PLUGIN_PATH = lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" (
-        with pkgs.gst_all_1;
-        [
-          gstreamer
-          gst-plugins-base
-          gst-plugins-good
-          gst-plugins-bad
-          gst-libav
-        ]
-      );
     };
   };
 }
