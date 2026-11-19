@@ -3,7 +3,9 @@
     disk = {
       main = {
         type = "disk";
-        device = "/dev/disk/by-id/nvme-Samsung_SSD_990_PRO_4TB_S7K6NU0Y613BB5L_1";
+        # 2026-11-19: serial was S7K6NU0Y613BB5L (typo, path never existed);
+        # host mounts use partlabels so boot was unaffected.
+        device = "/dev/disk/by-id/nvme-Samsung_SSD_990_PRO_4TB_S7KGNU0Y613885L_1";
         content = {
           type = "gpt";
           partitions = {
@@ -149,8 +151,32 @@
           };
         };
       };
+      # Intel D3-S4510 1.92TB (SSDSC2KB019T8), enterprise SATA with power-loss
+      # protection, added 2026-11-19 (argocd-tag-updater-pkp.10). Joins
+      # apollovg; mayastor-w1 is pvmoved off the worn 860 EVO onto it online,
+      # so worker-1's passthrough path (/dev/apollovg/mayastor-w1) and its
+      # DiskPool never change. Used drive (49.8k h, 86% life, 0 bad sectors,
+      # PLP cap test passing). Partitioned by hand, not by the disko CLI:
+      # sgdisk -n1:1MiB:0 -t1:8E00 -c1:disk-s4510-apollopv, so the partlabel
+      # matches what disko would generate.
+      s4510 = {
+        type = "disk";
+        device = "/dev/disk/by-id/ata-INTEL_SSDSC2KB019T8_PHYF9276016G1P9DGN";
+        content = {
+          type = "gpt";
+          partitions.apollopv = {
+            size = "100%";
+            content = {
+              type = "lvm_pv";
+              vg = "apollovg";
+            };
+          };
+        };
+      };
       # Reclaimed Samsung 860 EVO (931G, was a dead Proxmox pve VG) → one LVM PV
       # for the apollovg warm-mayastor pool. by-id, immune to sd-letter swaps.
+      # RETIRING (2026-11-19): 29% life left. Drop this entry once
+      # `pvmove` onto the S4510 above finishes and the PV is vgreduce'd out.
       mayastor = {
         type = "disk";
         device = "/dev/disk/by-id/ata-Samsung_SSD_860_EVO_1TB_S4FMNE0M906739Z";
@@ -189,4 +215,8 @@
   # nothing else pulls LVM in. Enable it so udev autoactivates apollovg at boot
   # before microvm@k3s-worker-1 opens the passthrough device.
   services.lvm.enable = true;
+  # 2026-11-19: pvmove needs the dm-mirror target and LVM does not modprobe
+  # it ("Required device-mapper target(s) not detected in your kernel").
+  # Load it at boot so moving a pool LV between PVs works without a manual step.
+  boot.kernelModules = [ "dm_mirror" ];
 }
