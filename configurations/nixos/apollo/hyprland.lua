@@ -21,7 +21,7 @@ hl.on("hyprland.start", function()
     "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP"
   )
   hl.exec_cmd("uwsm app -- hyprsunset")
-  hl.exec_cmd("uwsm app -- phonto --rand")
+  hl.exec_cmd("wallpaper")
   hl.exec_cmd("uwsm app -- noctalia")
   hl.exec_cmd("uwsm app -- wl-clip-persist --clipboard both") -- keep clipboard alive on focus switch
   hl.exec_cmd("wl-paste --type text --watch cliphist store")
@@ -368,6 +368,9 @@ hl.bind(mod .. " + return", hl.dsp.exec_cmd("wezterm"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist-pick"))
 
+-- Dictation (voxtype): tap to start recording, tap again to transcribe + type
+hl.bind(mod .. " + D", hl.dsp.exec_cmd("voxtype record toggle"))
+
 -- Screenshots
 hl.bind(mod .. " + S", hl.dsp.exec_cmd("hyprshot -m region"))
 hl.bind(
@@ -428,7 +431,7 @@ hl.bind(
 hl.bind(
   mod .. " + SHIFT + R",
   hl.dsp.exec_cmd(
-    "hyprctl reload && pkill phonto; phonto --rand & notify-send 'hyprland reloaded 👍'"
+    "hyprctl reload && wallpaper & notify-send 'hyprland reloaded 👍'"
   )
 )
 

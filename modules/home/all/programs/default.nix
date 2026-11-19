@@ -4,6 +4,7 @@
 {
   imports = [
     ./browser.nix
+    ./dictation.nix
     ./fd.nix
     ./fish
     ./git

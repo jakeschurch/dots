@@ -20,6 +20,9 @@ in
   config = lib.mkIf (isLinux && osConfig.profiles.desktop.enable) {
     services.voxtype = {
       enable = true;
+      # whisper.cpp on the GPU via Vulkan (NVIDIA); CPU build is far too slow
+      # on a box that's often busy with microvms/builds.
+      package = pkgs.voxtype-vulkan;
       settings = {
         state_file = "auto"; # required by `voxtype record toggle`
         hotkey.enabled = false; # compositor keybind drives it
