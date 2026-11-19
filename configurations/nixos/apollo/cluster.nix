@@ -204,6 +204,14 @@ in
       # (2026-11-10). Leave on; turning it off is the rollback, and for this
       # cluster-init server only the copy-back rollback is valid.
       etcdDisk.enable = true;
+      # 2026-11-19 (argocd-tag-updater-pkp.10): image moved from the 990 PRO's
+      # microvms xfs (p4, shared with every VM disk) to apollovg/etcd on the
+      # S4510 PLP SSD (host fio fdatasync 0.03ms vs 1.96ms). 4 GiB: snapshots
+      # now live on the rancher volume (--etcd-snapshot-dir), leaving db + WAL
+      # (~0.8 GB today, bbolt peak ~1 GB). The old 16 GiB image stays at
+      # /var/lib/microvms/k3s-server-1/ as the rollback copy until removed.
+      etcdDisk.sizeGiB = 4;
+      etcdDisk.imagePath = "/var/lib/etcd-disks/k3s-server-1-etcd.img";
     };
 
     vms.k3s-server-2 = {
@@ -221,6 +229,14 @@ in
       # Migration gate: on only after this server's db/ was copied to it
       # (2026-11-10). Leave on; turning it off is the rollback.
       etcdDisk.enable = true;
+      # 2026-11-19 (argocd-tag-updater-pkp.10): image moved from the 990 PRO's
+      # microvms xfs (p4, shared with every VM disk) to apollovg/etcd on the
+      # S4510 PLP SSD (host fio fdatasync 0.03ms vs 1.96ms). 4 GiB: snapshots
+      # now live on the rancher volume (--etcd-snapshot-dir), leaving db + WAL
+      # (~0.8 GB today, bbolt peak ~1 GB). The old 16 GiB image stays at
+      # /var/lib/microvms/k3s-server-2/ as the rollback copy until removed.
+      etcdDisk.sizeGiB = 4;
+      etcdDisk.imagePath = "/var/lib/etcd-disks/k3s-server-2-etcd.img";
     };
 
     # k3s-server-3 moved to artemis as k3s-server-6 (2026-08-18).
@@ -357,10 +373,20 @@ in
       IOWeight = 1000;
       OOMScoreAdjust = -500;
     };
+    # The etcd image lives on the S4510 LV (disko apollovg/etcd). Without the
+    # mount, etcd-disk-prepare would zero-fill a fresh image into the empty
+    # mountpoint on the root fs and the guard would refuse k3s; fail the
+    # start instead.
+    "microvm@k3s-server-1".unitConfig.RequiresMountsFor = [ "/var/lib/etcd-disks" ];
     "microvm@k3s-server-2".serviceConfig = {
       IOWeight = 1000;
       OOMScoreAdjust = -500;
     };
+    # The etcd image lives on the S4510 LV (disko apollovg/etcd). Without the
+    # mount, etcd-disk-prepare would zero-fill a fresh image into the empty
+    # mountpoint on the root fs and the guard would refuse k3s; fail the
+    # start instead.
+    "microvm@k3s-server-2".unitConfig.RequiresMountsFor = [ "/var/lib/etcd-disks" ];
     # Host batch work yields to the VMs and the desktop, CPU and IO
     # (margo-0u0.87). The hourly backup's weights sit with it in storage.nix.
     nix-daemon.serviceConfig = {
