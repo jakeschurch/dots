@@ -152,9 +152,9 @@
         };
       };
       # Intel D3-S4510 1.92TB (SSDSC2KB019T8), enterprise SATA with power-loss
-      # protection, added 2026-11-19 (argocd-tag-updater-pkp.10). Joins
-      # apollovg; mayastor-w1 is pvmoved off the worn 860 EVO onto it online,
-      # so worker-1's passthrough path (/dev/apollovg/mayastor-w1) and its
+      # protection, added 2026-11-19 (argocd-tag-updater-pkp.10). Also holds
+      # apollovg/etcd (below). Joins apollovg; mayastor-w1 is pvmoved off the
+      # worn 860 EVO onto it online, so worker-1's passthrough path (/dev/apollovg/mayastor-w1) and its
       # DiskPool never change. Used drive (49.8k h, 86% life, 0 bad sectors,
       # PLP cap test passing). Partitioned by hand, not by the disko CLI:
       # sgdisk -n1:1MiB:0 -t1:8E00 -c1:disk-s4510-apollopv, so the partlabel
@@ -188,6 +188,30 @@
       type = "lvm_vg";
       lvs.mayastor-w1 = {
         size = "100%FREE";
+      };
+      # 2026-11-19: k3s-server-1/2 etcd disk images (cluster.nix etcdDisk.
+      # imagePath), on the S4510 for power-loss-protected fsyncs. Created by
+      # hand right after mayastor-w1 (part1 PE 238466-240897, 2432 x 4 MiB):
+      # lvcreate -n etcd -l 2432 apollovg <part1>:238466-240897, then
+      # mkfs.xfs -L etcd-disks. Holds two 4 GiB zero-filled images plus the
+      # 10% free that etcd-disk-prepare insists on. nofail: a missing S4510
+      # must not stop the host booting; microvm@k3s-server-{1,2} require
+      # this mount, so the servers fail to start instead.
+      lvs.etcd = {
+        size = "9728M";
+        content = {
+          type = "filesystem";
+          format = "xfs";
+          mountpoint = "/var/lib/etcd-disks";
+          mountOptions = [
+            "noatime"
+            "nofail"
+          ];
+          extraArgs = [
+            "-L"
+            "etcd-disks"
+          ];
+        };
       };
     };
     # Raw mayastor pool for k3s-worker-2 on the nvme tail (p5). Same pattern:
