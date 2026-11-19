@@ -173,29 +173,17 @@
           };
         };
       };
-      # Reclaimed Samsung 860 EVO (931G, was a dead Proxmox pve VG) → one LVM PV
-      # for the apollovg warm-mayastor pool. by-id, immune to sd-letter swaps.
-      # RETIRING (2026-11-19): 29% life left. Drop this entry once
-      # `pvmove` onto the S4510 above finishes and the PV is vgreduce'd out.
-      mayastor = {
-        type = "disk";
-        device = "/dev/disk/by-id/ata-Samsung_SSD_860_EVO_1TB_S4FMNE0M906739Z";
-        content = {
-          type = "gpt";
-          partitions.apollopv = {
-            size = "100%";
-            content = {
-              type = "lvm_pv";
-              vg = "apollovg";
-            };
-          };
-        };
-      };
+      # Samsung 860 EVO 1TB (S4FMNE0M906739Z) left apollovg 2026-11-19: pvmove
+      # to the S4510 completed, then vgreduce + pvremove. Worn (Wear_Leveling
+      # 24), no PLP — kept out of the cluster and reserved for desktop use;
+      # not yet formatted, so no disko entry until that layout is decided.
     };
-    # Warm mayastor pool on the 860 EVO (foundrybox-6j1j). One RAW LV — no
-    # content/filesystem: it's passed through to k3s-worker-1 as virtio-blk and
-    # mayastor owns the block device (SPDK lvstore) + formats it itself. Grow
-    # later without repo churn: vgextend apollovg <new-pv> + lvextend.
+    # Warm mayastor pool (foundrybox-6j1j), on the S4510 since 2026-11-19 (was
+    # the 860 EVO). One RAW LV — no content/filesystem: it's passed through to
+    # k3s-worker-1 as virtio-blk and mayastor owns the block device (SPDK
+    # lvstore) + formats it itself. ~857G of the S4510 is still free in the VG
+    # (reserved for worker-2's pool, argocd-tag-updater-pkp.10). Grow later
+    # without repo churn: vgextend apollovg <new-pv> + lvextend.
     lvm_vg.apollovg = {
       type = "lvm_vg";
       lvs.mayastor-w1 = {
