@@ -50,6 +50,9 @@ in
           model = "${whisperModel}";
           language = "en";
           on_demand_loading = false;
+          # Type text while still speaking: whisper re-transcribes a sliding
+          # window and types each settled chunk (~0.1s per pass on the GPU).
+          streaming = true;
         };
         # voxtype's own OSD frontends aren't in the nixpkgs package; the
         # jakeschurch/voxtype noctalia plugin is the indicator instead.
