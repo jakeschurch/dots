@@ -8,9 +8,15 @@ import time
 import cairo
 import gi
 
-gi.require_version("Gtk", "3.0")
-gi.require_version("GtkLayerShell", "0.1")
-from gi.repository import GLib, Gtk, GtkLayerShell  # noqa: E402
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gsk", "4.0")
+gi.require_version("Graphene", "1.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+# GPU path: GTK4 builds a render-node tree from GtkSnapshot and GSK draws it
+# with OpenGL/Vulkan. (The GTK3 version rasterized every frame with Cairo on
+# the CPU.) Needs libgtk4-layer-shell LD_PRELOADed — the nix wrapper does it.
+from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk, Gtk4LayerShell as LayerShell  # noqa: E402
 
 # usage: confetti [duration-seconds] [top|center|cannons]
 DURATION = float(sys.argv[1]) if len(sys.argv) > 1 else 9.0
@@ -71,33 +77,90 @@ def wind(x, y, t):
             + 25 * math.sin(y / 90 + t * 2.9))
 
 
-class Confetti(Gtk.Window):
-    def __init__(self):
+class Canvas(Gtk.Widget):
+    """Fullscreen widget whose snapshot emits one GPU render node per piece."""
+
+    def __init__(self, owner):
         super().__init__()
-        GtkLayerShell.init_for_window(self)
-        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
-        GtkLayerShell.set_namespace(self, "confetti")
-        GtkLayerShell.set_exclusive_zone(self, -1)
-        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.NONE)
-        for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM,
-                     GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
-            GtkLayerShell.set_anchor(self, edge, True)
+        self.owner = owner
+        self.rgba = Gdk.RGBA()
+        self.rect = Graphene.Rect()
+        self.origin = Graphene.Point()
+        self.rrect = Gsk.RoundedRect()
 
-        self.set_app_paintable(True)
-        visual = self.get_screen().get_rgba_visual()
-        if visual:
-            self.set_visual(visual)
+    def do_snapshot(self, snap):
+        o = self.owner
+        if not o.started:
+            return
+        fade = max(0.0, min(1.0, (DURATION - (time.monotonic() - o.t0)) / 1.0))
+        rgba, rect, pt, rr = self.rgba, self.rect, self.origin, self.rrect
+        rgba.alpha = fade
+        for p in o.pieces:
+            if p.delay > 0:
+                continue
+            snap.save()
+            pt.init(p.x, p.y)
+            snap.translate(pt)
+            snap.rotate(math.degrees(p.rot))
+            c = abs(math.cos(p.flip))
+            sx = c * 0.85 + 0.15
+            shade = 0.7 + 0.3 * c
+            r, g, b = p.color
+            rgba.red, rgba.green, rgba.blue = r * shade, g * shade, b * shade
+            if p.round:
+                rad = p.h * 0.6
+                snap.scale(sx, 1)
+                rect.init(-rad, -rad, rad * 2, rad * 2)
+                rr.init_from_rect(rect, rad)
+                snap.push_rounded_clip(rr)
+                snap.append_color(rgba, rect)
+                snap.pop()
+            else:
+                w = p.w * sx
+                rect.init(-w / 2, -p.h / 2, w, p.h)
+                snap.append_color(rgba, rect)
+            snap.restore()
 
-        self.area = Gtk.DrawingArea()
-        self.area.connect("draw", self.on_draw)
-        self.add(self.area)
-        self.connect("realize", lambda *_: self.input_shape_combine_region(cairo.Region()))
+
+class Confetti(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app)
+        LayerShell.init_for_window(self)
+        LayerShell.set_layer(self, LayerShell.Layer.OVERLAY)
+        LayerShell.set_namespace(self, "confetti")
+        LayerShell.set_exclusive_zone(self, -1)
+        LayerShell.set_keyboard_mode(self, LayerShell.KeyboardMode.NONE)
+        for edge in (LayerShell.Edge.TOP, LayerShell.Edge.BOTTOM,
+                     LayerShell.Edge.LEFT, LayerShell.Edge.RIGHT):
+            LayerShell.set_anchor(self, edge, True)
+
+        # Adwaita paints `window.background` opaque; drop the class and force
+        # transparency so the desktop shows through the overlay.
+        self.remove_css_class("background")
+        self.add_css_class("confetti")
+        css = Gtk.CssProvider()
+        css.load_from_string(
+            "window.confetti, window.confetti > * "
+            "{ background: transparent; box-shadow: none; border: none; }")
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
+        self.canvas = Canvas(self)
+        self.set_child(self.canvas)
+        # click-through: empty input region on the layer surface
+        self.connect("realize", lambda *_: self.get_surface().set_input_region(cairo.Region()))
 
         self.pieces = []
         self.started = False
         self.t0 = time.monotonic()
         self.last = self.t0
-        self.area.add_tick_callback(self.tick)
+        self.add_tick_callback(self.tick)
+
+    def get_allocated_width(self):
+        return self.get_width()
+
+    def get_allocated_height(self):
+        return self.get_height()
 
     def spawn(self):
         W, H = self.get_allocated_width(), self.get_allocated_height()
@@ -143,57 +206,31 @@ class Confetti(Gtk.Window):
         now = time.monotonic()
         if not self.started:
             # layer surface starts tiny; wait for the compositor's full-size configure
-            win = self.get_window()
-            mon = win and self.get_display().get_monitor_at_window(win)
+            surf = self.get_surface()
+            mon = surf and self.get_display().get_monitor_at_surface(surf)
             geo = mon.get_geometry() if mon else None
-            w = self.get_allocated_width()
-            if geo and w >= geo.width - 2:
+            if geo and self.get_width() >= geo.width - 2:
                 self.started = True
                 self.t0 = self.last = now
                 self.spawn()
             elif now - self.t0 > 3:
-                Gtk.main_quit()
+                self.close()
                 return GLib.SOURCE_REMOVE
             self.last = now
             return GLib.SOURCE_CONTINUE
         dt = min(now - self.last, 1 / 30)
         self.last = now
-        H = self.get_allocated_height()
+        H = self.get_height()
         for p in self.pieces:
             p.step(dt, now - self.t0)
         self.pieces = [p for p in self.pieces if p.y < H + 40]
-        self.area.queue_draw()
-        if now - self.t0 > DURATION or (self.started and not self.pieces):
-            Gtk.main_quit()
+        self.canvas.queue_draw()
+        if now - self.t0 > DURATION or not self.pieces:
+            self.close()
             return GLib.SOURCE_REMOVE
         return GLib.SOURCE_CONTINUE
 
-    def on_draw(self, _w, cr):
-        cr.set_operator(cairo.OPERATOR_SOURCE)
-        cr.set_source_rgba(0, 0, 0, 0)
-        cr.paint()
-        cr.set_operator(cairo.OPERATOR_OVER)
-        fade = max(0.0, min(1.0, (DURATION - (time.monotonic() - self.t0)) / 1.0))
-        for p in self.pieces:
-            if p.delay > 0:
-                continue
-            cr.save()
-            cr.translate(p.x, p.y)
-            cr.rotate(p.rot)
-            sx = abs(math.cos(p.flip)) * 0.85 + 0.15
-            shade = 0.7 + 0.3 * abs(math.cos(p.flip))
-            r, g, b = p.color
-            cr.set_source_rgba(r * shade, g * shade, b * shade, fade)
-            if p.round:
-                cr.scale(sx, 1)
-                cr.arc(0, 0, p.h * 0.6, 0, math.tau)
-            else:
-                cr.rectangle(-p.w * sx / 2, -p.h / 2, p.w * sx, p.h)
-            cr.fill()
-            cr.restore()
-        return False
 
-
-win = Confetti()
-win.show_all()
-Gtk.main()
+app = Gtk.Application(application_id=None)
+app.connect("activate", lambda a: Confetti(a).present())
+app.run([sys.argv[0]])
