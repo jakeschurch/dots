@@ -82,7 +82,7 @@ hl.config({
     repeat_rate = 30,
     follow_mouse = true,
     float_switch_override_focus = 0,
-    mouse_refocus = 0,
+    mouse_refocus = false,
     sensitivity = 0,
     touchpad = {
       natural_scroll = true,
@@ -105,7 +105,7 @@ hl.config({
   },
 
   layout = {
-    single_window_aspect_ratio = "4 3",
+    single_window_aspect_ratio = { 4, 3 },
   },
 })
 
