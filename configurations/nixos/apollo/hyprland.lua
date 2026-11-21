@@ -92,6 +92,9 @@ hl.config({
   misc = {
     force_default_wallpaper = 1,
     disable_hyprland_logo = true,
+    -- If noctalia dies while locked, let a relaunched locker take the session
+    -- back instead of leaving Hyprland's "lockscreen app died" screen.
+    allow_session_lock_restore = true,
     -- LG SMART WQHD advertises HDMI VRR from 48–100 Hz. Keep the desktop at
     -- a steady refresh rate, but enable Adaptive Sync for fullscreen games.
     vrr = 2,
