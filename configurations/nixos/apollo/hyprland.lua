@@ -389,6 +389,9 @@ hl.bind(
 -- OCR screenshot
 hl.bind(mod .. " + O", hl.dsp.exec_cmd("ocr-shot"))
 
+-- Confetti cannon (Y for "yay")
+hl.bind(mod .. " + Y", hl.dsp.exec_cmd("confetti"))
+
 -- Focus toggle (stash other windows → single window gets 4:3 aspect)
 hl.bind(mod .. " + F", focus_toggle)
 -- Fullscreen
