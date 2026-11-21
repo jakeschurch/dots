@@ -548,7 +548,7 @@ hl.define_submap("powermenu", "reset", function()
       hl.dispatch(hl.dsp.submap("reset"))
     end
   end
-  hl.bind("l", pm("hyprlock --immediate")) -- lock
+  hl.bind("l", pm("noctalia msg session lock")) -- lock (noctalia lockscreen)
   hl.bind("p", pm("systemctl poweroff")) -- power off
   hl.bind("r", pm("systemctl reboot")) -- reboot
   hl.bind("s", pm("systemctl suspend-then-hibernate")) -- suspend

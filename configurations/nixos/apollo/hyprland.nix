@@ -7,6 +7,53 @@
 let
   inherit (flake) inputs;
 
+  # hyprsunset control for the noctalia bar button (+ keybinds). hyprsunset owns
+  # color temperature; noctalia's own [nightlight] is off so the two don't stack.
+  #   sunset toggle      — neutral ⇄ last warm temperature
+  #   sunset warmer|cooler — ±250K
+  #   sunset reset       — back to neutral, gamma 100
+  sunset = pkgs.writeShellApplication {
+    name = "sunset";
+    runtimeInputs = [
+      pkgs.hyprland
+      pkgs.libnotify
+      pkgs.coreutils
+    ];
+    text = ''
+      state="''${XDG_RUNTIME_DIR:-/tmp}/sunset-warm-temp"
+      cur() { hyprctl hyprsunset temperature | tr -dc '0-9'; }
+      show() {
+        notify-send -t 1200 -e -a sunset \
+          -h string:x-canonical-private-synchronous:sunset \
+          "Night light" "$1"
+      }
+      case "''${1:-toggle}" in
+        toggle)
+          if [ -s "$state" ]; then
+            hyprctl hyprsunset temperature "$(cat "$state")" >/dev/null
+            show "on · $(cat "$state")K"
+            rm -f "$state"
+          else
+            t=$(cur)
+            [ "''${t:-6500}" -ge 6500 ] && t=4000
+            echo "$t" >"$state"
+            hyprctl hyprsunset identity >/dev/null
+            show "off"
+          fi
+          ;;
+        warmer) rm -f "$state"; hyprctl hyprsunset temperature -250 >/dev/null; show "$(cur)K" ;;
+        cooler) rm -f "$state"; hyprctl hyprsunset temperature +250 >/dev/null; show "$(cur)K" ;;
+        reset)
+          rm -f "$state"
+          hyprctl hyprsunset identity >/dev/null
+          hyprctl hyprsunset gamma 100 >/dev/null
+          show "reset"
+          ;;
+        *) echo "usage: sunset [toggle|warmer|cooler|reset]" >&2; exit 2 ;;
+      esac
+    '';
+  };
+
   # Random wallpaper from ~/.dots/wallpapers: videos → mpvpaper (NVDEC, pauses
   # when a fullscreen/maximized window hides it), images → hyprpaper (static).
   wallpaper = pkgs.writeShellApplication {
@@ -181,6 +228,7 @@ in
       tuigreet
       inputs.rose-pine-hyprcursor.packages.${pkgs.stdenv.hostPlatform.system}.default
       wallpaper
+      sunset
       inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
       wl-clipboard-rs
       libnotify

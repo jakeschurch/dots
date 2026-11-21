@@ -39,6 +39,7 @@ end = [
   "output_volume",
   "input_volume",
   "brightness",
+  "sunset",
   "battery",
   "control-center",
 ]
@@ -116,11 +117,21 @@ enabled = true
 effects = true
 unit = "imperial"
 
+# Off: hyprsunset owns color temperature (schedule in ~/.config/hypr/hyprsunset.conf,
+# bar button = [widget.sunset]). Both on would stack two warm tints.
 [nightlight]
-enabled = true
-force = true
-temperature_night = 4000
-temperature_day = 6500
+enabled = false
+
+[widget.sunset]
+type = "custom_button"
+glyph = "nightlight-on"
+tooltip = "Night light (hyprsunset) — click: toggle · scroll: warmer/cooler · right: reset"
+
+[widget.sunset.actions]
+left = "exec sunset toggle"
+right = "exec sunset reset"
+scroll_up = "exec sunset cooler"
+scroll_down = "exec sunset warmer"
 
 [notification]
 position = "top_right"
@@ -135,6 +146,43 @@ match = "wezterm"
 show_toast = false
 save_history = false
 play_sound = false
+
+[bluetooth]
+connect_when_enabled = true      # reconnect paired+trusted devices at startup/resume
+connection_notifications = true
+
+# ── Lock screen + idle (replaces hyprlock/hypridle) ──────────────────────────
+# Unlock authenticates against the PAM "login" stack. lock_before_suspend
+# (default true) holds a logind sleep-delay inhibit, so any suspend — idle,
+# powermenu, `systemctl suspend-then-hibernate` — comes back locked.
+
+[lockscreen]
+enabled = true
+lock_before_suspend = true
+blurred_desktop = true
+blur_intensity = 0.6
+transition = [ "fade", "disc", "honeycomb" ]
+transition_duration = 900
+
+# Idle/session suspend goes through this command (keeps hibernate).
+[shell.session.power]
+suspend = "systemctl suspend-then-hibernate"
+
+[idle]
+pre_action_fade_seconds = 5.0    # dim overlay before lock; input cancels
+
+[idle.behavior.lock]
+timeout = 300                    # 5m
+action = "lock"
+
+[idle.behavior.screen-off]
+timeout = 360                    # 6m
+locked_timeout = 30              # after manual lock, blank fast
+action = "screen_off"
+
+[idle.behavior.suspend]
+timeout = 900                    # 15m
+action = "lock_and_suspend"
 
 [dock]
 enabled = true

@@ -72,6 +72,20 @@
       xdg.configFile."noctalia/settings.toml".source =
         ../../configurations/nixos/apollo/noctalia-settings.toml;
 
+      # hyprsunset day/night schedule (noctalia's [nightlight] is disabled).
+      # Read once at hyprsunset start; the bar button / keybinds override live.
+      xdg.configFile."hypr/hyprsunset.conf".text = ''
+        profile {
+            time = 7:00
+            identity = true
+        }
+
+        profile {
+            time = 20:00
+            temperature = 4000
+        }
+      '';
+
       # Installs the plugin into ~/.local/share/noctalia/plugins/agents (enabled in the toml above).
       programs.noctalia-agents.enable = true;
       # Dictation indicator + live waveform (voxtype daemon: programs/dictation.nix).
