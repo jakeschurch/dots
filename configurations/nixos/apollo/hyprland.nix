@@ -28,8 +28,11 @@ let
         | shuf -n1)}"
       [ -n "$file" ] || { echo "no wallpapers in $dir" >&2; exit 1; }
 
-      pkill -x mpvpaper || true
-      pkill -x hyprpaper || true
+      # Match on the store path, not -x: the nix wrapper renames the process
+      # to `.mpvpaper-wrapp`, so `pkill -x mpvpaper` never matched and every
+      # cycle leaked another mpvpaper decoding a video in the background.
+      pkill -f '/bin/(\.)?mpvpaper(-wrapped)?( |$)' || true
+      pkill -f '/bin/(\.)?hyprpaper(-wrapped)?( |$)' || true
 
       case "''${file,,}" in
         *.mp4 | *.webm | *.mkv | *.mov)
