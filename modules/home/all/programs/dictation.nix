@@ -35,6 +35,14 @@ in
       # whisper.cpp on the GPU via Vulkan (NVIDIA); CPU build is far too slow
       # on a box that's often busy with microvms/builds.
       package = pkgs.voxtype-vulkan;
+      # The HM unit's PATH is only coreutils+which; voxtype runs the
+      # pre_*_command hooks through `sh -c`, so a shell must be on it too.
+      # (Later PATH= assignments win in systemd's Environment=.)
+      environment.PATH = lib.makeBinPath [
+        pkgs.bash
+        pkgs.coreutils
+        pkgs.which
+      ];
       settings = {
         state_file = "auto"; # required by `voxtype record toggle`
         hotkey.enabled = false; # compositor keybind drives it
