@@ -16,5 +16,7 @@ in
     # Lua config (Hyprland 0.55+) — takes precedence over any generated hyprland.conf
     xdg.configFile."hypr/hyprland.lua".source =
       "${inputs.self}/configurations/nixos/apollo/hyprland.lua";
+
+    home.packages = [ pkgs.confetti ];
   };
 }
