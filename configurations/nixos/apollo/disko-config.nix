@@ -181,13 +181,19 @@
     # Warm mayastor pool (foundrybox-6j1j), on the S4510 since 2026-11-19 (was
     # the 860 EVO). One RAW LV — no content/filesystem: it's passed through to
     # k3s-worker-1 as virtio-blk and mayastor owns the block device (SPDK
-    # lvstore) + formats it itself. ~857G of the S4510 is still free in the VG
-    # (reserved for worker-2's pool, argocd-tag-updater-pkp.10). Grow later
-    # without repo churn: vgextend apollovg <new-pv> + lvextend.
+    # lvstore) + formats it itself. 2026-11-21: worker-2 gets a separate 450G
+    # raw farm-store LV; ~397G remains free after etcd and this allocation.
+    # Existing hosts need a one-time lvcreate, never a whole-disk disko run.
+    # Grow later without repo churn: vgextend apollovg <new-pv> + lvextend.
     lvm_vg.apollovg = {
       type = "lvm_vg";
       lvs.mayastor-w1 = {
-        size = "100%FREE";
+        # 2026-11-21: preserve the original 238466 x 4MiB extents (931.5GiB).
+        # 100%FREE would consume the reserved headroom on a fresh install.
+        size = "953864M";
+      };
+      lvs.mayastor-plp = {
+        size = "450G";
       };
       # 2026-11-19: k3s-server-1/2 etcd disk images (cluster.nix etcdDisk.
       # imagePath), on the S4510 for power-loss-protected fsyncs. Created by
@@ -223,9 +229,7 @@
       };
     };
   };
-  # apollovg holds no host filesystem (the LV is passed raw into worker-1), so
-  # nothing else pulls LVM in. Enable it so udev autoactivates apollovg at boot
-  # before microvm@k3s-worker-1 opens the passthrough device.
+  # Activate both VGs at boot before the workers open their raw LVs.
   services.lvm.enable = true;
   # 2026-11-19: pvmove needs the dm-mirror target and LVM does not modprobe
   # it ("Required device-mapper target(s) not detected in your kernel").
