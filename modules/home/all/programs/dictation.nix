@@ -13,6 +13,18 @@ let
     url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin";
     sha256 = "0p8yqkwvpl9lyy43yajk305bps0v5z1qgyg0jwh35j7cb1nqs4y6";
   };
+
+  # Start/stop cues played through PipeWire as short-lived processes. voxtype's
+  # built-in feedback keeps one ALSA output stream open for the daemon's whole
+  # life; when the default sink changes it wedges in a POLLERR loop (~50k log
+  # lines/min, most of a CPU core) and never recovers.
+  cue =
+    name:
+    pkgs.writeShellScript "voxtype-cue-${name}" ''
+      ${pkgs.util-linux}/bin/setsid -f ${pkgs.pipewire}/bin/pw-play \
+        ${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/${name}.oga \
+        >/dev/null 2>&1 </dev/null
+    '';
 in
 {
   # Push-to-talk dictation: Super+D toggles recording (bound in hyprland.lua),
@@ -36,7 +48,7 @@ in
         osd.enabled = false;
         audio = {
           max_duration_secs = 120;
-          feedback.enabled = true;
+          feedback.enabled = false; # see `cue` above
         };
         output = {
           mode = "type";
@@ -44,6 +56,9 @@ in
           # Give the user time to let go of Super so typed letters don't
           # become Super+<key> shortcuts.
           pre_type_delay_ms = 150;
+          pre_recording_command = "${cue "device-added"}";
+          # Runs once transcription finishes, just before typing (~0.15s on GPU).
+          pre_output_command = "${cue "device-removed"}";
           notification = {
             on_recording_start = false;
             on_transcription = false;
