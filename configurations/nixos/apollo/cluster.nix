@@ -3,6 +3,7 @@
   flake,
   lib,
   pkgs,
+  utils,
   ...
 }:
 let
@@ -20,6 +21,9 @@ let
     k3s-server-2 = lib.range 10 11 ++ lib.range 26 27;
   };
   workerCpus = lib.subtractLists (lib.concatLists (lib.attrValues etcdCpus)) (lib.range 0 31);
+  mayastorPlpDevice = "/dev/apollovg/mayastor-plp";
+  mayastorPlpDeviceUnit = "${utils.escapeSystemdPath mayastorPlpDevice}.device";
+  s4510Device = config.disko.devices.disk.s4510.device;
   peer = clusterData.hosts.artemis;
   microvmCompat = {
     disabledModules = [
@@ -311,6 +315,22 @@ in
       extraModules = [
         microvmCompat
         { boot.kernelParams = [ "hugepages=1024" ]; }
+        {
+          # 2026-11-21: additional farm-store pool on the S4510 PLP SSD.
+          # Append so existing positional guest mounts keep their disk order.
+          # SPDK owns the LV: never create, format, or mount it on the host.
+          microvm.volumes = lib.mkAfter [
+            {
+              image = mayastorPlpDevice;
+              mountPoint = null;
+              size = 0;
+              imageType = "raw";
+              autoCreate = false;
+              serial = "mayastor-plp";
+              direct = true;
+            }
+          ];
+        }
       ];
       # GPU passthrough (vLLM) parked during 2-worker rebuild; re-add via
       # passthroughDevices = [{ bus = "pci"; path = "0000:0c:00.0"; }];
@@ -387,6 +407,24 @@ in
     # mountpoint on the root fs and the guard would refuse k3s; fail the
     # start instead.
     "microvm@k3s-server-2".unitConfig.RequiresMountsFor = [ "/var/lib/etcd-disks" ];
+    # 2026-11-21: worker-2's new farm pool shares the S4510 with etcd.
+    # io.max on the PHYSICAL by-id device accounts for DM/LVM remapped IO;
+    # only this VM's S4510 traffic is capped, not its existing NVMe pool or
+    # either etcd VM. No iocost/BFQ dependency (unlike io.weight).
+    # Conservative mixed-IO ceiling: 350 MB/s total (100 read + 250 write),
+    # 5000 IOPS per direction. This is headroom, not a latency guarantee:
+    # validate server-1/2 WAL fsync p99 under reseed load; stop above 10ms.
+    "microvm@k3s-worker-2" = {
+      requires = [ mayastorPlpDeviceUnit ];
+      after = [ mayastorPlpDeviceUnit ];
+      serviceConfig = {
+        IOAccounting = true;
+        IOReadBandwidthMax = "${s4510Device} 100M";
+        IOWriteBandwidthMax = "${s4510Device} 250M";
+        IOReadIOPSMax = "${s4510Device} 5000";
+        IOWriteIOPSMax = "${s4510Device} 5000";
+      };
+    };
     # Host batch work yields to the VMs and the desktop, CPU and IO
     # (margo-0u0.87). The hourly backup's weights sit with it in storage.nix.
     nix-daemon.serviceConfig = {
