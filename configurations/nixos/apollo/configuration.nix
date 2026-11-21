@@ -115,6 +115,10 @@
     # Install the WARP desktop app, CLI, and daemon; enroll in Zero Trust separately.
     cloudflare-warp.enable = true;
 
+    # Cap the journal: a runaway user service (voxtype's wedged ALSA stream,
+    # ~50k lines/min) once grew it to 3.8G before anyone noticed.
+    journald.settings.Journal.SystemMaxUse = "1G";
+
     xserver = {
       # Configure keymap in X11
       xkb.layout = "us";
@@ -146,6 +150,16 @@
   # Logitech udev rules (hidraw access) for the Bolt receiver — the noctalia
   # mx-control plugin talks HID++ through Solaar's libraries.
   hardware.logitech.wireless.enable = true;
+
+  # BlueZ backs noctalia's bluetooth bar widget / control-center panel.
+  # Experimental exposes device battery levels over D-Bus (shown by noctalia).
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+    settings.General.Experimental = true;
+  };
+  # UPower: device batteries (BT headsets, mice) in noctalia's battery widget.
+  services.upower.enable = true;
 
   users.users.jake = {
     isNormalUser = true;
@@ -202,6 +216,18 @@
   # retransmits / 26h, 85K rcv_ooopack on a single harbor→worker connection).
   # Also bump RX ring 256→4096 to stop rx_missed_errors under burst load.
   # (2026-06-23)
+  # warp-svc logs at debug by default (~80k lines/day of route/neighbour
+  # chatter). RUST_LOG trims some of it, but most DEBUG output is hard-wired,
+  # so journald drops it before storing. The level is wrapped in ANSI colour
+  # codes (ESC[34mDEBUG), hence a bare match rather than a word boundary.
+  systemd.services.cloudflare-warp = {
+    environment.RUST_LOG = "warn";
+    serviceConfig.LogFilterPatterns = [
+      "~DEBUG"
+      "~^NewNeighbour; Destination:"
+    ];
+  };
+
   systemd.services.enp5s0-nic-tuning = {
     description = "NIC queue and ring-buffer tuning for enp5s0";
     after = [ "network.target" ];

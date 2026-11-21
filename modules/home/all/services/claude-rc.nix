@@ -42,6 +42,9 @@ lib.mkIf osConfig.profiles.desktop.enable {
           ExecStart = runner name dir;
           Restart = "on-failure";
           RestartSec = 10;
+          # The TUI redraws its "scan QR code / continue on claude.ai" banner
+          # constantly (~3k journal lines/day per server). Errors stay on stderr.
+          StandardOutput = "null";
         };
         Install.WantedBy = [ "default.target" ];
       }
