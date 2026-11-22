@@ -30,6 +30,7 @@ let
     "harbor-operator"
     "margo"
     "microvm.nix"
+    "ash_vault"
   ];
   noGithubPush = builtins.listToAttrs (
     map (repo: {

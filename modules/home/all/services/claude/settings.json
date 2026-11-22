@@ -143,9 +143,34 @@
   },
   "permissions": {
     "allow": [
-      "Bash(git push https://github.com/jakeschurch/*)"
+      "Bash(git push https://github.com/jakeschurch/*)",
+      "Bash(ssh root@192.168.101.23*)",
+      "Bash(ssh root@192.168.101.24*)",
+      "Bash(ssh root@192.168.101.25*)",
+      "Bash(ssh root@192.168.100.20*)",
+      "Bash(ssh root@192.168.100.21*)",
+      "Bash(ssh * root@192.168.101.23*)",
+      "Bash(ssh * root@192.168.101.24*)",
+      "Bash(ssh * root@192.168.101.25*)",
+      "Bash(ssh * root@192.168.100.20*)",
+      "Bash(ssh * root@192.168.100.21*)",
+      "Bash(rsync * root@192.168.101.2*)",
+      "Bash(rsync * root@192.168.100.2*)",
+      "Bash(scp * root@192.168.101.2*)",
+      "Bash(scp * root@192.168.100.2*)",
+      "Bash(nix copy * ssh-ng://root@192.168.101.2*)",
+      "Bash(nix copy * ssh-ng://root@192.168.100.2*)",
+      "Bash(command nix copy * ssh-ng://root@192.168.101.2*)",
+      "Bash(command nix copy * ssh-ng://root@192.168.100.2*)",
+      "Bash(GIT_CONFIG_GLOBAL=/dev/null command nix copy * ssh-ng://root@192.168.10*)"
     ],
     "defaultMode": "auto"
+  },
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "User-approved (2026-11-21): ssh, rsync, scp and `nix copy --to ssh-ng://` as root to the k3s worker VMs 192.168.100.20, 192.168.100.21, 192.168.101.23, 192.168.101.24 and 192.168.101.25, including `ssh ... bash -s` heredoc scripts and `systemd-run` jobs there, for genrulify/Rewind recordings, conversions, builds, measurements and cleanup of those jobs' own files (/var/tmp, Rewind state). Subagents of the user's sessions may do this too."
+    ]
   },
   "skipAutoPermissionPrompt": true,
   "skipDangerousModePermissionPrompt": true,
