@@ -329,9 +329,6 @@ in
         rerere = {
           enabled = true;
         };
-        grep = {
-          extendedRegexp = true;
-        };
         init = {
           defaultBranch = "main";
           templateDir = "~/.config/git/templates";
