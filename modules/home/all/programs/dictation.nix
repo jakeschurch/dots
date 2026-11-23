@@ -25,9 +25,20 @@ let
         ${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/${name}.oga \
         >/dev/null 2>&1 </dev/null
     '';
+
+  hyprctl = lib.getExe' osConfig.programs.hyprland.package "hyprctl";
+  # Streaming bypasses Voxtype's modifier-release guard. Suppress compositor
+  # shortcuts only during output and leave any other active submap alone.
+  typingSubmap = pkgs.writeShellScript "voxtype-typing-submap" ''
+    current="$(${hyprctl} submap)" || exit
+    case "$1:$current" in
+      enter:default) ${hyprctl} dispatch 'hl.dsp.submap("voxtype_typing")' ;;
+      leave:voxtype_typing) ${hyprctl} dispatch 'hl.dsp.submap("reset")' ;;
+    esac
+  '';
 in
 {
-  # Push-to-talk dictation: Super+D toggles recording (bound in hyprland.lua),
+  # Streaming dictation: Super+D toggles recording (bound in hyprland.lua),
   # whisper.cpp transcribes locally, result is typed at the cursor via wtype.
   config = lib.mkIf (isLinux && osConfig.profiles.desktop.enable) {
     services.voxtype = {
@@ -60,6 +71,7 @@ in
         audio = {
           max_duration_secs = 120;
           feedback.enabled = false; # see `cue` above
+          external_trigger_stop_command = "${cue "device-removed"}";
         };
         output = {
           mode = "type";
@@ -68,13 +80,15 @@ in
           # become Super+<key> shortcuts.
           pre_type_delay_ms = 150;
           pre_recording_command = "${cue "device-added"}";
-          # Runs once transcription finishes, just before typing (~0.15s on GPU).
-          pre_output_command = "${cue "device-removed"}";
           notification = {
             on_recording_start = false;
             on_transcription = false;
             on_no_speech = true;
           };
+        }
+        // lib.optionalAttrs osConfig.programs.hyprland.enable {
+          pre_output_command = "${typingSubmap} enter";
+          post_output_command = "${typingSubmap} leave";
         };
       };
     };

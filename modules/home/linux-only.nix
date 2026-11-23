@@ -75,7 +75,21 @@
       # Installs the plugin into ~/.local/share/noctalia/plugins/agents (enabled in the toml above).
       programs.noctalia-agents.enable = true;
       # Dictation indicator + live waveform (voxtype daemon: programs/dictation.nix).
-      programs.noctalia-voxtype.enable = true;
+      programs.noctalia-voxtype = {
+        enable = true;
+        # The pinned widget only recognizes batch recording as an active mic.
+        package =
+          flake.inputs.noctalia-voxtype.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
+            (old: {
+              buildCommand = ''
+                ${old.buildCommand}
+                chmod u+w "$out" "$out/bar.luau"
+                substituteInPlace "$out/bar.luau" \
+                  --replace-fail '  if s == "" then return "idle" end' \
+                  $'  if s == "" then return "idle" end\n  if s == "streaming" then return "recording" end'
+              '';
+            });
+      };
 
       services.hypridle = {
         enable = false;

@@ -368,8 +368,12 @@ hl.bind(mod .. " + return", hl.dsp.exec_cmd("wezterm"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist-pick"))
 
--- Dictation (voxtype): tap to start recording, tap again to transcribe + type
+-- Dictation (voxtype): tap to start typing as you speak, tap again to stop.
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("voxtype record toggle"))
+hl.define_submap("voxtype_typing", function()
+  -- Restore the regular shortcuts if Voxtype exits during output.
+  hl.bind("F12", hl.dsp.submap("reset"))
+end)
 
 -- Screenshots
 hl.bind(mod .. " + S", hl.dsp.exec_cmd("hyprshot -m region"))
