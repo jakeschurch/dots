@@ -21,7 +21,9 @@ let
   # in the low half). 5+5+4+1 groups cannot all fit one half each (low half has
   # 6 free groups after server-4), and the host runs NPS1 (one NUMA node), so
   # the straddle costs locality only, not a remote-memory penalty.
-  l3Groups = lib.concatMap (g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3));
+  l3Groups = lib.concatMap (
+    g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3)
+  );
   # Large workers (55 GiB, 32-40 vCPU since 2026-11-11): 200 pods leaves
   # address headroom within each existing /24 PodCIDR. Servers stay at 80.
   largeWorkerCapacity = {
