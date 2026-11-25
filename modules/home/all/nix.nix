@@ -41,7 +41,7 @@ in
       ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ "auto-allocate-uids" ];
       # Build locally when a substituter is unreachable. With this off, a cache
       # outage (e.g. garnix 503) hard-fails paths nix could trivially build
-      # itself, like the firefox-addons .xpi fetchurl FODs.
+      # itself, like fetchurl FODs.
       fallback = true;
 
       cores = 0;

@@ -155,7 +155,7 @@ in
               # apps
               cmd-enter = "exec-and-forget osascript -e 'tell application \"WezTerm\" to activate'";
               cmd-shift-enter = "exec-and-forget open -na Wezterm";
-              cmd-shift-o = "exec-and-forget open -na Firefox";
+              cmd-shift-o = "exec-and-forget open -na \"Google Chrome\"";
 
               # Consider using 'join-with' command as a 'split' replacement if you want to enable normalizations
               cmd-f = "fullscreen";

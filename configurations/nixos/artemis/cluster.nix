@@ -3,9 +3,13 @@
   flake,
   lib,
   pkgs,
+  utils,
   ...
 }:
 let
+  mayastorPlpDevice = "/dev/artemisvg/mayastor-plp";
+  mayastorPlpDeviceUnit = "${utils.escapeSystemdPath mayastorPlpDevice}.device";
+  plpNvme = config.disko.devices.disk.plp.device;
   clusterData = import ../../../modules/data/cluster.nix;
   k3sPkgs = flake.inputs.nixpkgs-k3s.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   self = clusterData.hosts.artemis;
@@ -21,7 +25,9 @@ let
   # in the low half). 5+5+4+1 groups cannot all fit one half each (low half has
   # 6 free groups after server-4), and the host runs NPS1 (one NUMA node), so
   # the straddle costs locality only, not a remote-memory penalty.
-  l3Groups = lib.concatMap (g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3));
+  l3Groups = lib.concatMap (
+    g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3)
+  );
   # Large workers (55 GiB, 32-40 vCPU since 2026-11-11): 200 pods leaves
   # address headroom within each existing /24 PodCIDR. Servers stay at 80.
   largeWorkerCapacity = {
@@ -213,10 +219,11 @@ in
       # ext4 p4, fully preallocated: worker sparse growth can't ENOSPC etcd.
       rancherImagePath = "/var/lib/microvms/k3s-server-4/k3s-server-4-rancher.img";
       nixStoreOverlayGiB = 8;
-      # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
-      # Migration gate: on only after this server's db/ was copied to it
-      # (2026-11-10, second attempt). Leave on; turning it off is the rollback.
-      etcdDisk.enable = true;
+      etcdDisk = {
+        enable = true;
+        device = "/dev/artemisvg/etcd";
+        sizeGiB = 24;
+      };
     };
 
     # =========================================================================
@@ -259,7 +266,7 @@ in
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
       coldStorageDevice = "/dev/coldvg/cold-w4"; # cold data (HDD LV)
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
-      nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
+      nixStoreOverlayGiB = 64; # Writable VM store, separate from the CSI store.
       extraLabels = [ "openebs.io/engine=mayastor" ];
       # margo-0u0.110: static kubelet CPU manager, so the Guaranteed io-engine
       # gets 2 exclusive vCPUs for its SPDK reactors and no other pod shares
@@ -297,9 +304,10 @@ in
       # gated restart of this VM (restartVmsOnSwitch = false above).
       mayastorBulkImagePath = "/microvm-disks/k3s-worker-5/k3s-worker-5-mayastor-bulk.img";
       mayastorBulkImageGiB = 320;
+      mayastorBlockDevice = mayastorPlpDevice;
       coldStorageDevice = "/dev/coldvg/cold-w5"; # cold data (HDD LV)
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
-      nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
+      nixStoreOverlayGiB = 64; # Writable VM store, separate from the CSI store.
       extraLabels = [ "openebs.io/engine=mayastor" ];
       cpuManagerPolicy = "static"; # margo-0u0.110, see worker-4
       extraModules = [
@@ -329,7 +337,7 @@ in
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
       coldStorageDevice = "/dev/coldvg/cold-w6"; # cold data (HDD LV)
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
-      nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
+      nixStoreOverlayGiB = 64; # Writable VM store, separate from the CSI store.
       extraLabels = [ "openebs.io/engine=mayastor" ];
       cpuManagerPolicy = "static"; # margo-0u0.110, see worker-4
       extraModules = [
@@ -374,6 +382,19 @@ in
   # k3s-cluster module. Nothing else is fenced: host units may run anywhere
   # and yield by weight, and L3 group 0 is left to them.
   systemd.services = {
+    # Limit worker-5 IO on the physical device it shares with etcd.
+    "microvm@k3s-worker-5" = {
+      requires = [ mayastorPlpDeviceUnit ];
+      after = [ mayastorPlpDeviceUnit ];
+      serviceConfig = {
+        IOAccounting = true;
+        IOReadBandwidthMax = "${plpNvme} 100M";
+        IOWriteBandwidthMax = "${plpNvme} 250M";
+        IOReadIOPSMax = "${plpNvme} 5000";
+        IOWriteIOPSMax = "${plpNvme} 5000";
+      };
+    };
+
     # IOWeight=1000 (workers keep the default 100): the etcd voter gets a 10:1 IO
     # edge over the workers on the shared 980 PRO. Only enforced because
     # iocost is on for nvme0n1 (storage.nix); applies on daemon-reload.

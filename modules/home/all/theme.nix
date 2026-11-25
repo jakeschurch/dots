@@ -1,6 +1,6 @@
 # Dark theme, system-wide across environments.
 #   Linux : GTK (adw-gtk3-dark, covers gtk3 + libadwaita/gtk4), Qt (adwaita-dark),
-#           and dconf color-scheme=prefer-dark so portals/Firefox/electron follow.
+#           and dconf color-scheme=prefer-dark so portals/Chrome/electron follow.
 #   macOS : NSGlobalDomain AppleInterfaceStyle=Dark via home-manager darwin defaults.
 {
   pkgs,
@@ -39,8 +39,8 @@ lib.mkMerge [
       };
     };
 
-    # Makes XDG desktop portal report a dark preference; Firefox (with
-    # widget.use-xdg-desktop-portal), GTK apps and electron honour it.
+    # Makes XDG desktop portal report a dark preference; Chrome, GTK apps and
+    # electron honour it.
     dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
   })
 

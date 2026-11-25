@@ -30,6 +30,7 @@ let
     "harbor-operator"
     "margo"
     "microvm.nix"
+    "ash_vault"
   ];
   noGithubPush = builtins.listToAttrs (
     map (repo: {
@@ -327,9 +328,6 @@ in
         };
         rerere = {
           enabled = true;
-        };
-        grep = {
-          extendedRegexp = true;
         };
         init = {
           defaultBranch = "main";

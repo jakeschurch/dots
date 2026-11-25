@@ -1,4 +1,4 @@
-# Disk layout for Samsung SSD 980 PRO 2TB (~1.82 TiB) on /dev/nvme0n1
+# Disk layout for Samsung SSD 980 PRO 2TB (~1.82 TiB) (host boot disk)
 # VM storage uses ext4 to isolate from BTRFS — prevents unbootable system on hard poweroff
 # Snapshot archive uses a separate BTRFS partition so it can't starve root FS free space
 _: {
@@ -61,6 +61,29 @@ _: {
       cold-w5.size = "2600G";
       cold-w6.size = "100%FREE";
     };
+  };
+
+  disko.devices.disk.plp = {
+    type = "disk";
+    device = "/dev/disk/by-id/nvme-SAMSUNG_MZ1LB1T9HALS-00007_S436NC1NC17922_1";
+    content = {
+      type = "gpt";
+      partitions.pv = {
+        size = "100%";
+        type = "8E00";
+        content = {
+          type = "lvm_pv";
+          vg = "artemisvg";
+        };
+      };
+    };
+  };
+
+  # Guest-owned raw LVs. Keep the remaining extents free for growth.
+  disko.devices.lvm_vg.artemisvg = {
+    type = "lvm_vg";
+    lvs.etcd.size = "24G";
+    lvs.mayastor-plp.size = "1T";
   };
 
   disko.devices.disk.main = {

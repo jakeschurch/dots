@@ -70,6 +70,21 @@ let
     exec ${pkgs.uv}/bin/uvx --from git+https://github.com/oraios/serena serena start-mcp-server "$@"
   '';
 
+  # Plugins installed for both Claude Code and Codex. Each agent keeps its own
+  # plugin state (Claude: settings.json, Codex: self-mutating config.toml), so
+  # installing through one CLI never reaches the other. Only list marketplaces
+  # that ship a manifest for both (.claude-plugin/ and .agents/plugins/) under
+  # the same plugin@marketplace id. Add-only: removing an entry won't uninstall.
+  sharedPlugins = [
+    {
+      marketplace = "ponytail";
+      plugin = "ponytail";
+      repo = "DietrichGebert/ponytail";
+    }
+  ];
+
+  claudeSettings = "${config.home.homeDirectory}/.dots/modules/home/all/services/claude/settings.json";
+
   cavemanBlock = pkgs.writeText "caveman-global.md" ''
     <!-- BEGIN CAVEMAN GLOBAL -->
     ## Caveman Mode
@@ -150,10 +165,58 @@ in
       # Out-of-store so Claude Code (/config, plugin installs) still writes it
       # live, and those edits land in this repo.
       ".claude/settings.json" = {
-        source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.dots/modules/home/all/services/claude/settings.json";
+        source = config.lib.file.mkOutOfStoreSymlink claudeSettings;
         force = true;
       };
     };
+
+  # Network-dependent CLI calls only run for entries missing locally, and never
+  # fail the switch. New Codex plugin hooks still need trusting via /hooks.
+  home.activation.sync-shared-agent-plugins = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    export PATH="${pkgs.git}/bin:$PATH"
+    jq=${pkgs.jq}/bin/jq
+    claude=${llmAgents.claude-code}/bin/claude
+    codex=${codex}/bin/codex
+    settings=${lib.escapeShellArg claudeSettings}
+    codexConfig="${config.home.homeDirectory}/.codex/config.toml"
+
+    # Rewrites settings sorted (its committed layout), only when content changes,
+    # so repeat activations leave the git-tracked file untouched.
+    normalizeClaudeSettings() {
+      tmp=$(mktemp)
+      $jq -S --indent 2 --argjson plugins ${lib.escapeShellArg (builtins.toJSON sharedPlugins)} '
+        reduce $plugins[] as $p (.;
+          .extraKnownMarketplaces[$p.marketplace] //= {source: {source: "github", repo: $p.repo}}
+          | .enabledPlugins["\($p.plugin)@\($p.marketplace)"] //= true)
+      ' "$settings" > "$tmp"
+      if cmp -s "$tmp" "$settings"; then rm -f "$tmp"; else run cp "$tmp" "$settings"; rm -f "$tmp"; fi
+    }
+
+    syncPlugin() {
+      id="$2@$1" repo=$3
+      if ! $claude plugin list --json 2>/dev/null | $jq -e --arg id "$id" 'any(.[]; .id == $id)' >/dev/null; then
+        run $claude plugin marketplace add "$repo" || echo "warning: claude marketplace add $repo failed" >&2
+        run $claude plugin install "$id" || echo "warning: claude plugin install $id failed" >&2
+      fi
+      if ! grep -qF "[plugins.\"$id\"]" "$codexConfig" 2>/dev/null; then
+        run $codex plugin marketplace add "$repo" || echo "warning: codex marketplace add $repo failed" >&2
+        run $codex plugin add "$id" || echo "warning: codex plugin add $id failed" >&2
+      fi
+    }
+
+    [ -f "$settings" ] && normalizeClaudeSettings
+    ${lib.concatMapStrings (p: ''
+      syncPlugin ${
+        lib.escapeShellArgs [
+          p.marketplace
+          p.plugin
+          p.repo
+        ]
+      }
+    '') sharedPlugins}
+    # Claude's CLI reorders keys when it installs; restore the sorted layout.
+    [ -f "$settings" ] && normalizeClaudeSettings
+  '';
 
   home.activation.enable-caveman-for-agents = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     start='<!-- BEGIN CAVEMAN GLOBAL -->'
