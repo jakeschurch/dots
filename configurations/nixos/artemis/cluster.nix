@@ -215,10 +215,11 @@ in
       # ext4 p4, fully preallocated: worker sparse growth can't ENOSPC etcd.
       rancherImagePath = "/var/lib/microvms/k3s-server-4/k3s-server-4-rancher.img";
       nixStoreOverlayGiB = 8;
-      # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
-      # Migration gate: on only after this server's db/ was copied to it
-      # (2026-11-10, second attempt). Leave on; turning it off is the rollback.
-      etcdDisk.enable = true;
+      etcdDisk = {
+        enable = true;
+        device = "/dev/artemisvg/etcd";
+        sizeGiB = 24;
+      };
     };
 
     # =========================================================================
