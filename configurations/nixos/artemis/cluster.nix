@@ -266,7 +266,7 @@ in
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
       coldStorageDevice = "/dev/coldvg/cold-w4"; # cold data (HDD LV)
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
-      nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
+      nixStoreOverlayGiB = 64; # Writable VM store, separate from the CSI store.
       extraLabels = [ "openebs.io/engine=mayastor" ];
       # margo-0u0.110: static kubelet CPU manager, so the Guaranteed io-engine
       # gets 2 exclusive vCPUs for its SPDK reactors and no other pod shares
@@ -307,7 +307,7 @@ in
       mayastorBlockDevice = mayastorPlpDevice;
       coldStorageDevice = "/dev/coldvg/cold-w5"; # cold data (HDD LV)
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
-      nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
+      nixStoreOverlayGiB = 64; # Writable VM store, separate from the CSI store.
       extraLabels = [ "openebs.io/engine=mayastor" ];
       cpuManagerPolicy = "static"; # margo-0u0.110, see worker-4
       extraModules = [
@@ -337,7 +337,7 @@ in
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
       coldStorageDevice = "/dev/coldvg/cold-w6"; # cold data (HDD LV)
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
-      nixStoreOverlayGiB = 32; # CSI churn moves to pod store; delete old img on recreate
+      nixStoreOverlayGiB = 64; # Writable VM store, separate from the CSI store.
       extraLabels = [ "openebs.io/engine=mayastor" ];
       cpuManagerPolicy = "static"; # margo-0u0.110, see worker-4
       extraModules = [
