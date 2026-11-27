@@ -11,6 +11,16 @@ let
   llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   scopeEnabled = config.programs.agent-scope.enable;
 
+  agentDesktop = llmAgents.agent-desktop;
+  desktopPlatform = if pkgs.stdenv.hostPlatform.isDarwin then "macos" else "linux";
+
+  humanizer = pkgs.fetchFromGitHub {
+    owner = "blader";
+    repo = "humanizer";
+    rev = "a32f24407364c74c812b43c15926d638bee1e072";
+    hash = "sha256-QlDk018RSGwHeLbPGQXSvtFpQTSsD+3pEVdaigTb3zQ=";
+  };
+
   # 2026-11-12: executable wrappers also cover noninteractive fish/zsh and
   # agent-deck/editor launches. Absolute package paths avoid wrapper recursion.
   scopedAgent =
@@ -126,6 +136,7 @@ in
 
   home.packages = [
     agent-deck
+    agentDesktop
     (scopedAgent "claude" llmAgents.claude-code)
     (scopedAgent "codex" codex)
     pkgs.rtk
@@ -156,8 +167,18 @@ in
             };
           }) (skillsIn bucket)
         );
+      linkPackagedSkills =
+        target:
+        lib.mapAttrs' (name: source: lib.nameValuePair "${target}/${name}" { inherit source; }) {
+          agent-desktop = "${agentDesktop}/share/skills/agent-desktop";
+          "agent-desktop-${desktopPlatform}" =
+            "${agentDesktop}/share/skills/agent-desktop-${desktopPlatform}";
+          "humanizer/SKILL.md" = "${humanizer}/SKILL.md";
+        };
     in
-    linkBucket ".claude/skills" "shared"
+    linkPackagedSkills ".claude/skills"
+    // linkPackagedSkills ".agents/skills"
+    // linkBucket ".claude/skills" "shared"
     // linkBucket ".claude/skills" "claude"
     // linkBucket ".agents/skills" "shared"
     // linkBucket ".agents/skills" "codex"
