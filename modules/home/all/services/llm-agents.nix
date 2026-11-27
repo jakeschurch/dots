@@ -170,9 +170,9 @@ in
       linkPackagedSkills =
         target:
         lib.mapAttrs' (name: source: lib.nameValuePair "${target}/${name}" { inherit source; }) {
-          agent-desktop = "${agentDesktop}/share/skills/agent-desktop";
+          agent-desktop = "${agentDesktop}/share/skills/agent-desktop/agent-desktop";
           "agent-desktop-${desktopPlatform}" =
-            "${agentDesktop}/share/skills/agent-desktop-${desktopPlatform}";
+            "${agentDesktop}/share/skills/agent-desktop/agent-desktop-${desktopPlatform}";
           "humanizer/SKILL.md" = "${humanizer}/SKILL.md";
         };
     in
