@@ -153,7 +153,7 @@
         ctags
         bun2nix
 
-        pre-commit
+        prek
 
         yq-go
         docker

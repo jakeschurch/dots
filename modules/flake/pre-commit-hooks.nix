@@ -5,6 +5,7 @@
       # `nix develop` (re)installs .git/hooks/pre-commit from the config below;
       # rerun it after changing hooks or the installed hook stays stale.
       devShells.default = pkgs.mkShell {
+        nativeBuildInputs = [ config.pre-commit.settings.package ];
         shellHook = config.pre-commit.installationScript;
       };
 

@@ -17,6 +17,7 @@
   # docker = "colima";
   ssh = "ssh-wrapper";
   ap = "ansible-playbook";
+  pre-commit = "${pkgs.prek}/bin/prek";
   cat = "bat";
   dc = "docker compose";
   du = "dust";
