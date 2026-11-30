@@ -6,13 +6,13 @@
 
 vimUtils.buildVimPlugin {
   pname = "presenting-nvim";
-  version = "0.1.0-unstable-2026-07-06";
+  version = "0.1.0-unstable-2026-10-25";
 
   src = fetchFromGitHub {
     owner = "sotte";
     repo = "presenting.nvim";
-    rev = "aa32b58b86fb1467922396f058cd69b1dc85b6e6";
-    sha256 = "sha256-nAOKUW01KyC5kCP86s0KUsNPfb9wWngDNH3KWvKBwo8=";
+    rev = "1b3cbf2ad1b1684a80f42bee368f2f1848aef6d3";
+    sha256 = "sha256-7axVpL0rKMjn0tpV8dKUagROTxLUgM138aszmLXhWsg=";
   };
 
   doCheck = false;

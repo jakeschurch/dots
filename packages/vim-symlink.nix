@@ -6,13 +6,13 @@
 
 vimUtils.buildVimPlugin {
   pname = "vim-symlink";
-  version = "0-unstable-2026-06-03";
+  version = "1.0.0-unstable-2026-11-22";
 
   src = fetchFromGitHub {
     owner = "aymericbeaumet";
     repo = "vim-symlink";
-    rev = "bb468cdb4a6de3df81477e441ec8736446f83674";
-    sha256 = "0g6pz708fgl1qzh79jn74pk6b5bc13cnp5vrcj9858g1zq1jyvsr";
+    rev = "5a3dd1b2d561b588fb83ac4792b049f38ff72f6c";
+    sha256 = "sha256-R3ybfrwiCFFfdgMcjt77DuS3O4zIVurryHcnq7j9DQk=";
   };
 
   doCheck = false;

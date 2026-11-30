@@ -6,13 +6,13 @@
 
 vimUtils.buildVimPlugin {
   pname = "add-subtract-ex-nvim";
-  version = "0-unstable-2026-08-14";
+  version = "0.5.0-unstable-2026-10-01";
 
   src = fetchFromGitHub {
     owner = "DRoma82";
     repo = "add-subtract-ex.nvim";
-    rev = "6866573b2c75748d60c04f0a024b17c5edc114b3";
-    hash = "sha256-n7sU5Q+vmyHeOFxL/I6CEZFSTTRUqdTk9R28d/EJUVY=";
+    rev = "e48e451cdee01b173220f98cb47cfe730d96dc88";
+    hash = "sha256-kd0z3eipr5xcmAmrWjesfBiMsn9rmCoLzbD8OiHysMk=";
   };
 
   doCheck = false;
