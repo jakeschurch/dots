@@ -70,6 +70,14 @@
     "registry.jakeschurch.com"
   ];
 
+  # Harbor's Cilium ingress LB IP. Pinned in each host's /etc/hosts so the host
+  # reaches registry.jakeschurch.com (and its Bearer token realm, same host)
+  # over the LAN instead of via Cloudflare, which 524s large blob uploads.
+  registryIngress = {
+    ip = "192.168.100.133";
+    hosts = [ "registry.jakeschurch.com" ];
+  };
+
   # Cilium LB-VIP endpoint set — {ip, name} per server, emitted as the Endpoints
   # nodeName for eTP=Local locality. Full 5-server list declared on both hosts.
   lbVipServers = [
