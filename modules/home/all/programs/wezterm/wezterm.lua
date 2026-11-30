@@ -226,6 +226,18 @@ config.quick_select_patterns = {
 
 config.mouse_bindings = {
   {
+    event = { Down = { streak = 1, button = { WheelUp = 1 } } },
+    mods = "NONE",
+    action = act.ScrollByLine(-6),
+    alt_screen = false,
+  },
+  {
+    event = { Down = { streak = 1, button = { WheelDown = 1 } } },
+    mods = "NONE",
+    action = act.ScrollByLine(6),
+    alt_screen = false,
+  },
+  {
     event = { Down = { streak = 1, button = "Middle" } },
     mods = "NONE",
     action = act.PasteFrom("Clipboard"),
