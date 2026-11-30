@@ -7,6 +7,9 @@
   perSystem = _: {
     treefmt = {
       programs = {
+        # python
+        ruff-format.enable = true;
+
         # lua
         stylua.enable = true;
         shellcheck.enable = true;
