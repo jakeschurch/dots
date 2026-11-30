@@ -66,18 +66,6 @@ in
     pkgs = super;
   };
 
-  # tmux 3.7's configure aborts on darwin unless jemalloc is explicitly enabled
-  # or disabled (macOS calloc(3) does not always zero allocations). nixpkgs
-  # passes neither, so the darwin build fails; enable it with the dependency.
-  tmux =
-    if super.stdenv.hostPlatform.isDarwin then
-      super.tmux.overrideAttrs (old: {
-        buildInputs = (old.buildInputs or [ ]) ++ [ super.jemalloc ];
-        configureFlags = (old.configureFlags or [ ]) ++ [ "--enable-jemalloc" ];
-      })
-    else
-      super.tmux;
-
   # mosh 1.4.0's configure probe compiles protoc output against abseil
   # 20260817, whose btree_map using-declarations fail under mosh's default C++
   # standard. Force C++20 until nixpkgs fixes it. CXXFLAGS rather than
@@ -93,6 +81,12 @@ in
         --replace-fail 'mutable_row.unique()' '(mutable_row.use_count() == 1)'
     '';
   });
+
+  # shortcut: stale time 1.14/Cabal-syntax 3.14 bounds; remove when nixpkgs fixes hadolint's dependencies.
+  hadolint = super.hadolint.override {
+    language-docker = super.haskell.lib.doJailbreak super.haskellPackages.language-docker;
+    spdx = super.haskell.lib.doJailbreak super.haskellPackages.spdx;
+  };
 
   # mux::tab::adjust_{x,y}_size spin forever when a window shrinks past the
   # point where every stacked pane is already 1 cell, freezing the GUI main

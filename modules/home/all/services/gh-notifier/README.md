@@ -7,7 +7,8 @@ if needed, then apply the dotfiles with `nix run path:.`.
 Notifies for newly authored PRs, other people's conversation/inline comments, and
 submitted reviews on authored PRs, including closed PRs. The initial run starts
 quietly; subsequent runs catch up after sleep or network failures. It does not
-mark GitHub notifications as read. Notification text contains the PR title and URL.
+mark GitHub notifications as read. Clicking a notification opens its exact PR,
+comment, or review URL in your default browser.
 
 State lives in `${XDG_STATE_HOME:-~/.local/state}/gh-notifier/state.json`. Stop the
 service before deleting it to reset the baseline or change GitHub accounts.
@@ -15,7 +16,7 @@ Searches overlap by five minutes to allow for GitHub's search indexing delay;
 longer indexing delays can miss events. Each computer notifies independently.
 
 - macOS: `launchctl print gui/$(id -u)/org.nix-community.home.gh-notifier`;
-  errors: `~/Library/Logs/gh-notifier.log`. Allow Script Editor notifications in
+  errors: `~/Library/Logs/gh-notifier.log`. Allow terminal-notifier notifications in
   macOS settings if banners do not appear.
 - Linux: `systemctl --user status gh-notifier.timer`;
   errors: `journalctl --user -u gh-notifier.service`.

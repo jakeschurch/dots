@@ -169,7 +169,8 @@ class NotifierTest(unittest.TestCase):
             patch.object(notifier.sys, "platform", "linux"),
             patch.object(notifier.subprocess, "run") as run,
         ):
-            notifier.notify(
+            run.return_value.stdout = ""
+            notifier.linux_notification(
                 "reviewer commented",
                 "fix: preserve <b> & tags",
                 "https://github.com/org/repo/pull/1",
@@ -179,17 +180,59 @@ class NotifierTest(unittest.TestCase):
             "fix: preserve &lt;b&gt; &amp; tags\nhttps://github.com/org/repo/pull/1",
         )
 
-    def test_macos_notification_passes_untrusted_text_as_arguments(self):
+    def test_macos_notification_opens_artifact_and_passes_text_as_arguments(self):
         self.notify_patch.stop()
         title = '" & do shell script "bad"'
         with (
             patch.object(notifier.sys, "platform", "darwin"),
             patch.object(notifier.subprocess, "run") as run,
         ):
-            notifier.notify(title, "body", "url")
+            notifier.notify(
+                title, "body", "https://github.com/org/repo/pull/1#discussion_r2"
+            )
         argv = run.call_args.args[0]
-        self.assertNotIn(title, argv[2])
-        self.assertEqual(argv[3], title)
+        self.assertEqual(
+            argv,
+            [
+                "terminal-notifier",
+                "-title",
+                title,
+                "-message",
+                "body",
+                "-open",
+                "https://github.com/org/repo/pull/1#discussion_r2",
+            ],
+        )
+
+    def test_linux_click_opens_exact_artifact_and_dismissal_does_not(self):
+        url = "https://github.com/org/repo/pull/1#discussion_r2"
+        for action in ("default\n", ""):
+            with (
+                self.subTest(action=action),
+                patch.object(notifier.subprocess, "run") as run,
+            ):
+                run.return_value.stdout = action
+                notifier.linux_notification("title", "body", url)
+                self.assertIn(
+                    "--action=default=Open on GitHub", run.call_args_list[0].args[0]
+                )
+                if action:
+                    self.assertEqual(run.call_args_list[1].args[0], ["xdg-open", url])
+                else:
+                    run.assert_called_once()
+
+    def test_linux_click_listener_runs_outside_polling_service(self):
+        self.notify_patch.stop()
+        with (
+            patch.object(notifier.sys, "platform", "linux"),
+            patch.object(notifier.subprocess, "run") as run,
+        ):
+            notifier.notify("title", "body", "url")
+        argv = run.call_args.args[0]
+        self.assertEqual(argv[:4], ["systemd-run", "--user", "--collect", "--quiet"])
+        self.assertIn("--expand-environment=no", argv)
+        self.assertIn("--property=Restart=on-failure", argv)
+        self.assertEqual(argv[-4:], ["--notification", "title", "body", "url"])
 
 
 if __name__ == "__main__":

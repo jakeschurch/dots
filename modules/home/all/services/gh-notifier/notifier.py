@@ -101,31 +101,61 @@ def events(login, since):
 
 def notify(title, body, url):
     if sys.platform == "darwin":
-        # Pass API text as argv, never interpolate it into AppleScript source.
         subprocess.run(
             [
-                "/usr/bin/osascript",
-                "-e",
-                "on run argv\n display notification (item 2 of argv) with title (item 1 of argv)\nend run",
+                "terminal-notifier",
+                "-title",
                 title,
-                f"{body}\n{url}",
+                "-message",
+                body,
+                "-open",
+                url,
             ],
             check=True,
             timeout=30,
         )
     else:
+        # Click listeners outlive the polling service and stay managed by systemd.
         subprocess.run(
             [
-                "notify-send",
-                "--app-name=GitHub",
-                "--icon=github",
+                "systemd-run",
+                "--user",
+                "--collect",
+                "--quiet",
+                "--expand-environment=no",
+                "--property=Restart=on-failure",
+                "--property=RestartSec=30s",
+                f"--setenv=PATH={os.environ['PATH']}",
                 "--",
+                sys.executable,
+                __file__,
+                "--notification",
                 title,
-                escape(f"{body}\n{url}"),
+                body,
+                url,
             ],
             check=True,
             timeout=30,
         )
+
+
+def linux_notification(title, body, url):
+    action = subprocess.run(
+        [
+            "notify-send",
+            "--app-name=GitHub",
+            "--icon=github",
+            "--action=default=Open on GitHub",
+            "--",
+            title,
+            escape(f"{body}\n{url}"),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    if action.stdout.strip() == "default":
+        subprocess.run(["xdg-open", url], check=True, timeout=30)
 
 
 def save(path, state):
@@ -179,4 +209,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 5 and sys.argv[1] == "--notification":
+        linux_notification(*sys.argv[2:])
+    else:
+        main()

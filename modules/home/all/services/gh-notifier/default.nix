@@ -9,9 +9,17 @@ let
   inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
   runner = pkgs.writeShellApplication {
     name = "gh-notifier";
-    runtimeInputs = [ pkgs.gh ] ++ lib.optionals isLinux [ pkgs.libnotify ];
+    runtimeInputs = [
+      pkgs.gh
+    ]
+    ++ lib.optionals isDarwin [ pkgs.terminal-notifier ]
+    ++ lib.optionals isLinux [
+      pkgs.libnotify
+      pkgs.xdg-utils
+      pkgs.systemd
+    ];
     text = ''
-      exec ${pkgs.python3}/bin/python3 ${./notifier.py}
+      exec ${pkgs.python3}/bin/python3 ${./notifier.py} "$@"
     '';
   };
 in
