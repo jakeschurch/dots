@@ -51,30 +51,13 @@
         runtimeInputs = with pkgs; [
           nix-update
           nix
-          jq
           git
         ];
         text = ''
-          # nix-update copies the dirty working tree into the store to evaluate
-          # each flake attr. With the flake eval-cache on, the first bump mutates
-          # the tree and every later invocation keeps getting handed the now-stale
-          # (GC'd) source path -> "path ... is not valid". Disable it so each call
-          # re-copies the current tree.
-          export NIX_CONFIG="eval-cache = false"
-
-          # Each bump dirties the tree -> new flake snapshot. nix-update's eval
-          # does getFlake on that snapshot's store path, which needs a second
-          # store copy that nix won't materialize on its own -> "path ... is not
-          # valid". Materialize it up front before every invocation.
-          warm() {
-            local p
-            p=$(nix flake metadata --json | jq -r .path)
-            nix eval --impure --expr "builtins.getFlake \"$p\"" --apply 'f: f.narHash' > /dev/null
-          }
-
           fail=0
           ${lib.concatMapStringsSep "\n" (n: ''
-            warm
+            # Each update can dirty the tree; metadata alone does not copy its new source into the store.
+            nix flake prefetch . > /dev/null
             echo ">>> ${invocation n}"
             ${invocation n} || { echo "!!! failed to update ${n}" >&2; fail=1; }
           '') updatable}
