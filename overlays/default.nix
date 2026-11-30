@@ -51,14 +51,7 @@ in
 
   expert = inputs.expert.packages.${super.stdenv.hostPlatform.system}.default;
   mcp-hub = inputs.mcp-hub.packages.${super.stdenv.hostPlatform.system}.default;
-  neovim-nightly =
-    inputs.neovim-nightly-overlay.packages.${super.stdenv.hostPlatform.system}.default.overrideAttrs
-      (old: {
-        postInstall = (old.postInstall or "") + ''
-          mkdir -p $out/share/applications
-          touch $out/share/applications/nvim.desktop
-        '';
-      });
+  neovim-nightly = inputs.neovim-nightly-overlay.packages.${super.stdenv.hostPlatform.system}.default;
   bun2nix = inputs.bun2nix.packages.${super.stdenv.hostPlatform.system}.default;
 
   nur = import inputs.nur {
