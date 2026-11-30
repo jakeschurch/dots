@@ -35,6 +35,7 @@
           [
             "nix-update"
             "--flake"
+            "--build"
             n
           ]
           ++ updateArgs n

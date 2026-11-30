@@ -13,7 +13,7 @@ pkgs.buildGoModule rec {
     sha256 = "sha256-P6SOL8tTVm63KaogVxN6O88/lPN+0Vgf1/jN7hJ3DQA=";
   };
 
-  vendorHash = "sha256-e/wkxm6phlbBB3fA4lgdI1hOgjaK6Uq5pB0zrHRgGAM=";
+  vendorHash = "sha256-iM64mgs+LhbUTUDIckUgXdjKP4UZmdpXLge7LrCEI8Y=";
 
   subPackages = [ "." ];
 
