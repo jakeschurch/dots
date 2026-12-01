@@ -48,6 +48,7 @@ in
       permittedInsecurePackages = [
         "electron-19.1.9"
         "electron-39.8.10"
+        "keybase-gui-6.6.3"
       ];
     };
     overlays = lib.attrValues self.overlays ++ [
