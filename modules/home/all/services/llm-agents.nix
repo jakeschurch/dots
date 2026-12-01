@@ -73,6 +73,66 @@ let
     '';
   };
 
+  codexPlugins = {
+    caveman = {
+      repo = "JuliusBrussee/caveman";
+      plugins = [ "caveman" ];
+    };
+    heydamir = {
+      repo = "heydamir/unslop";
+      plugins = [ "unslop" ];
+    };
+    ponytail = {
+      repo = "DietrichGebert/ponytail";
+      plugins = [ "ponytail" ];
+    };
+  };
+
+  installCodexPlugins = pkgs.writeShellScript "install-codex-plugins" ''
+    set -euo pipefail
+    cd "$HOME"
+    export PATH="${lib.makeBinPath [ pkgs.git ]}:$PATH"
+
+    codex=${lib.getExe' codex "codex"}
+    jq=${lib.getExe pkgs.jq}
+    grep=${lib.getExe pkgs.gnugrep}
+
+    marketplaces=$("$codex" plugin marketplace list --json | "$jq" -r '.marketplaces[].name')
+    installed=$("$codex" plugin list --json | "$jq" -r '.installed[].pluginId')
+
+    ${lib.concatMapAttrsStringSep "\n" (marketplace: { repo, plugins }: ''
+      if ! "$grep" -Fxq -- ${lib.escapeShellArg marketplace} <<< "$marketplaces"; then
+        "$codex" plugin marketplace add ${lib.escapeShellArg repo}
+      fi
+      for plugin in ${lib.escapeShellArgs (map (name: "${name}@${marketplace}") plugins)}; do
+        if ! "$grep" -Fxq -- "$plugin" <<< "$installed"; then
+          "$codex" plugin add "$plugin"
+        fi
+      done
+    '') codexPlugins}
+  '';
+
+  linkClaudeSettings = pkgs.writeShellScript "link-claude-settings" ''
+    set -eu
+    source="$HOME/.dots/modules/home/all/services/claude/settings.json"
+    target="$HOME/.claude/settings.json"
+
+    if [[ ! -f "$source" ]]; then
+      echo "Missing Claude settings source: $source" >&2
+      exit 1
+    fi
+
+    # Claude resolves one symlink hop before writing settings atomically.
+    if [[ -L "$target" && "$(${pkgs.coreutils}/bin/readlink -- "$target")" == "$source" ]]; then
+      exit 0
+    elif [[ -L "$target" && "$target" -ef "$source" ]]; then
+      ${pkgs.coreutils}/bin/ln -sTf -- "$source" "$target"
+    else
+      ${pkgs.coreutils}/bin/mkdir -p -- "$HOME/.claude"
+      ${pkgs.coreutils}/bin/ln -sT -- "$source" "$target"
+    fi
+  '';
+
   # Serena MCP via uvx. Its Pillow wheel dlopens libz.so.1, which the system
   # NIX_LD_LIBRARY_PATH lacks; extend it here only, not globally.
   serena-mcp = pkgs.writeShellScriptBin "serena-mcp" ''
@@ -181,15 +241,15 @@ in
     // linkBucket ".claude/skills" "shared"
     // linkBucket ".claude/skills" "claude"
     // linkBucket ".agents/skills" "shared"
-    // linkBucket ".agents/skills" "codex"
-    // {
-      # Out-of-store so Claude Code (/config, plugin installs) still writes it
-      # live, and those edits land in this repo.
-      ".claude/settings.json" = {
-        source = config.lib.file.mkOutOfStoreSymlink claudeSettings;
-        force = true;
-      };
-    };
+    // linkBucket ".agents/skills" "codex";
+
+  home.activation.linkClaudeSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ${linkClaudeSettings}
+  '';
+
+  home.activation.installCodexPlugins = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${installCodexPlugins}
+  '';
 
   # Network-dependent CLI calls only run for entries missing locally, and never
   # fail the switch. New Codex plugin hooks still need trusting via /hooks.
