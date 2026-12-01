@@ -73,6 +73,18 @@ let
     '';
   };
 
+  codex-alt = pkgs.writeShellScriptBin "codex-alt" ''
+    export CODEX_HOME="$HOME/.codex-alt"
+    standalone="$CODEX_HOME/bin/codex"
+
+    if [[ ! -x "$standalone" ]]; then
+      echo "Standalone Codex is missing at $standalone" >&2
+      exit 1
+    fi
+
+    exec "$standalone" "$@"
+  '';
+
   codexPlugins = {
     caveman = {
       repo = "JuliusBrussee/caveman";
@@ -199,6 +211,7 @@ in
     agentDesktop
     (scopedAgent "claude" llmAgents.claude-code)
     (scopedAgent "codex" codex)
+    (scopedAgent "codex" codex-alt)
     pkgs.rtk
     serena-mcp
   ];
