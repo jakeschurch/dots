@@ -1,10 +1,6 @@
 { pkgs, ... }:
 {
   ".." = "cd ../";
-  aws_us_prod = "export AWS_PROFILE=fg-production && export AWS_REGION=us-west-2";
-  aws_ca_prod = "export AWS_PROFILE=fg-production-ca-central-1 && export AWS_REGION=ca-central-1";
-  aws_eu_prod = "export AWS_PROFILE=fg-production-eu-west-1 && export AWS_REGION=eu-west-1";
-  aws_stg = "export AWS_PROFILE=fg-staging && export AWS_REGION=us-west-2";
   k9s = "k9s --headless";
   sed = "${pkgs.gnused}/bin/sed";
   gsed = "${pkgs.gnused}/bin/sed";
@@ -12,7 +8,8 @@
   catimg = "wezterm imgcat";
   imgcat = "wezterm imgcat";
 
-  open-resume = "zathura ~/Projects/resume/Schurch-Jake-2024-Resume.pdf &";
+  codex-alt = "CODEX_HOME=$HOME/.codex-alt codex -c cli_auth_credentials_store=file";
+
   nix-setup = "~/.dots/./setup.sh";
   # docker = "colima";
   ssh = "ssh-wrapper";
@@ -27,14 +24,10 @@
   vi = "nvim";
   nvim = "nvim-wrapper";
   n = "nvim-wrapper";
-  # vim = "nvim";
 
-  r = "ranger";
   restart = "reboot";
   tf = "terraform";
-  sf = "fish && source ~/.config/fish/config.fish";
   now = ''date -u +"%H:%M:%S"'';
-  xclip = "wl-copy <"; # wl-clipboard-rs for Wayland
 
   grep = "${pkgs.gnugrep}/bin/grep";
   egrep = "${pkgs.gnugrep}/bin/egrep";
