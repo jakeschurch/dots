@@ -43,5 +43,15 @@ for lang, config in pairs(lang_configs) do
 end
 
 local remap = vim.api.nvim_set_keymap
-remap("n", "<leader>c", "<Plug>kommentary_line_default", {})
-remap("v", "<leader>c", "<Plug>kommentary_visual_default", {})
+remap(
+  "n",
+  "<leader>c",
+  "<Plug>kommentary_line_default",
+  { desc = "Toggle line comment" }
+)
+remap(
+  "v",
+  "<leader>c",
+  "<Plug>kommentary_visual_default",
+  { desc = "Toggle selection comment" }
+)

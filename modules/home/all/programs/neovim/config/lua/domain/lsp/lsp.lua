@@ -42,30 +42,63 @@ vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(args)
     local bufnr = args.buf
 
-    local function buf_map(mode, lhs, rhs, desc)
-      vim.keymap.set(
-        mode,
-        lhs,
-        rhs,
-        { buffer = bufnr, noremap = true, silent = true, desc = desc }
-      )
+    local function buf_map(mode, keys, rhs, desc)
+      for _, lhs in ipairs(type(keys) == "table" and keys or { keys }) do
+        vim.keymap.set(
+          mode,
+          lhs,
+          rhs,
+          { buffer = bufnr, silent = true, desc = desc }
+        )
+      end
     end
 
     -- K (hover) is a Neovim default. gk stays the display-line motion.
-    buf_map("n", "gi", vim.lsp.buf.implementation, "Go to implementation")
-    buf_map("n", "gK", vim.lsp.buf.signature_help, "Signature help")
+    buf_map("n", "<leader>sk", vim.lsp.buf.hover, "Hover documentation")
+    buf_map(
+      "n",
+      { "gi", "<leader>si" },
+      vim.lsp.buf.implementation,
+      "Go to implementation"
+    )
+    buf_map(
+      "n",
+      { "gK", "<leader>ss" },
+      vim.lsp.buf.signature_help,
+      "Signature help"
+    )
 
     buf_map(
       "n",
-      "gy",
+      { "gy", "<leader>st" },
       "<cmd>Lspsaga goto_type_definition<cr>",
       "Go to type definition"
     )
-    buf_map("n", "gd", "<cmd>Lspsaga goto_definition<cr>", "Go to definition")
+    buf_map(
+      "n",
+      { "gd", "<leader>sd" },
+      "<cmd>Lspsaga goto_definition<cr>",
+      "Go to definition"
+    )
     -- grr, not gr: a bare gr waits on Neovim's default grn/gra/grr/gri maps.
-    buf_map("n", "grr", "<cmd>Lspsaga finder<cr>", "Find references")
-    buf_map("n", "gp", "<cmd>Lspsaga peek_definition<cr>", "Peek definition")
-    buf_map("n", "<leader>rn", "<cmd>Lspsaga rename<cr>", "Rename symbol")
+    buf_map(
+      "n",
+      { "grr", "<leader>sf" },
+      "<cmd>Lspsaga finder<cr>",
+      "Find references"
+    )
+    buf_map(
+      "n",
+      { "gp", "<leader>sp" },
+      "<cmd>Lspsaga peek_definition<cr>",
+      "Peek definition"
+    )
+    buf_map(
+      "n",
+      { "<leader>rn", "<leader>sr" },
+      "<cmd>Lspsaga rename<cr>",
+      "Rename symbol"
+    )
 
     -- Diagnostic navigation
     buf_map("n", "[d", function()
@@ -80,20 +113,20 @@ vim.api.nvim_create_autocmd("LspAttach", {
     -- Call hierarchy
     buf_map(
       "n",
-      "<Leader>gc",
+      "<leader>sc",
       "<cmd>Lspsaga incoming_calls<cr>",
       "Incoming calls"
     )
     buf_map(
       "n",
-      "<Leader>go",
+      "<leader>so",
       "<cmd>Lspsaga outgoing_calls<cr>",
       "Outgoing calls"
     )
 
     buf_map(
       { "n", "v" },
-      "<leader>ca",
+      { "<leader>ca", "<leader>sa" },
       "<cmd>Lspsaga code_action<cr>",
       "Code action"
     )
