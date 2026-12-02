@@ -13,52 +13,59 @@
         )
       );
 
-      # Only packages that opt in via passthru.updateScript get bumped. Each
-      # package's own `nix-update-script { extraArgs = ... }` is the single
-      # source of truth for its args (--version=branch for branch-tracked
-      # plugins, nothing for release-tagged ones); we read those back out here
-      # instead of duplicating them.
-      updatable = builtins.filter (n: (pkgs.${n} or null) != null && pkgs.${n} ? updateScript) names;
-
-      # nix-update-script evals to [ <nix-update-bin> <arg>... ]; drop arg0 and
-      # retarget at the flake attr.
-      updateArgs =
+      # Packages opt in with an updateScript for their supported platforms.
+      updatable = builtins.filter (
         n:
-        let
-          s = pkgs.${n}.updateScript;
-        in
-        builtins.tail (if builtins.isList s then s else s.command);
+        (pkgs.${n} or null) != null
+        && pkgs.${n} ? updateScript
+        && lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.${n}
+      ) names;
+
+      # shortcut: force prefetched snapshots to use the path scheme until nix-update does so upstream.
+      nixUpdate = pkgs.nix-update.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace nix_update/options.py \
+            --replace-fail 'return get_flake_store_path(self.import_path)' \
+            'path = get_flake_store_path(self.import_path)
+                  return f"path:{path}" if path is not None else None'
+        '';
+      });
 
       invocation =
         n:
+        let
+          script = pkgs.${n}.updateScript;
+          command = lib.toList (script.command or script);
+        in
         lib.escapeShellArgs (
-          [
-            "nix-update"
-            "--flake"
-            "--build"
-            n
-          ]
-          ++ updateArgs n
+          if builtins.baseNameOf (builtins.head command) == "nix-update" then
+            [
+              "nix-update"
+              "--flake"
+              "--build"
+              n
+            ]
+            ++ builtins.tail command
+          else
+            command
         );
     in
     {
       # `nix run .#update-packages` — bump every custom package under packages/
-      # (rev + hash, and vendorHash for Go modules) via nix-update. The targets
+      # using its updateScript, including vendorHash for Go modules. The targets
       # and their args are derived from the package set at eval time, so adding a
       # package under packages/ with a passthru.updateScript is all it takes.
       # Run from the flake root; review the resulting diff before committing.
       packages.update-packages = pkgs.writeShellApplication {
         name = "update-packages";
         runtimeInputs = with pkgs; [
-          nix-update
+          nixUpdate
           nix
           git
         ];
         text = ''
           fail=0
           ${lib.concatMapStringsSep "\n" (n: ''
-            # Each update can dirty the tree; metadata alone does not copy its new source into the store.
-            nix flake prefetch . > /dev/null
             echo ">>> ${invocation n}"
             ${invocation n} || { echo "!!! failed to update ${n}" >&2; fail=1; }
           '') updatable}

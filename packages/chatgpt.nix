@@ -2,6 +2,11 @@
   lib,
   stdenv,
   fetchurl,
+  writeShellApplication,
+  curl,
+  gawk,
+  gnused,
+  nix,
   autoPatchelfHook,
   makeWrapper,
   xz,
@@ -34,14 +39,53 @@
   libXfixes,
   libXrandr,
 }:
-stdenv.mkDerivation (_finalAttrs: {
+let
+  debBase = "https://persistent.oaistatic.com/codex-app-prod/linux/deb";
+in
+stdenv.mkDerivation (finalAttrs: {
   pname = "chatgpt";
-  version = "26.1027.30824";
+  version = "26.1123.92249";
 
   src = fetchurl {
-    url = "https://persistent.oaistatic.com/codex-app-prod/linux/deb/latest/chatgpt_amd64.deb";
-    hash = "sha256-Mv7YCtP4yvZm5YYAIjYelwnWSqMYz7GfVI6LRY1PZ5M=";
+    name = "chatgpt_amd64.deb";
+    url = "${debBase}/pool/main/c/chatgpt/chatgpt_${finalAttrs.version}_amd64.deb";
+    hash = "sha256-n+1/BO4GwbuWSXotT7c3seycEXsVXm58g2XSE5a0ZxE=";
   };
+
+  passthru.updateScript = [
+    (lib.getExe (writeShellApplication {
+      name = "update-chatgpt";
+      runtimeInputs = [
+        curl
+        gawk
+        gnused
+        nix
+      ];
+      text = ''
+        release=$(curl -fsSL "${debBase}/dists/stable/main/binary-amd64/Packages" |
+          awk '
+            /^Package: / { chatgpt = ($2 == "chatgpt") }
+            chatgpt && /^Version: / { version = $2 }
+            chatgpt && /^Filename: / { filename = $2 }
+            chatgpt && /^SHA256: / { print version, filename, $2 }
+          ')
+        read -r version filename sha256 <<< "$release"
+        if [[ "$release" == *$'\n'* || ! "$version" =~ ^[0-9]+(\.[0-9]+)+$ ||
+              "$filename" != "pool/main/c/chatgpt/chatgpt_''${version}_amd64.deb" ||
+              ! "$sha256" =~ ^[0-9a-f]{64}$ ]]; then
+          echo "Unexpected ChatGPT package metadata" >&2
+          exit 1
+        fi
+
+        hash=$(nix hash convert --hash-algo sha256 --to sri "$sha256")
+        sed -i -E \
+          -e "s|^  version = \"[^\"]+\";|  version = \"$version\";|" \
+          -e "s|^    hash = \"sha256-[^\"]+\";|    hash = \"$hash\";|" \
+          packages/chatgpt.nix
+        nix build --no-link .#chatgpt
+      '';
+    }))
+  ];
 
   nativeBuildInputs = [
     autoPatchelfHook
