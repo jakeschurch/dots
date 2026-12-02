@@ -98,6 +98,21 @@ let
     cd "$HOME"
     export PATH="${lib.makeBinPath [ pkgs.git ]}:$PATH"
 
+    # Longer URL prefixes keep public plugin clones off the global SSH rewrite.
+    export GIT_CONFIG_COUNT=${toString (builtins.length (builtins.attrNames codexPlugins))}
+    ${lib.concatStringsSep "\n" (
+      lib.imap0 (
+        i: marketplace:
+        let
+          url = "https://github.com/${codexPlugins.${marketplace}.repo}";
+        in
+        ''
+          export GIT_CONFIG_KEY_${toString i}=${lib.escapeShellArg "url.${url}.insteadOf"}
+          export GIT_CONFIG_VALUE_${toString i}=${lib.escapeShellArg url}
+        ''
+      ) (builtins.attrNames codexPlugins)
+    )}
+
     codex=${lib.getExe' codex "codex"}
     jq=${lib.getExe pkgs.jq}
     grep=${lib.getExe pkgs.gnugrep}
