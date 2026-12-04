@@ -67,6 +67,7 @@ return {
     },
   },
   nixd = {},
+  clangd = {},
   taplo = {},
   pyright = {
     settings = {

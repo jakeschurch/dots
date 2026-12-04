@@ -9,6 +9,8 @@ conform.setup({
     sh = { "shfmt" },
     bash = { "shfmt" },
     lua = { "stylua" },
+    c = { "clang_format" },
+    cpp = { "clang_format" },
     nix = { "nixfmt" },
     toml = { "taplo" },
     elixir = { "mix" },

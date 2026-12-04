@@ -89,6 +89,10 @@ pkgs: {
     rust-analyzer
   ];
 
+  cpp = with pkgs; [
+    clang-tools
+  ];
+
   go = with pkgs; [
     go
     gopls
