@@ -3,6 +3,24 @@ local fzf_lua = require("fzf-lua")
 local which_key = require("which-key")
 local M = {}
 
+local function keymaps()
+  fzf_lua.keymaps({
+    winopts = {
+      height = 0.75,
+      width = 0.8,
+      row = 0.5,
+      col = 0.5,
+      border = "rounded",
+    },
+  })
+end
+
+vim.api.nvim_create_user_command(
+  "Keymaps",
+  keymaps,
+  { desc = "Search keymaps" }
+)
+
 local config = {
   { "ivy", "fzf-native" },
   live_grep = {
@@ -140,7 +158,7 @@ which_key.add({
   { "<leader>bb", fzf_lua.buffers, desc = "Show Buffers" },
   { "<leader>j", group = "search" },
   { "<leader>ja", fzf_lua.resume, desc = "Resume fzf lua search" },
-  { "<leader>jb", fzf_lua.keymaps, desc = "Keymaps" },
+  { "<leader>jb", keymaps, desc = "Keymaps" },
   { "<leader>jc", fzf_lua.command_history, desc = "Command History" },
   { "<leader>jh", fzf_lua.help_tags, desc = "Help Tags" },
   { "<leader>jm", fzf_lua.manpages, desc = "Man Pages" },
