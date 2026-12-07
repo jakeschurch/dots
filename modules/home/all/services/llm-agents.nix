@@ -211,7 +211,7 @@ in
     agentDesktop
     (scopedAgent "claude" llmAgents.claude-code)
     (scopedAgent "codex" codex)
-    (scopedAgent "codex" codex-alt)
+    (scopedAgent "codex-alt" codex-alt)
     pkgs.rtk
     serena-mcp
   ];
