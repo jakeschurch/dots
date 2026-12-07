@@ -55,15 +55,16 @@ let
   };
 in
 {
-  # Keep 18 GiB of the host's measured 125.7 GiB outside the guests.
+  # Keep 24 GiB of the host's measured 125.7 GiB outside the guests.
+  # The previous 18 GiB budget left about 3 GiB MemAvailable under load.
   # Guest RAM has no free page reporting and cannot swap. The desktop
   # previously stalled at 78.7 GiB of guest RAM under the old swap settings.
   assertions = [
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
-        <= 110288;
-      message = "Apollo guest RAM must leave at least 18 GiB for the host.";
+        <= 104144;
+      message = "Apollo guest RAM must leave at least 24 GiB for the host.";
     }
   ];
 
@@ -253,7 +254,7 @@ in
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
       # Split the budget left after the two control-plane VMs evenly.
-      mem = 38760;
+      mem = 35688;
       disk = 100;
       extraLabels = [
         "workload=storage"
@@ -281,7 +282,7 @@ in
       readinessVsockPort = 9021;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
-      mem = 38760;
+      mem = 35688;
       disk = 100;
       dataDisk = 250;
       extraLabels = [

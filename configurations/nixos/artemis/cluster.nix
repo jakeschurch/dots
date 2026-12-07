@@ -28,7 +28,7 @@ let
   l3Groups = lib.concatMap (
     g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3)
   );
-  # Large workers (55 GiB, 32-40 vCPU since 2026-11-11): 200 pods leaves
+  # Large workers (32-40 vCPU): 200 pods leaves
   # address headroom within each existing /24 PodCIDR. Servers stay at 80.
   largeWorkerCapacity = {
     services.k3s.extraFlags = [ "--kubelet-arg=--max-pods=200" ];
@@ -73,18 +73,14 @@ in
   # its whole allocation on the host (server-4: 9.7G resident + 2.5G swapped
   # of 12G). Budget against allocation, not live MemAvailable. Owner target
   # (2026-11-11): >= 8 GiB of real MemAvailable once the guests are full.
-  # The host itself holds ~4 GiB that never shows as available (kernel,
-  # unreclaimable slab, VMM processes; measured 2026-11-12), so the
-  # unallocated floor is 11.5 GiB: 188.5 - 11.5 = 177 GiB = 181248 MiB for
-  # guests; allocated 12 + 3x55 = 177 GiB. Less than that means less page
-  # cache for the single 980 PRO and, past it, host swap (or, with
-  # MemorySwapMax=0, an OOM-killed VM).
+  # The previous 11.5 GiB unallocated budget left about 5 GiB MemAvailable
+  # under load. Leave 16 GiB unallocated to target about 9.5 GiB available.
   assertions = [
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
-        <= 181248;
-      message = "Artemis guest RAM exceeds the 177 GiB budget; keep >= 11.5 GiB unallocated (~8 GiB real MemAvailable after host overhead).";
+        <= 176640;
+      message = "Artemis guest RAM must leave at least 16 GiB for the host.";
     }
   ];
 
@@ -258,9 +254,7 @@ in
       # rebalance runbook / the vmetal guard).
       vcpu = 40;
       cpuSet = l3Groups (lib.range 3 7);
-      # 44→55 GiB (2026-11-11, owner): (188.5 - 11.5 GiB unallocated floor
-      # - 12 GiB server-4) / 3 = 55 GiB per worker (assertion above).
-      mem = 56320;
+      mem = 54784;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-4/k3s-worker-4-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -288,7 +282,7 @@ in
       readinessVsockPort = 9024;
       vcpu = 40; # 32→40: group 2 (freed by server-5/6) + 8-11, see worker-4
       cpuSet = l3Groups ([ 2 ] ++ lib.range 8 11);
-      mem = 56320; # 44→55 GiB, see worker-4
+      mem = 54784;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-5/k3s-worker-5-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -331,7 +325,7 @@ in
       readinessVsockPort = 9025;
       vcpu = 32; # unchanged: four groups, see worker-4
       cpuSet = l3Groups (lib.range 12 15);
-      mem = 56320; # 44→55 GiB, see worker-4
+      mem = 54784;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-6/k3s-worker-6-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
