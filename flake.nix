@@ -1,6 +1,6 @@
 {
   inputs = {
-    nixpkgs.url = "nixpkgs/nixpkgs-unstable";
+    nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
     nur.url = "github:nix-community/NUR";
     nur.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -25,6 +25,7 @@
     };
 
     llm-agents.url = "github:numtide/llm-agents.nix";
+    llm-agents.inputs.nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
 
     bun2nix = {
       url = "github:nix-community/bun2nix";
@@ -78,6 +79,7 @@
     };
 
     expert.url = "github:elixir-lang/expert";
+    expert.inputs.nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
 
     argonaut = {
       url = "github:darksworm/argonaut";
@@ -90,7 +92,7 @@
     # either dragging the whole system closure along to pick up a newer k3s,
     # or being stuck whenever the pinned nixpkgs has not caught up. Consumed
     # via services.k3s-cluster.k3sPackage; see configurations/nixos/*/cluster.nix.
-    nixpkgs-k3s.url = "github:nixos/nixpkgs/79b35bf0bda5cd110f856aa5b5b2c5ba4460dbf5";
+    nixpkgs-k3s.url = "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre1076565.79b35bf0bda5/nixexprs.tar.zst?rev=79b35bf0bda5cd110f856aa5b5b2c5ba4460dbf5&lastModified=1789844176";
 
     vmetal.url = "git+https://git.jakeschurch.com/jake/homelab?ref=v1&dir=vmetal";
     vmetal.inputs.nixpkgs.follows = "nixpkgs";
