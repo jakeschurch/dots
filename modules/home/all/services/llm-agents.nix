@@ -75,14 +75,7 @@ let
 
   codex-alt = pkgs.writeShellScriptBin "codex-alt" ''
     export CODEX_HOME="$HOME/.codex-alt"
-    standalone="$CODEX_HOME/bin/codex"
-
-    if [[ ! -x "$standalone" ]]; then
-      echo "Standalone Codex is missing at $standalone" >&2
-      exit 1
-    fi
-
-    exec "$standalone" "$@"
+    exec ${lib.getExe' codex "codex"} "$@"
   '';
 
   codexPlugins = {
