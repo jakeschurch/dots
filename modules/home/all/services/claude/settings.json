@@ -1,6 +1,10 @@
 {
   "advisorModel": "opus",
   "agentPushNotifEnabled": true,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "autoMode": {
     "allow": [
       "$defaults",
@@ -8,6 +12,7 @@
     ]
   },
   "crossSessionInbound": "accept",
+  "editorMode": "vim",
   "effortLevel": "high",
   "enabledPlugins": {
     "agent-deck@agent-deck": true,
@@ -20,6 +25,10 @@
     "pyright-lsp@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "unslop@heydamir": true
+  },
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
   },
   "extraKnownMarketplaces": {
     "agent-deck": {
@@ -163,6 +172,7 @@
       }
     ]
   },
+  "maxProseWidth": 80,
   "modelSettings": {
     "claude-opus-5": {
       "effortLevel": "medium"
@@ -171,6 +181,7 @@
       "effortLevel": "high"
     }
   },
+  "outputStyle": "Concise",
   "permissions": {
     "allow": [
       "Bash(git push https://github.com/jakeschurch/*)",
