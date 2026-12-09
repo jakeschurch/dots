@@ -21,7 +21,7 @@
         && lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.${n}
       ) names;
 
-      # shortcut: force prefetched snapshots to use the path scheme until nix-update does so upstream.
+      # nix-update's prefetched flake needs a second getFlake copy for reevaluation.
       nixUpdate = pkgs.nix-update.overrideAttrs (old: {
         postPatch = (old.postPatch or "") + ''
           substituteInPlace nix_update/options.py \
@@ -49,6 +49,14 @@
           else
             command
         );
+
+      usesNixUpdate =
+        n:
+        let
+          script = pkgs.${n}.updateScript;
+          command = lib.toList (script.command or script);
+        in
+        builtins.baseNameOf (builtins.head command) == "nix-update";
     in
     {
       # `nix run .#update-packages` — bump every custom package under packages/
@@ -62,12 +70,34 @@
           nixUpdate
           nix
           git
+          jq
         ];
         text = ''
+          export NIX_CONFIG="eval-cache = false"
+
+          warm() {
+            local path
+            path=$(nix flake metadata --json | jq -r .path)
+            nix eval --impure --expr "builtins.getFlake \"$path\"" --apply 'f: f.narHash' > /dev/null
+          }
+
           fail=0
           ${lib.concatMapStringsSep "\n" (n: ''
+            warm
             echo ">>> ${invocation n}"
-            ${invocation n} || { echo "!!! failed to update ${n}" >&2; fail=1; }
+            if ! ${invocation n}; then
+              ${lib.optionalString (usesNixUpdate n) ''
+                echo ">>> retrying ${n} with dependency hashes refreshed"
+                nix-update --flake --build --no-src --version=skip ${lib.escapeShellArg n} || {
+                  echo "!!! failed to update ${n}" >&2
+                  fail=1
+                }
+              ''}
+              ${lib.optionalString (!(usesNixUpdate n)) ''
+                echo "!!! failed to update ${n}" >&2
+                fail=1
+              ''}
+            fi
           '') updatable}
           exit "$fail"
         '';
