@@ -578,39 +578,64 @@ if hl.plugin.confined_floats ~= nil then
   })
 end
 
--- Steam games → DP-1, fullscreen mode 3
+-- Steam games → DP-1, fullscreen mode 3. Games in floating_windows are
+-- excluded via initial_class (negative: applies to the whole regex).
 hl.window_rule({
   name = "steam-games-monitor",
-  match = { class = "^(steam_app_.*)$" },
+  match = {
+    class = "^(steam_app_.*)$",
+    initial_class = "negative:^(steam_app_250900)$", -- Binding of Isaac floats
+  },
   monitor = "DP-1",
   fullscreen = true,
 })
 
--- cliphist picker → floating, centered, 800×500
-hl.window_rule({
-  name = "cliphist-picker",
-  match = { class = "^(cliphist-picker)$" },
-  float = true,
-  size = { 800, 500 },
-  center = true,
-})
+-- Windows that should always float (centered). Add entries here.
+-- `match` = any hl.window_rule match (class/title regex); `size` optional.
+local floating_windows = {
+  {
+    name = "cliphist-picker",
+    match = { class = "^(cliphist-picker)$" },
+    size = { 800, 500 },
+  },
+  -- Chrome popups for any auth flow (Microsoft "Sign in to your accounts", OAuth, SSO…).
+  -- Float is decided at map time, so a main window whose first tab is a login page floats too.
+  {
+    name = "chrome-auth-popup",
+    match = {
+      class = "^(google-chrome)$",
+      title = "(?i).*(sign.?in|log.?in|authori[sz]e|oauth|sso|accounts).*",
+    },
+    size = { 600, 750 },
+  },
+  {
+    name = "bitwarden",
+    match = { class = "^([Bb]itwarden)$" },
+    size = { 1200, 800 },
+  },
+  { name = "binding-of-isaac", match = { class = "^(steam_app_250900)$" } },
+}
 
--- Google sign-in popups ("Sign in - Google Accounts", account picker) →
--- floating, centered, 500×700. Matched by title since Chrome popups share
--- the main browser class.
-hl.window_rule({
-  name = "google-auth-popup",
-  match = { title = "^(.*Google Accounts.*)$" },
-  float = true,
-  size = { 500, 700 },
-  center = true,
-})
+for _, w in ipairs(floating_windows) do
+  hl.window_rule({
+    name = w.name,
+    match = w.match,
+    float = true,
+    size = w.size,
+    center = true,
+  })
+end
 
--- Bitwarden → floating, centered, 1200×800
+-- Distinct look for every floating window (listed above or toggled by hand).
 hl.window_rule({
-  name = "bitwarden",
-  match = { class = "^(Bitwarden)$" },
-  float = true,
-  size = { 1200, 800 },
-  center = true,
+  name = "floating-look",
+  match = { float = true },
+  border_color = "rgb(c4a7e7)",
 })
+if hl.plugin.hyprbars then
+  hl.window_rule({
+    name = "floating-bar",
+    match = { float = true },
+    ["hyprbars:bar_color"] = "rgba(26233aee)",
+  })
+end
