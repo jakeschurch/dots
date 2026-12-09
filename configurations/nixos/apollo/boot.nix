@@ -15,6 +15,23 @@
       ];
     };
 
+    # shortcut: zen pinned to 7.2.15 — nvidia 615.71.09 fails on 7.3 (dmem_cgroup_register_region
+    # signature change). Drop this once the driver pin in hardware.nix supports 7.3.
+    kernelPackages = pkgs.linuxPackagesFor (
+      pkgs.linux_zen.override {
+        argsOverride = rec {
+          version = "7.2.15";
+          modDirVersion = "${version}-zen1";
+          src = pkgs.fetchFromGitHub {
+            owner = "zen-kernel";
+            repo = "zen-kernel";
+            rev = "v${modDirVersion}";
+            sha256 = "11w65vp17rhbilhlxrxzzp764is8ic66rrz9vvrn05cvl85rw755";
+          };
+        };
+      }
+    );
+
     # Splash by default; Esc during boot toggles the plymouth details view,
     # which streams full kernel + systemd unit status. Override the shared quiet
     # defaults to make that view verbose.

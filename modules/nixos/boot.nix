@@ -15,7 +15,7 @@
       timeout = 3;
     };
 
-    kernelPackages = pkgs.linuxPackages_zen;
+    kernelPackages = lib.mkDefault pkgs.linuxPackages_zen;
 
     # Quiet-ish console by default; a verbose host (apollo's plymouth details
     # view) overrides these.
