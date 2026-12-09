@@ -4,16 +4,16 @@
 
 pkgs.buildGoModule rec {
   pname = "terragrunt-ls";
-  version = "0.0.6-unstable-2026-12-01";
+  version = "0.0.6-unstable-2026-12-03";
 
   src = pkgs.fetchFromGitHub {
     owner = "gruntwork-io";
     repo = "terragrunt-ls";
-    rev = "e2c8ae048f502f464fef74743b072958969dede4";
-    sha256 = "sha256-sdFvr1o1xbvUiwB8Ly0V3fFrzp1TAH+KVHBbFiZafY4=";
+    rev = "37ba6a87518ab6f3abcb412c78098a581f494271";
+    sha256 = "sha256-DoslTNYVxFyJT4Lszjl7tQXL+86q3Zhwb4h4q/iFAfs=";
   };
 
-  vendorHash = "sha256-iM64mgs+LhbUTUDIckUgXdjKP4UZmdpXLge7LrCEI8Y=";
+  vendorHash = "sha256-J5RNSi9uLyqeWXJUL+8d71GwTv1W8VOjbaa+sopwVvw=";
 
   subPackages = [ "." ];
 
