@@ -19,7 +19,8 @@ in
   home.packages = extraPkgs;
 
   programs.neovim = {
-    package = pkgs.neovim-nightly;
+    # Use stable while the pinned nightly fails its Tree-sitter fold test.
+    package = pkgs.neovim-unwrapped;
     enable = true;
     extraLuaPackages =
       ps: with ps; [
