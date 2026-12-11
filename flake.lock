@@ -8,11 +8,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794673516,
-        "narHash": "sha256-BkSTtVYHjVaPSBple/KZ+FUGBh3lGX2eQhCKZvMLPKQ=",
+        "lastModified": 1797023662,
+        "narHash": "sha256-UnMhGmj9cTbbU5+Q1GK0j4mPc0KuXYp9GMIvvXb8DCc=",
         "owner": "darksworm",
         "repo": "argonaut",
-        "rev": "92f36bbbc10931b54a9ef951e5c22b3d9394a832",
+        "rev": "705b409bedabb83111610982dc69172cb622b0dc",
         "type": "github"
       },
       "original": {
@@ -1245,11 +1245,11 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796739320,
-        "narHash": "sha256-/x8d4PRON8Hla+QqnVZEWD9ltn1/F8QF506et/fsdSc=",
-        "rev": "9215894a320ddc5c43b6bae70a5aee66b7fe061a",
+        "lastModified": 1796878850,
+        "narHash": "sha256-qDlAwzbyYrbYm/PIKYPlpLKOV+fi2da5fuK0QT/69SM=",
+        "rev": "aa994752b26810444f71141fd14eb427c0748824",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1138872.9215894a320d/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1139721.aa994752b268/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -1258,11 +1258,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1796739320,
-        "narHash": "sha256-/x8d4PRON8Hla+QqnVZEWD9ltn1/F8QF506et/fsdSc=",
-        "rev": "9215894a320ddc5c43b6bae70a5aee66b7fe061a",
+        "lastModified": 1796878850,
+        "narHash": "sha256-qDlAwzbyYrbYm/PIKYPlpLKOV+fi2da5fuK0QT/69SM=",
+        "rev": "aa994752b26810444f71141fd14eb427c0748824",
         "type": "tarball",
-        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1138872.9215894a320d/nixexprs.tar.zst"
+        "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1139721.aa994752b268/nixexprs.tar.zst"
       },
       "original": {
         "type": "tarball",
@@ -1418,11 +1418,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796997592,
-        "narHash": "sha256-AJdJVT99ET4ih50OgHb1IPEqKpE6wA21/9DSMaNLAvI=",
+        "lastModified": 1797023928,
+        "narHash": "sha256-7NdlE3NVgTwnAa5ubS+KE/pRSM/9hPdnKVvxarwstSc=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "c7cbf595f546b7c42689528d19c1dec15acf2fba",
+        "rev": "cad92794a0b22303c1ad2e053ad24c59410c46fb",
         "type": "github"
       },
       "original": {
@@ -1865,11 +1865,11 @@
       },
       "locked": {
         "dir": "vmetal",
-        "lastModified": 1796996537,
-        "narHash": "sha256-RzVPTlM0zmNhUVwM6K6FKX4EXqogF+Qg/PCCWHV5mec=",
+        "lastModified": 1797022363,
+        "narHash": "sha256-4NmIjczijBZdpHadErnm2Qm1VOTjVhULZI94y790e20=",
         "ref": "v1",
-        "rev": "ae116be82d96abd1b6dae6bf72aafbcefad08e4d",
-        "revCount": 7976,
+        "rev": "5487558b550510834dd5e61f4c9d036234bc0988",
+        "revCount": 8024,
         "type": "git",
         "url": "https://git.jakeschurch.com/jake/homelab"
       },
