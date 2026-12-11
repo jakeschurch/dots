@@ -59,14 +59,10 @@ let
     else
       llmAgents.agent-deck;
 
-  # codex >= 0.159 starts a shared app-server daemon by default, which copies
-  # its own package into ~/.codex and requires a codex-package.json beside
-  # bin/codex. The nix build ships bare binaries, so every invocation dies with
-  # "this CLI has no complete local package". Force the in-process server.
-  # Drop once llm-agents.nix ships the packaged layout.
+  # Keep using the Nix-pinned CLI without daemon-managed updates in ~/.codex.
   codex = pkgs.symlinkJoin {
-    name = "codex-${llmAgents.codex.version}";
-    paths = [ llmAgents.codex ];
+    name = "codex-${pkgs.codex-bin.version}";
+    paths = [ pkgs.codex-bin ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
       wrapProgram $out/bin/codex --add-flags --no-daemon
