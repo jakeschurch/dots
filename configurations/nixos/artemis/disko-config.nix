@@ -84,6 +84,7 @@ _: {
     type = "lvm_vg";
     lvs.etcd.size = "24G";
     lvs.mayastor-plp.size = "1T";
+    lvs.garage-data.size = "512G";
   };
 
   disko.devices.disk.main = {

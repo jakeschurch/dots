@@ -8,8 +8,24 @@
 }:
 let
   mayastorPlpDevice = "/dev/artemisvg/mayastor-plp";
-  mayastorPlpDeviceUnit = "${utils.escapeSystemdPath mayastorPlpDevice}.device";
+  garageDataDevice = "/dev/artemisvg/garage-data";
   plpNvme = config.disko.devices.disk.plp.device;
+  plpWorkerService =
+    device:
+    let
+      deviceUnit = "${utils.escapeSystemdPath device}.device";
+    in
+    {
+      requires = [ deviceUnit ];
+      after = [ deviceUnit ];
+      serviceConfig = {
+        IOAccounting = true;
+        IOReadBandwidthMax = "${plpNvme} 100M";
+        IOWriteBandwidthMax = "${plpNvme} 250M";
+        IOReadIOPSMax = "${plpNvme} 5000";
+        IOWriteIOPSMax = "${plpNvme} 5000";
+      };
+    };
   clusterData = import ../../../modules/data/cluster.nix;
   k3sPkgs = flake.inputs.nixpkgs-k3s.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   self = clusterData.hosts.artemis;
@@ -258,6 +274,7 @@ in
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-4/k3s-worker-4-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
+      mayastorBlockDevice = garageDataDevice;
       coldStorageDevice = "/dev/coldvg/cold-w4"; # cold data (HDD LV)
       podStoreGiB = 64; # nix-csi pod store (foundrybox-b20x.4)
       nixStoreOverlayGiB = 64; # Writable VM store, separate from the CSI store.
@@ -376,18 +393,9 @@ in
   # k3s-cluster module. Nothing else is fenced: host units may run anywhere
   # and yield by weight, and L3 group 0 is left to them.
   systemd.services = {
-    # Limit worker-5 IO on the physical device it shares with etcd.
-    "microvm@k3s-worker-5" = {
-      requires = [ mayastorPlpDeviceUnit ];
-      after = [ mayastorPlpDeviceUnit ];
-      serviceConfig = {
-        IOAccounting = true;
-        IOReadBandwidthMax = "${plpNvme} 100M";
-        IOWriteBandwidthMax = "${plpNvme} 250M";
-        IOReadIOPSMax = "${plpNvme} 5000";
-        IOWriteIOPSMax = "${plpNvme} 5000";
-      };
-    };
+    # Both workers share the enterprise NVMe with the etcd voter.
+    "microvm@k3s-worker-4" = plpWorkerService garageDataDevice;
+    "microvm@k3s-worker-5" = plpWorkerService mayastorPlpDevice;
 
     # IOWeight=1000 (workers keep the default 100): the etcd voter gets a 10:1 IO
     # edge over the workers on the shared 980 PRO. Only enforced because
