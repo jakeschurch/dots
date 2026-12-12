@@ -1,6 +1,6 @@
 ---
 name: review-crucible
-description: Evidence-adjudicated multi-model code review. Use when the user asks for review-crucible, a crucible review, or parallel review with independent parent validation. Fresh Claude and Codex reviewers explore correctness, contracts and repository conventions; the parent personally verifies every candidate and delivers ranked, substantiated findings for drill-down. Review-only; not an autofix loop or aggregation of reviewer opinions.
+description: Independent code review with parent validation. Use when the user asks for review-crucible, a crucible review, or parallel review with independent parent validation. Fresh reviewers check correctness, contracts and repository conventions. Use Claude and Codex together when available. The parent verifies and ranks findings. Review only.
 ---
 # Review Crucible
 
@@ -25,23 +25,25 @@ This skill owns orchestration and acceptance. Other review skills provide focuse
 
 ### 2. Launch independent exploration
 
-The orchestrator and final adjudicator is the current main-session model; do not launch a separate orchestrator or silently switch the user's model. Lanes run on two model families, Anthropic (Claude) and OpenAI (Codex), so one family's blind spots get a second look:
+Keep the current session as orchestrator and final adjudicator. Launch three fresh, read-only reviewers in parallel. Use native subagents for correctness and conventions. Ask the other model family for contracts and boundaries.
 
-| Lane | Model family | Running from Claude Code | Running from Codex |
-| --- | --- | --- | --- |
-| Orchestration, validation, ranking, drill-down | Current session | — | — |
-| Correctness and regressions | Anthropic Opus | `Agent` tool, fresh `general-purpose` subagent, `model: "opus"` | `claude -p --model opus --permission-mode plan` |
-| Contracts and boundaries | OpenAI GPT | `codex exec -s read-only --ephemeral -C <repo> -o <report>` via Bash, run in background | native fresh-context subagent |
-| Repository conventions | Anthropic Opus | `Agent` tool, fresh `general-purpose` subagent, `model: "opus"` | `claude -p --model opus --permission-mode plan` |
+| Host | Two native reviewers | One independent CLI reviewer |
+| --- | --- | --- |
+| Claude Code | Fresh `Agent` calls, `general-purpose`, `model: "opus"` | Codex via `codex exec -s read-only --ephemeral -C <repo> -o <report> -` |
+| Codex | Native subagents with `fork_turns="none"` | Claude via `claude -p --model opus --permission-mode plan` |
 
-Model selection:
+Use the configured Codex model and the Claude `opus` alias unless the user specifies a model. Run the other CLI in the background with its brief on stdin. Keep reports in a fresh temporary directory outside the repository.
 
-- Use family aliases (`opus` for Claude; Codex's configured default for GPT) so lanes track the current strongest release. Do not pin dated model IDs. Honor any model the user names for this invocation.
-- Launch all lanes in one turn so they run concurrently. Cross-CLI lanes go through Bash with `run_in_background`; pass the brief via a file or stdin, not a giant inline argument, and write output under a temp dir (e.g. `mktemp -d`), never the repo.
-- If a CLI lane fails (auth, network, missing binary), retry once. If it fails again, report it and ask before substituting another family; never fill an OpenAI lane with Claude and still call the review multi-model. Keep completed lanes rather than rerunning them.
-- Announce the actual model/route for each lane.
+### If the other CLI is unavailable
 
-Default to three fresh-context read-only reviewers:
+- If Claude Code cannot use Codex, use a fresh Claude subagent. If Codex cannot use Claude, use a fresh Codex subagent. Do this automatically without asking. Honor explicit user restrictions on model choice.
+- Skip a missing CLI or one already known to be unavailable in this session. Check the exit status and report when you do launch it. Fall back immediately on login, subscription, quota or permission errors. Retry a transient network error once before falling back.
+- Give the replacement the same brief and keep completed reviews. Use native reviewers for the rest of the session until access changes or the user requests a retry.
+- Report which models actually completed reviews. Only call the review multi-model if both families delivered usable reports. Disclose any incomplete reviews.
+
+### Reviewer briefs
+
+Give each reviewer one lens.
 
 1. **Correctness and regressions:** intended behavior, reachable edge cases, failure/recovery, state transitions, and meaningful test evidence.
 2. **Contracts and boundaries:** callers/consumers, data and API compatibility, permissions, rollout/persisted-state assumptions, and relevant security/performance boundaries. Also perform an independent correctness pass on the riskiest seam so the models overlap meaningfully.
@@ -49,9 +51,9 @@ Default to three fresh-context read-only reviewers:
 
 Adapt the lenses to the diff. Add one bounded specialist only when a concrete risk warrants it; do not fan out to every available skill. All reviewers remain responsible for applicable instructions. If a repo-specific regression-history skill is installed and its signals apply, hand its reference paths to the relevant reviewer. History guides investigation; it is not proof.
 
-Each child brief must state its lens, explicit cwd, exact scope and revisions, artifact/source paths, applicable instruction paths, read-only boundary, evidence standard, expected output, and stop conditions. No nested delegation: Claude subagents must not spawn agents, and `codex exec`/`claude -p` lanes must not shell out to further agent CLIs. Reviewers inspect independently; do not share other reviewers' conclusions during first-pass exploration.
+Each child brief must state its lens, explicit cwd, exact scope and revisions, artifact/source paths, applicable instruction paths, read-only boundary, evidence standard, expected output, and stop conditions. Reviewers may not delegate or run other agent CLIs. Reviewers inspect independently; do not share other reviewers' conclusions during first-pass exploration.
 
-Read-only is enforced per route: `codex exec -s read-only` sandbox, `claude -p --permission-mode plan`, and an explicit "do not edit files" line in every `Agent` brief. A read-only lane may still be unable to run some commands (sandboxed network, no test DB); write the full diff (`git diff <base>...<head>`) and file inventory to the temp dir so every lane has the real target, and let the parent run anything heavier. Do not loosen a sandbox just to make a probe work. Reports go to the temp dir or come back as the agent's final message; never into the project tree.
+Read-only is enforced per route: `codex exec -s read-only` sandbox, `claude -p --permission-mode plan`, and an explicit "do not edit files" line in every native subagent brief. A read-only lane may still be unable to run some commands (sandboxed network, no test DB); write the full diff (`git diff <base>...<head>`) and file inventory to the temp dir so every lane has the real target, and let the parent run anything heavier. Do not loosen a sandbox just to make a probe work. Reports go to the temp dir or come back as the agent's final message; never into the project tree.
 
 While lanes run, do not poll: Claude subagents and background Bash both notify on completion.
 
