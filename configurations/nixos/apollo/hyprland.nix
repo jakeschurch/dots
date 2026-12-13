@@ -184,7 +184,7 @@ in
       tuigreet
       inputs.rose-pine-hyprcursor.packages.${pkgs.stdenv.hostPlatform.system}.default
       wallpaper
-      inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
+      noctalia
       wl-clipboard-rs
       libnotify
     ];

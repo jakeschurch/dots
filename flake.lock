@@ -1349,27 +1349,6 @@
         "type": "github"
       }
     },
-    "noctalia": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1793300732,
-        "narHash": "sha256-j6EccQtLK45fYjA5uyUHXW8jxz0gYVxW2SE+pn5UA0Y=",
-        "owner": "noctalia-dev",
-        "repo": "noctalia",
-        "rev": "815aebe1cfd79c9a18197441eea92f0b275035fc",
-        "type": "github"
-      },
-      "original": {
-        "owner": "noctalia-dev",
-        "ref": "v5.4.1",
-        "repo": "noctalia",
-        "type": "github"
-      }
-    },
     "noctalia-agents": {
       "inputs": {
         "nixpkgs": [
@@ -1495,7 +1474,6 @@
         "nixos-unified": "nixos-unified",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-k3s": "nixpkgs-k3s",
-        "noctalia": "noctalia",
         "noctalia-agents": "noctalia-agents",
         "noctalia-voxtype": "noctalia-voxtype",
         "nur": "nur",

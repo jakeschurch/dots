@@ -61,11 +61,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    noctalia = {
-      url = "github:noctalia-dev/noctalia/v5.4.1";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # jakeschurch/agents noctalia plugin (Claude Code + Codex sessions in the bar)
     noctalia-agents = {
       url = "github:jakeschurch/noctalia-agents";
