@@ -63,6 +63,9 @@ in
 
     defaults = {
       CustomUserPreferences."com.raycast.macos".raycastGlobalHotkey = "Command-49";
+      # Set the time zone from the current location (needs Location Services).
+      CustomSystemPreferences."/Library/Preferences/com.apple.timezone.auto".Active = true;
+      controlcenter.BatteryShowPercentage = true;
       ".GlobalPreferences"."com.apple.mouse.scaling" = 1.5;
       spaces.spans-displays = false;
       WindowManager = {
@@ -123,6 +126,7 @@ in
 
     # Merge only Spotlight's shortcut so other macOS shortcuts are preserved.
     activationScripts.postActivation.text = ''
+      /usr/sbin/systemsetup -setusingnetworktime on >/dev/null
       launchctl asuser "$(id -u ${lib.escapeShellArg flake.config.me.username})" \
         sudo --user=${lib.escapeShellArg flake.config.me.username} -- \
         /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 \
@@ -175,4 +179,6 @@ in
 
   # Add ability to used TouchID for sudo authentication
   security.pam.services.sudo_local.touchIdAuth = true;
+  # Approve sudo once per terminal session; a new tab or pane asks again.
+  security.sudo.extraConfig = "Defaults timestamp_timeout=-1";
 }
