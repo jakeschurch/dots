@@ -1,12 +1,12 @@
 {
-  flake,
+  gruvbox,
   osConfig,
   lib,
   pkgs,
   ...
 }:
 let
-  inherit (flake) inputs;
+  colors = lib.mapAttrs (_: lib.removePrefix "#") gruvbox;
   inherit (pkgs.stdenv.hostPlatform) isLinux;
   desktopServer = lib.getExe pkgs.hyprland-computer-use;
   codex-hyprland = pkgs.writeShellApplication {
@@ -22,7 +22,20 @@ in
   config = lib.mkIf (isLinux && osConfig.profiles.desktop.enable) {
     # Lua config (Hyprland 0.55+) — takes precedence over any generated hyprland.conf
     xdg.configFile."hypr/hyprland.lua".source =
-      "${inputs.self}/configurations/nixos/apollo/hyprland.lua";
+      pkgs.replaceVars ../../../../../configurations/nixos/apollo/hyprland.lua
+        {
+          inherit (colors)
+            bright_purple
+            bright_orange
+            dark0_soft
+            dark_purple
+            bright_red
+            bright_yellow
+            bright_green
+            dark0_hard
+            ;
+          DEFAULT_AUDIO_SINK = null; # wpctl resolves this at runtime.
+        };
 
     home.packages = [
       pkgs.confetti

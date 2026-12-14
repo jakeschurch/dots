@@ -56,6 +56,16 @@ hl.config({
     gaps_out = 10,
     float_gaps = 5,
     border_size = 3,
+    col = {
+      active_border = {
+        colors = { "rgb(@bright_purple@)", "rgb(@bright_orange@)" },
+        angle = 45,
+      },
+      inactive_border = {
+        colors = { "rgba(@bright_purple@66)", "rgba(@bright_orange@66)" },
+        angle = 45,
+      },
+    },
     resize_on_border = true,
   },
 
@@ -157,6 +167,7 @@ hl.config({
     },
     hyprbars = {
       bar_height = 30,
+      bar_color = "rgba(@dark0_soft@ee)",
       on_double_click = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
       bar_title_enabled = false,
       bar_buttons_alignment = "right",
@@ -179,22 +190,22 @@ hl.config({
 if hl.plugin.hyprbars then
   pcall(function()
     hl.plugin.hyprbars.add_button({
-      bg_color = "rgb(ff5f56)",
-      fg_color = "rgb(1a1a1a)",
+      bg_color = "rgb(@bright_red@)",
+      fg_color = "rgb(@dark0_hard@)",
       size = 15,
       icon = "",
       action = [[hyprctl dispatch 'hl.dsp.exec_cmd("smart-kill")']],
     })
     hl.plugin.hyprbars.add_button({
-      bg_color = "rgb(ffbd2e)",
-      fg_color = "rgb(1a1a1a)",
+      bg_color = "rgb(@bright_yellow@)",
+      fg_color = "rgb(@dark0_hard@)",
       size = 15,
       icon = "",
       action = "noctalia msg plugin fr4j4/hyprland-minimize:service all minimize",
     })
     hl.plugin.hyprbars.add_button({
-      bg_color = "rgb(27c93f)",
-      fg_color = "rgb(1a1a1a)",
+      bg_color = "rgb(@bright_green@)",
+      fg_color = "rgb(@dark0_hard@)",
       size = 15,
       icon = "",
       action = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
@@ -626,16 +637,17 @@ for _, w in ipairs(floating_windows) do
   })
 end
 
--- Distinct look for every floating window (listed above or toggled by hand).
+-- Keep floating windows distinct with a solid border.
 hl.window_rule({
   name = "floating-look",
   match = { float = true },
-  border_color = "rgb(c4a7e7)",
+  border_color = "rgb(@bright_purple@)",
 })
+
 if hl.plugin.hyprbars then
   hl.window_rule({
-    name = "floating-bar",
-    match = { float = true },
-    ["hyprbars:bar_color"] = "rgba(26233aee)",
+    name = "focused-bar",
+    match = { focus = true },
+    ["hyprbars:bar_color"] = "rgba(@dark_purple@ee)",
   })
 end
