@@ -83,7 +83,7 @@ in
       exec.inherit-env-vars = true;
 
       after-startup-command = [
-        "exec-and-forget bitwarden-desktop"
+        "exec-and-forget /usr/bin/open -a Bitwarden"
       ];
 
       start-at-login = true;
@@ -121,7 +121,18 @@ in
       workspace-to-monitor-force-assignment = builtins.foldl' (
         acc: name:
         {
-          "${name}" = if name == "1" || name == "s" then "^built-in retina display$" else "secondary";
+          "${name}" =
+            if name == "1" || name == "s" then
+              [
+                "^built-in.*"
+                "main"
+              ]
+            else
+              # Match an external display even when macOS makes it the main display.
+              [
+                "^(?!built-in).*$"
+                "main"
+              ];
         }
         // acc
       ) { } workspaceNames;
@@ -225,6 +236,9 @@ in
                 n = "Notion";
                 comma = "Notion Calendar";
                 m = "spotify";
+              }
+              // {
+                esc = "mode main";
               };
           };
 
@@ -250,7 +264,7 @@ in
                   r = "sudo shutdown -r now"; # restart
                   s = "pmset sleepnow"; # sleep
                   p = "sudo shutdown -h now"; # power off
-                  l = "open -a ScreenSaverEngine"; # lock screen
+                  l = "/usr/bin/osascript -e 'tell application \"System Events\" to keystroke \"q\" using {control down, command down}'";
                 }
               );
           };
