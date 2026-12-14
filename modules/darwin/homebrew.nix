@@ -37,7 +37,6 @@
       "spotify"
       # "steam"
       "yubico-authenticator"
-      "yubico-yubikey-manager"
     ];
   };
 }
