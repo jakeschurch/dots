@@ -209,9 +209,5 @@
   },
   "skipAutoPermissionPrompt": true,
   "skipDangerousModePermissionPrompt": true,
-  "skipWorkflowUsageWarning": true,
-  "statusLine": {
-    "command": "bash \"/home/jake/.claude/plugins/cache/caveman/caveman/84cc3c14fa1e/hooks/caveman-statusline.sh\"",
-    "type": "command"
-  }
+  "skipWorkflowUsageWarning": true
 }

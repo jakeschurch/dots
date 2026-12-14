@@ -3,7 +3,7 @@
     ./gh-notifier
     ./gpg.nix
     ./redshift.nix
-    ./llm-agents.nix
+    ./llm-agents
     ./claude-rc.nix
   ];
 }
