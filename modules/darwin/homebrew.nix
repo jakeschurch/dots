@@ -1,10 +1,18 @@
+{ flake, ... }:
 {
+  imports = [ flake.inputs.nix-homebrew.darwinModules.nix-homebrew ];
+
+  nix-homebrew = {
+    enable = true;
+    user = flake.config.me.username;
+    autoMigrate = true;
+  };
+
   homebrew = {
     enable = true;
     onActivation = {
       cleanup = "none";
-      extraFlags = [ "--cleanup" ];
-      autoUpdate = false;
+      autoUpdate = true;
       upgrade = false;
     };
 
@@ -14,14 +22,9 @@
       "openssl"
     ];
 
-    taps = [
-      "homebrew/services"
-    ];
-
     casks = [
-      "balenaetcher"
-      # The nixpkgs darwin build pulls an EOL electron, so home/all/programs/ssh.nix
-      # gates bitwarden-desktop to Linux and macOS takes the cask instead.
+      "etcher"
+      # macOS uses the cask; home/all/programs/ssh.nix installs the Linux app.
       "bitwarden"
       "caffeine"
       "chatgpt"
