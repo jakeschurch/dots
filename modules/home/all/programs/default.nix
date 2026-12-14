@@ -2,6 +2,8 @@
   ...
 }:
 {
+  _module.args.gruvbox = import ../../../data/gruvbox.nix;
+
   imports = [
     ./browser.nix
     ./dictation.nix

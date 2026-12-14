@@ -15,24 +15,25 @@ local function hl(name, attr, fallback)
 end
 
 function M.build()
+  local p = require("gruvbox").palette
   return {
-    bg0 = hl("Normal", "bg", "#32302f"),
-    bg1 = hl("CursorLine", "bg", "#3c3836"),
-    bg2 = hl("Pmenu", "bg", "#504945"),
-    bg3 = hl("PmenuSel", "bg", "#665c54"),
+    bg0 = hl("Normal", "bg", p.dark0_soft),
+    bg1 = hl("CursorLine", "bg", p.dark1),
+    bg2 = hl("Pmenu", "bg", p.dark2),
+    bg3 = hl("PmenuSel", "bg", p.dark3),
 
-    fg1 = hl("Normal", "fg", "#ebdbb2"),
-    fg4 = hl("LineNr", "fg", "#a89984"),
-    gray = hl("Comment", "fg", "#928374"),
+    fg1 = hl("Normal", "fg", p.light1),
+    fg4 = hl("LineNr", "fg", p.light4),
+    gray = hl("Comment", "fg", p.gray),
 
-    red = hl("DiagnosticError", "fg", "#fb4934"),
-    yellow = hl("DiagnosticWarn", "fg", "#fabd2f"),
-    blue = hl("DiagnosticInfo", "fg", "#83a598"),
-    aqua = hl("DiagnosticHint", "fg", "#8ec07c"),
-    green = hl("String", "fg", "#b8bb26"),
-    purple = hl("@variable.parameter", "fg", "#d3869b"),
-    orange = hl("@module", "fg", "#fe8019"),
-    accent = hl("@keyword", "fg", "#fe8019"),
+    red = hl("DiagnosticError", "fg", p.bright_red),
+    yellow = hl("DiagnosticWarn", "fg", p.bright_yellow),
+    blue = hl("DiagnosticInfo", "fg", p.bright_blue),
+    aqua = hl("DiagnosticHint", "fg", p.bright_aqua),
+    green = hl("String", "fg", p.bright_green),
+    purple = hl("@variable.parameter", "fg", p.bright_purple),
+    orange = hl("@module", "fg", p.bright_orange),
+    accent = hl("@keyword", "fg", p.bright_orange),
   }
 end
 

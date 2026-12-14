@@ -17,7 +17,7 @@ require("gruvbox").setup({
   invert_intend_guides = false,
   inverse = false, -- invert background for search, diffs, statuslines and errors
   contrast = "soft",
-  palette_overrides = {},
+  palette_overrides = vim.g.gruvbox_palette or {},
   overrides = {},
   dim_inactive = false,
   transparent_mode = false,

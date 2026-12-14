@@ -1,15 +1,15 @@
 # K9s Gruvbox Dark Skin Contributed by [@indiebrain](https://github.com/indiebrain)
-foreground: &foreground "#ebdbb2"
-background: &background "#272727"
-current_line: &current_line "#ebdbb2"
-selection: &selection "#3c3735"
-comment: &comment "#bdad93"
-cyan: &cyan "#689d69"
-green: &green "#989719"
-orange: &orange "#d79920"
-magenta: &magenta "#b16185"
-blue: &blue "#448488"
-red: &red "#cc231c"
+foreground: &foreground "@light1@"
+background: &background "@dark0_soft@"
+current_line: &current_line "@light1@"
+selection: &selection "@dark1@"
+comment: &comment "@light3@"
+cyan: &cyan "@neutral_aqua@"
+green: &green "@neutral_green@"
+orange: &orange "@neutral_yellow@"
+magenta: &magenta "@bright_purple@"
+blue: &blue "@neutral_blue@"
+red: &red "@neutral_red@"
 
 k9s:
   body:

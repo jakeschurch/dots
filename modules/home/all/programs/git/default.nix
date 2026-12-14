@@ -1,4 +1,5 @@
 {
+  gruvbox,
   pkgs,
   lib,
   config,
@@ -401,20 +402,20 @@ in
         theme = {
           colors = {
             background = {
-              selected = "#3c3836";
+              selected = gruvbox.dark1;
             };
             border = {
-              faint = "#282828";
-              primary = "#504945";
-              secondary = "#665c54";
+              faint = gruvbox.dark0;
+              primary = gruvbox.dark2;
+              secondary = gruvbox.dark3;
             };
             text = {
-              faint = "#7c6f64";
-              inverted = "#282828";
-              primary = "#ebdbb2";
-              secondary = "#d5c4a1";
-              success = "#98971a";
-              warning = "#cc241d";
+              faint = gruvbox.dark4;
+              inverted = gruvbox.dark0;
+              primary = gruvbox.light1;
+              secondary = gruvbox.light2;
+              success = gruvbox.neutral_green;
+              warning = gruvbox.neutral_red;
             };
           };
           ui = {

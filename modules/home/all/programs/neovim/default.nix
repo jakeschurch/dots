@@ -1,4 +1,5 @@
 {
+  gruvbox,
   pkgs,
   config,
   ...
@@ -33,6 +34,7 @@ in
     defaultEditor = true;
     initLua = ''
       ${nvimPkgSrc}
+      vim.g.gruvbox_palette = ${lib.generators.toLua { } gruvbox}
       ${builtins.readFile ./init.lua}
     '';
 
