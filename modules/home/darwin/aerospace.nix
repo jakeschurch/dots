@@ -92,6 +92,19 @@ in
       on-focused-monitor-changed = [ "move-mouse window-lazy-center" ];
       default-root-container-layout = "tiles";
 
+      # Keep the laptop screen from cramming 4+ tiles: windows with a minimum
+      # width can't shrink to fit and end up overlapping or leaving blank tiles.
+      on-window-detected = [
+        {
+          "if".app-id = "com.bitwarden.desktop";
+          run = "layout floating";
+        }
+        {
+          "if".app-id = "com.tinyspeck.slackmacgap";
+          run = "move-node-to-workspace s";
+        }
+      ];
+
       gaps = {
         inner = {
           horizontal = 16;
@@ -136,10 +149,22 @@ in
               # See: https://nikitabobko.github.io/AeroSpace/goodies#open-a-new-window-with-applescript
 
               # i3 wraps focus by default
-              cmd-h = "focus --boundaries all-monitors-outer-frame --ignore-floating left";
-              cmd-j = "focus --boundaries all-monitors-outer-frame --ignore-floating down";
-              cmd-k = "focus --boundaries all-monitors-outer-frame --ignore-floating up";
-              cmd-l = "focus --boundaries all-monitors-outer-frame --ignore-floating right";
+              cmd-h = [
+                "fullscreen off"
+                "focus --boundaries all-monitors-outer-frame --ignore-floating left"
+              ];
+              cmd-j = [
+                "fullscreen off"
+                "focus --boundaries all-monitors-outer-frame --ignore-floating down"
+              ];
+              cmd-k = [
+                "fullscreen off"
+                "focus --boundaries all-monitors-outer-frame --ignore-floating up"
+              ];
+              cmd-l = [
+                "fullscreen off"
+                "focus --boundaries all-monitors-outer-frame --ignore-floating right"
+              ];
 
               cmd-q = "close --quit-if-last-window";
               cmd-m = "macos-native-minimize";
@@ -157,7 +182,9 @@ in
               cmd-shift-enter = "exec-and-forget open -na Wezterm";
               cmd-shift-o = "exec-and-forget open -na \"Google Chrome\"";
 
-              # Consider using 'join-with' command as a 'split' replacement if you want to enable normalizations
+              # Like Hyprland's focus toggle: focused window takes the whole workspace,
+              # the tree is untouched so toggling back restores the layout. Moving
+              # focus (cmd-hjkl) leaves it, so a forgotten fullscreen can't overlap.
               cmd-f = "fullscreen";
 
               cmd-e = "swap up --wrap-around --swap-focus";
