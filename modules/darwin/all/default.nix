@@ -62,8 +62,19 @@ in
     };
 
     defaults = {
+      CustomUserPreferences."com.raycast.macos".raycastGlobalHotkey = "Command-49";
+      ".GlobalPreferences"."com.apple.mouse.scaling" = 1.5;
       spaces.spans-displays = false;
+      WindowManager = {
+        StandardHideWidgets = true;
+        StageManagerHideWidgets = true;
+      };
       NSGlobalDomain = {
+        AppleInterfaceStyle = "Dark";
+        AppleShowScrollBars = "WhenScrolling";
+        NSAutomaticCapitalizationEnabled = true;
+        NSAutomaticPeriodSubstitutionEnabled = true;
+        "com.apple.swipescrolldirection" = false;
         _HIHideMenuBar = false;
         NSAutomaticWindowAnimationsEnabled = true;
         NSWindowShouldDragOnGesture = true;
@@ -74,22 +85,61 @@ in
         orientation = "left";
         showhidden = true;
         mru-spaces = false;
+        mineffect = "scale";
+        minimize-to-application = true;
+        expose-group-apps = true;
+        tilesize = 38;
       };
 
       trackpad = {
         Clicking = true;
+        TrackpadRightClick = true;
         TrackpadThreeFingerDrag = false;
       };
 
-      screencapture.location = "~/Documents/Screenshots";
+      screencapture = {
+        location = "~/Documents/Screenshots";
+        target = "clipboard";
+      };
+
+      menuExtraClock = {
+        ShowAMPM = true;
+        ShowDate = 0;
+        ShowDayOfWeek = true;
+      };
 
       finder = {
         AppleShowAllExtensions = true;
         AppleShowAllFiles = true;
         QuitMenuItem = true;
         FXEnableExtensionChangeWarning = false;
+        FXPreferredViewStyle = "Nlsv";
+        NewWindowTarget = "Recents";
+        ShowExternalHardDrivesOnDesktop = true;
+        ShowHardDrivesOnDesktop = false;
+        ShowRemovableMediaOnDesktop = true;
       };
     };
+
+    # Merge only Spotlight's shortcut so other macOS shortcuts are preserved.
+    activationScripts.postActivation.text = ''
+      launchctl asuser "$(id -u ${lib.escapeShellArg flake.config.me.username})" \
+        sudo --user=${lib.escapeShellArg flake.config.me.username} -- \
+        /usr/bin/defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 \
+        ${lib.escapeShellArg (
+          lib.generators.toPlist { escape = true; } {
+            enabled = false;
+            value = {
+              parameters = [
+                32
+                49
+                1048576
+              ];
+              type = "standard";
+            };
+          }
+        )}
+    '';
 
     stateVersion = 6;
   };
