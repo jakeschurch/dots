@@ -8,7 +8,6 @@
     ./fd.nix
     ./fish
     ./git
-    ./hammerspoon
     ./hyprland
     ./k9s
     ./neovim

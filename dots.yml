@@ -15,10 +15,8 @@ globals:
     any: true
   jit:
     any: true
-  # Host-injected APIs: Neovim, Hammerspoon, Hyprland.
+  # Host-injected APIs: Neovim and Hyprland.
   vim:
-    any: true
-  hs:
     any: true
   hl:
     any: true

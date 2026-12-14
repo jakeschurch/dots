@@ -1,4 +1,4 @@
-# Neovim (LuaJIT), Hammerspoon (Lua 5.4, 5.3-compatible) and Hyprland configs share one std:
+# Neovim (LuaJIT) and Hyprland configs share one std:
 # Lua 5.3 base plus 5.1-only globals and each host's injected globals (dots.yml).
 std = "dots"
 

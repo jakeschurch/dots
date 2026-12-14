@@ -83,5 +83,5 @@ Pre-commit hooks are enabled via `modules/flake/pre-commit-hooks.nix`:
 
 - Default editor: Neovim (nightly)
 - Shell: Fish with VI keybindings
-- Window manager: Hyprland (NixOS), Hammerspoon (macOS)
+- Window manager: Hyprland (NixOS), AeroSpace (macOS)
 - Secrets: SOPS encryption (`.sops.yaml`)
