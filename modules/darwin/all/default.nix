@@ -80,7 +80,7 @@ in
         AppleShowScrollBars = "WhenScrolling";
         NSAutomaticCapitalizationEnabled = true;
         NSAutomaticPeriodSubstitutionEnabled = true;
-        "com.apple.swipescrolldirection" = true;
+        "com.apple.swipescrolldirection" = false;
         _HIHideMenuBar = false;
         NSAutomaticWindowAnimationsEnabled = true;
         NSWindowShouldDragOnGesture = true;
@@ -183,5 +183,8 @@ in
   # Add ability to used TouchID for sudo authentication
   security.pam.services.sudo_local.touchIdAuth = true;
   # Approve sudo once per terminal session; a new tab or pane asks again.
-  security.sudo.extraConfig = "Defaults timestamp_timeout=-1";
+  security.sudo.extraConfig = ''
+    Defaults timestamp_timeout=-1
+    Defaults pwfeedback
+  '';
 }
