@@ -189,7 +189,8 @@ in
               cmd-shift-l = "move right --boundaries all-monitors-outer-frame";
 
               # apps
-              cmd-enter = "exec-and-forget osascript -e 'tell application \"WezTerm\" to activate'";
+              # open -a sends a reopen event, which also restores a minimized window.
+              cmd-enter = "exec-and-forget open -a WezTerm";
               cmd-shift-enter = "exec-and-forget open -na Wezterm";
               cmd-shift-o = "exec-and-forget open -na \"Google Chrome\"";
 
