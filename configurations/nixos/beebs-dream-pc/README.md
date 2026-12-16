@@ -119,6 +119,15 @@ commit and run from its checkout with the reviewed dots source available:
 Existing destination files block restore. Reconcile newer local changes manually.
 Do not publish machine identifiers, inventory or this review without redaction.
 
+## Snapper
+
+The home-only policy matches Fedora’s hourly snapshots and retains five
+hourly, seven daily, two weekly and one monthly snapshot. Timeline and number
+cleanup use a one-hour minimum age. Keep the NixOS snapshot tree separate
+from Fedora's `home/.snapshots`. Do not reuse Fedora's quota group 1/0.
+Both trees consume the same Btrfs pool. Monitor free space and keep independent
+backups. NixOS generations cover system rollback separately.
+
 ## Proposed maintenance window
 
 1. Freeze the reviewed dots revision and build the closure before downtime.
@@ -181,6 +190,10 @@ done
 rtk btrfs subvolume create /run/top/nixos-root
 rtk btrfs subvolume create /run/top/nixos-store
 rtk btrfs subvolume snapshot /run/top/home /run/top/nixos-home
+# The nested Fedora snapshot subvolume leaves an empty directory on the clone.
+rtk rmdir /run/top/nixos-home/.snapshots
+rtk btrfs subvolume create /run/top/nixos-home/.snapshots
+rtk chmod 0700 /run/top/nixos-home/.snapshots
 rtk mount -o subvol=nixos-root "$dev" /mnt
 rtk mkdir -p /mnt/{home,nix,boot/efi}
 rtk mount -o subvol=nixos-home "$dev" /mnt/home
@@ -188,6 +201,7 @@ rtk mount -o subvol=nixos-store "$dev" /mnt/nix
 rtk mount "$esp" /mnt/boot/efi
 rtk findmnt -R /mnt
 rtk stat -c '%u:%g' /mnt/home/lauren
+rtk btrfs subvolume show /mnt/home/.snapshots
 rtk ls /mnt/boot/efi/EFI
 ~~~
 
@@ -272,6 +286,9 @@ rtk nix run github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237 -
 rtk nix run github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237 -- .#beebs-dream-pc
 ~~~
 
+   After one hourly interval check `sudo snapper -c home list` on NixOS and
+   confirm both snapper-timeline.timer and snapper-cleanup.timer are active.
+   Verify a timeline entry appeared under nixos-home/.snapshots only.
    Keep both rollback mechanisms. Diagnose via SSH with journalctl -b -p warning,
    systemctl status display-manager, nmcli device and nvidia-smi. Reopen updated
    apps, schedule logout for desktop changes and reboot for kernel, GPU driver

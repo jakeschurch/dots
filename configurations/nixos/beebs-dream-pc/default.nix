@@ -47,6 +47,23 @@ in
       options = [ "umask=0077" ];
     };
   };
+  services.snapper.configs.home = {
+    SUBVOLUME = "/home";
+    TIMELINE_CREATE = true;
+    TIMELINE_CLEANUP = true;
+    TIMELINE_MIN_AGE = 3600;
+    TIMELINE_LIMIT_HOURLY = 5;
+    TIMELINE_LIMIT_DAILY = 7;
+    TIMELINE_LIMIT_WEEKLY = 2;
+    TIMELINE_LIMIT_MONTHLY = 1;
+    TIMELINE_LIMIT_QUARTERLY = 0;
+    TIMELINE_LIMIT_YEARLY = 0;
+    NUMBER_CLEANUP = true;
+    NUMBER_MIN_AGE = 3600;
+    NUMBER_LIMIT = 50;
+    NUMBER_LIMIT_IMPORTANT = 10;
+    EMPTY_PRE_POST_CLEANUP = true;
+  };
   zramSwap.enable = true;
   hardware = {
     enableRedistributableFirmware = true;
