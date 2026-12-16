@@ -3,7 +3,10 @@
 **Hold installation.** These commands are for a later supervised maintenance window.
 Keep a local operator at the console. No installer or Disko module is imported here.
 The shared module in `modules/nixos/mouse-desktop` defaults to disabled. Hosts
-using the default NixOS module can set `profiles.mouseDesktop.enable = true;`.
+can enable `profiles.noctalia.enable` and `profiles.plasma.enable` independently.
+The existing `profiles.mouseDesktop.enable = true;` defaults both to on.
+Either profile includes the shared apps and device services. Plasma alone uses
+SDDM. With both enabled, Noctalia Greeter preselects Umbriel and offers Plasma.
 This host imports the module directly and enables it so it can run
 without the personal default module, Home Manager backup policy or Jake's toolchain.
 No new inputs, overlays, Flatpak or RPM apps, Sunshine or unattended updates.
@@ -43,13 +46,13 @@ extra mounts and system game libraries privately before backup.
 
 ## Sessions and acceptance
 
-Start with Plasma from Noctalia Greeter. Use its bottom panel, launcher, tray,
+Plasma is the fallback in Noctalia Greeter. Use its bottom panel, launcher, tray,
 Overview, Folder View, Dolphin and Spectacle. NormCap supplies OCR. KWin bottom
 right opens KRunner, with quick settings in the tray. Change edges in Screen
-Edges. Prefer Plasma where desktop icon management matters. Check the greeter
-remembers the session and that lock and unlock work before handing over.
+Edges. Prefer Plasma where desktop icon management matters. Check the session picker,
+lock and unlock before handing over.
 
-The second choice is Umbriel 1.1.0 with Noctalia 5.8.0 and Luciole 1.2.0.
+The primary session is Umbriel 1.1.0 with Noctalia 5.8.0 and Luciole 1.2.0.
 The shell starts only there. Floating rules, click focus, title controls,
 workspace strip, bottom taskbar, pinned apps, show desktop, and four 350 ms
 corners are configured. Clockwise from upper left they open launcher, switcher,

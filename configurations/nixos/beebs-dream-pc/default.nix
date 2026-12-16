@@ -11,7 +11,8 @@ let
 in
 {
   imports = [ flake.self.nixosModules.mouse-desktop ];
-  profiles.mouseDesktop.enable = true;
+  profiles.noctalia.enable = true;
+  profiles.plasma.enable = true;
   nixpkgs.hostPlatform = "x86_64-linux";
   nixpkgs.config.allowUnfree = true;
   networking.hostName = "beebs-dream-pc";

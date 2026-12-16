@@ -30,7 +30,7 @@ let
     '';
   };
 in
-lib.mkIf config.profiles.mouseDesktop.enable {
+lib.mkIf (config.profiles.noctalia.enable || config.profiles.plasma.enable) {
   systemd.user.services.desktop-preferences = {
     unitConfig.ConditionPathExists = "%h/.local/state/desktop-preferences/.git";
     serviceConfig = {
