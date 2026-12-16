@@ -175,8 +175,8 @@
       };
       # Samsung 860 EVO 1TB (S4FMNE0M906739Z) left apollovg 2026-11-19: pvmove
       # to the S4510 completed, then vgreduce + pvremove. Worn (Wear_Leveling
-      # 24), no PLP — kept out of the cluster and reserved for desktop use;
-      # not yet formatted, so no disko entry until that layout is decided.
+      # 24), no PLP. Its existing partition now holds beebs-backup (Btrfs).
+      # Keep it outside Disko and unmounted between manual Restic sessions.
     };
     # Warm mayastor pool (foundrybox-6j1j), on the S4510 since 2026-11-19 (was
     # the 860 EVO). One RAW LV — no content/filesystem: it's passed through to

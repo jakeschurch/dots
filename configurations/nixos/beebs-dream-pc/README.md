@@ -140,10 +140,59 @@ from Fedora's `home/.snapshots`. Do not reuse Fedora's quota group 1/0.
 Both trees consume the same Btrfs pool. Monitor free space and keep independent
 backups. NixOS generations cover system rollback separately.
 
+## One-time migration backup on Apollo
+
+The Samsung 860 EVO's existing partition holds the Btrfs filesystem
+`beebs-backup`. The old GPT label `apollopv` remains. Identify the filesystem
+by UUID. Keep it outside Disko and unmounted between sessions. Restic encrypts
+the repository. The filesystem itself is unencrypted, so never stage plaintext
+on it. Apollo's scheduled home backup uses a different disk and password.
+
+Run from the dots root on Apollo as Jake with Restic and SOPS on PATH.
+The password is encrypted for the admin and Apollo. Before copying data,
+verify an independent recovery copy of the encrypted file and access to
+the admin identity away from Apollo. Never initialize the repository again.
+
+~~~bash
+set -euo pipefail
+uuid=8bd47447-ce58-4f40-9906-6fa19b4465a6
+rtk sudo -n mkdir -p /mnt/beebs-backup
+rtk sudo -n mount -t btrfs -o noatime,nodev,nosuid,noexec,nodiscard \
+  "/dev/disk/by-uuid/$uuid" /mnt/beebs-backup
+rtk proxy test "$(rtk findmnt -rn -M /mnt/beebs-backup -o UUID)" = "$uuid"
+export RESTIC_REPOSITORY=/mnt/beebs-backup/restic
+export RESTIC_PASSWORD_COMMAND="sops decrypt --extract '[\"password\"]' secrets/restic-beebs.yaml"
+rtk restic cat config | rtk jq -er '.id | select(startswith("8bcf2c5377"))'
+rtk restic snapshots
+~~~
+
+Confirm the repository ID starts with `8bcf2c5377`. A synthetic backup,
+full data check, verified restore and comparison of four trees passed on
+this disk. The test snapshot was removed and the empty repository reopened
+after remount. This does not verify a backup of Fedora.
+
+The path above is local to Apollo. Before the maintenance window arrange
+temporary SFTP access restricted to this repository, and a separate empty
+restore disk. Verify Apollo's SSH host key on the rescue console and use
+the SFTP URL as `RESTIC_REPOSITORY` there. Supply the Restic password via
+a private prompt. Keep SOPS identities on Apollo. Verify the same repository
+ID from rescue before backing up and remove temporary access after testing.
+Size the restore disk for logical data, including repeated snapshot trees.
+Stop if either is unavailable. After all clients exit, run
+`rtk sudo umount /mnt/beebs-backup` on Apollo.
+
+To reduce downtime, an approved first pass can run while Fedora is up.
+Close applications and pause updates before creating read-only snapshots
+of the root and home subvolumes separately. Account for nested subvolumes
+and back up /boot and EFI separately. Restic can read these snapshots and
+encrypt the backup on Apollo. Direct Btrfs receive would leave plaintext
+on the SSD. Check free space while snapshots retain changed blocks.
+Repeat the backup at cutover to capture changes and verify the final restore.
+
 ## Proposed maintenance window
 
 1. Freeze the reviewed dots revision and build the closure before downtime.
-   Verify the independent backup destination is physically separate, encrypted,
+   Verify the encrypted backup repository is physically separate,
    accessible from rescue media and large enough for a full restore. Record
    recovery credentials separately. Boot trusted UEFI NixOS live media with
    local console and key-only SSH. Avoid kexec and its lockdown/driver risks.
@@ -185,7 +234,9 @@ rtk restic backup /run/top /run/fedora-boot /run/esp
 rtk restic check --read-data
 rtk restic snapshots
 rtk restic restore "${VERIFIED_ID:?}" --target "$RESTORE_TEST" --verify
-rtk rsync -aHAXnci --numeric-ids /run/top/home/ "$RESTORE_TEST/run/top/home/"
+for tree in top fedora-boot esp; do
+  rtk proxy rsync -aHAXnci --numeric-ids "/run/$tree/" "$RESTORE_TEST/run/$tree/"
+done
 ~~~
 
 3. Require a successful restore, private review of differences, offline backup
@@ -323,7 +374,9 @@ rtk nix run github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237 -
 ## Approval gates
 
 - [ ] Publish or push any repository changes after a privacy review.
-- [ ] Merge the Homelab PR, provision the SOPS secret, enable sync or push preferences.
+- [x] Merge Homelab #1713 and encrypt the preferences token.
+- [x] Prepare the spare Apollo SSD and initialize the encrypted repository.
+- [ ] Enroll the new host, enable sync or push preferences.
 - [ ] Touch Fedora, copy data, stop sessions, boot rescue media or run backups.
 - [ ] Prepare storage, run installation, change credentials or EFI, or reboot.
 - [ ] Activate or deploy, change boot priority, reconcile data or retire Fedora.
@@ -355,10 +408,11 @@ rtk nix run github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237 -
   NVIDIA open 620.85.02 for kernel 6.18.68, matching the Fedora driver version.
 - ShellCheck passed on the generated shell scripts. systemd-analyze verified
   the timer and service syntax with ExecStart pointed at the extracted script.
-  Bash syntax checks covered all eight command blocks. No migration commands ran.
-- Offline build planning in the isolated store listed 11,393 derivations.
-  This includes build dependencies and does not estimate installed size.
-  Memory and disk contention made a full local build and VM impractical.
-  Require a closure build, executable deploy checks and graphical testing before
+  Bash syntax checks covered the command blocks. No migration commands ran.
+- The full NixOS closure built on Apollo at dots revision `58a81c`
+  (18.4 GiB according to `nix path-info -Sh`). Verified the kernel, initrd,
+  activation program, both Snapper timers and the display manager's Umbriel
+  and Plasma session entries. The greeter selects Umbriel by default.
+  VM testing was skipped. Require executable deploy checks and graphical testing before
   migration. Real synchronization, NVIDIA, peripherals and recovery remain
   unqualified. Test the installer and fallback on a disposable disk replica.
