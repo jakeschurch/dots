@@ -25,8 +25,9 @@ printing or qualify a driver before switching. Wired access is essential.
 Fedora SSH uses port 22 with password authentication off. UID/GID 1000 has
 wheel, input, video and uinput access there. Keep ordinary desktop access via
 logind and Steam rules. Jake alone gets passwordless administration and trusted
-Nix access on the new system. Review UID 1100 for collisions and confirm Apollo's
-public key fingerprint. The desktop uses DHCP on 192.168.5.11/28. Both the
+Nix access on the new system. Preserve Fedora's numeric ownership for both
+homes (Lauren 1000:1000, Jake 1001:1001). Confirm Apollo's public key fingerprint.
+The desktop uses DHCP on 192.168.5.11/28. Both the
 route on Apollo and the SSH peer on Fedora confirmed the routed source
 10.10.5.7. Allow port 22222 only from Apollo's deploy node address. Confirm
 both reservations and the inter-VLAN rule before migration. Never expose
@@ -284,13 +285,14 @@ rtk mount -o subvol=nixos-home "$dev" /mnt/home
 rtk mount -o subvol=nixos-store "$dev" /mnt/nix
 rtk mount "$esp" /mnt/boot/efi
 rtk findmnt -R /mnt
-rtk stat -c '%u:%g' /mnt/home/lauren
+rtk stat -c '%n %u:%g' /mnt/home/{lauren,jake}
 rtk btrfs subvolume show /mnt/home/.snapshots
 rtk ls /mnt/boot/efi/EFI
 ~~~
 
 4. Stop unless all four destinations match UUID and subvolume, ownership is
-   1000:1000 and there is no conflicting GRUB vendor directory. Fedora /boot
+   1000:1000 for Lauren and 1001:1001 for Jake, and there is no conflicting
+   GRUB vendor directory. Fedora /boot
    stays unmounted. GRUB stores generations on the new root, writes a separate
    ESP directory and uses --no-nvram. Check GRUB can read this Btrfs layout
    on a disposable replica first. Preserve EFI/fedora and EFI/BOOT. Verify

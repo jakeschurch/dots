@@ -1,6 +1,7 @@
 { flake, ... }:
 {
   users.groups.lauren.gid = 1000;
+  users.groups.jake.gid = 1001;
   users.users = {
     lauren = {
       isNormalUser = true;
@@ -13,7 +14,8 @@
     };
     jake = {
       isNormalUser = true;
-      uid = 1100;
+      uid = 1001;
+      group = "jake";
       extraGroups = [ "wheel" ];
       openssh.authorizedKeys.keyFiles = [ ./admin.pub ];
     };
