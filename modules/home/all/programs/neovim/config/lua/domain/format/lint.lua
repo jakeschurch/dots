@@ -24,6 +24,21 @@ lint.linters_by_ft = {
   text = { "codespell" },
 }
 
+lint.linters.golangcilint = function()
+  local root = vim.fs.root(0, "go.mod")
+  local default = require("lint.linters.golangcilint")
+  local linter = vim.tbl_extend("force", default, { cwd = root })
+  local custom = root and root .. "/.cache/golangci-lint-legibility"
+  -- Only run ignored build artifacts. Opening a file triggers linting.
+  if custom and vim.fn.executable(custom) == 1 then
+    local check = { "git", "-C", root, "check-ignore", "-q", "--", custom }
+    if vim.system(check):wait().code == 0 then
+      linter.cmd = custom
+    end
+  end
+  return linter
+end
+
 -- Keep the trailing "-": the linter feeds the buffer on stdin, and without it
 -- sqlfluff lints the whole cwd and every file's violations land on this buffer.
 lint.linters.sqlfluff.args = {
