@@ -55,6 +55,9 @@ in
     };
   };
 
+  # Fallback when location-based time zone (timezone.auto below) is unavailable.
+  time.timeZone = "America/New_York";
+
   system = {
     keyboard = {
       enableKeyMapping = true;
