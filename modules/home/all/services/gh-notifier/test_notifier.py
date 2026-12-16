@@ -204,6 +204,15 @@ class NotifierTest(unittest.TestCase):
             ],
         )
 
+    def test_macos_notification_escapes_leading_bracket_in_message(self):
+        self.notify_patch.stop()
+        with (
+            patch.object(notifier.sys, "platform", "darwin"),
+            patch.object(notifier.subprocess, "run") as run,
+        ):
+            notifier.notify("title", "[sc-1] body", "url")
+        self.assertEqual(run.call_args.args[0][4], "\\[sc-1] body")
+
     def test_linux_click_opens_exact_artifact_and_dismissal_does_not(self):
         url = "https://github.com/org/repo/pull/1#discussion_r2"
         for action in ("default\n", ""):

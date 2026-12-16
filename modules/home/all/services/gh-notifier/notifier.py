@@ -107,7 +107,8 @@ def notify(title, body, url):
                 "-title",
                 title,
                 "-message",
-                body,
+                # terminal-notifier rejects a message that starts with one of these.
+                "\\" + body if body.startswith(("[", "(", "{", '"', "'")) else body,
                 "-open",
                 url,
             ],
