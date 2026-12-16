@@ -31,6 +31,7 @@
       "wifiman"
       "google-chrome"
       "notion"
+      "notion-calendar"
       "postman"
       "raycast"
       "spotify"
