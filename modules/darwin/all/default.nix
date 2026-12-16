@@ -80,7 +80,7 @@ in
         AppleShowScrollBars = "WhenScrolling";
         NSAutomaticCapitalizationEnabled = true;
         NSAutomaticPeriodSubstitutionEnabled = true;
-        "com.apple.swipescrolldirection" = false;
+        "com.apple.swipescrolldirection" = true;
         _HIHideMenuBar = false;
         NSAutomaticWindowAnimationsEnabled = true;
         NSWindowShouldDragOnGesture = true;
