@@ -1,5 +1,11 @@
-{ config, flake, ... }:
+{
+  config,
+  flake,
+  lib,
+  ...
+}:
 let
+  preferencesEnrolled = false; # Enable after enrolling the installed host key in SOPS.
   volume = name: {
     device = "/dev/disk/by-uuid/b803aa5c-d27b-424f-b107-aa20944b1c77";
     fsType = "btrfs";
@@ -10,9 +16,26 @@ let
   };
 in
 {
-  imports = [ flake.self.nixosModules.mouse-desktop ];
+  imports = [
+    flake.self.nixosModules.mouse-desktop
+    flake.inputs.sops-nix.nixosModules.sops
+  ];
   profiles.noctalia.enable = true;
   profiles.plasma.enable = true;
+  sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+  sops.secrets.desktop-preferences = lib.mkIf preferencesEnrolled {
+    sopsFile = ../../../secrets/desktop-preferences.yaml;
+  };
+  sops.templates.desktop-preferences-credentials = lib.mkIf preferencesEnrolled {
+    content = "https://lauren:${config.sops.placeholder.desktop-preferences}@git.jakeschurch.com/lauren/desktop-preferences.git\n";
+    owner = "lauren";
+    mode = "0400";
+  };
+  profiles.mouseDesktop.preferences = lib.mkIf preferencesEnrolled {
+    user = "lauren";
+    credentialFile = config.sops.templates.desktop-preferences-credentials.path;
+  };
+
   nixpkgs.hostPlatform = "x86_64-linux";
   nixpkgs.config.allowUnfree = true;
   networking.hostName = "beebs-dream-pc";

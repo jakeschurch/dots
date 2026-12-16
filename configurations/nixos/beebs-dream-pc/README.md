@@ -87,16 +87,28 @@ Nix owns services, packages, accounts, drivers, login, network policy and
 Avoid linking or replacing her config tree. Existing local choices take priority.
 Promote reviewed generic choices only into defaults. Never deploy from preferences.
 
-After separate approval create private jake/desktop-preferences on git.jakeschurch.com,
-with main dedicated to desktop.json. Use the sole push URL
-https://git.jakeschurch.com/jake/desktop-preferences.git and a dedicated
-Forgejo account restricted to writing this repository. Grant no infrastructure
-access. Provision its HTTPS credential privately in Git credential-store format
-for that exact host and repository path, at ~/.config/desktop-preferences/forgejo
-(mode 0600, parent 0700). This source file is plaintext. Exclude it from Git,
-logs and unencrypted backups. Keep secrets out of Nix and command arguments.
-The user service loads it through systemd LoadCredential, clears inherited Git
-helpers for the push, refuses redirects and disables prompting.
+[Homelab PR #1713](https://git.jakeschurch.com/jake/homelab/pulls/1713)
+provisioned a dedicated Forgejo service account, private repository and HTTPS
+write token. Confirm the owner is lauren, visibility is private and no other
+repositories or organizations grant this account access before provisioning.
+Keep main dedicated to desktop.json. Use this sole remote URL
+`https://git.jakeschurch.com/lauren/desktop-preferences.git`.
+
+The operator token from the forgejo namespace Secret
+`lauren-desktop-preferences-token` is encrypted in
+`secrets/desktop-preferences.yaml`. After separate approval, convert the
+installed machine's verified public SSH Ed25519 host key with ssh-to-age.
+Add that recipient to the dedicated rule in `.sops.yaml`, run
+`sops updatekeys secrets/desktop-preferences.yaml` and verify the recipients
+before setting `preferencesEnrolled = true` in `default.nix`. Keep the
+private key on the machine. Replace the recipient after a reinstall and
+rotate the token if the old host is lost.
+
+sops-nix renders a Git credential file for Lauren under /run with mode 0400.
+The system Git config scopes Lauren's username and read-only credential
+lookup to this repository for both clone and push. Git reads the file with
+`git credential-store get`. Redirects are disabled and sync never prompts.
+
 Clone to ~/.local/state/desktop-preferences as Lauren with no admin
 credentials. The timer skips missing clones. It checks every 30 minutes, takes
 a lock, exports reviewed fields atomically, commits changes locally and retries
@@ -311,7 +323,7 @@ rtk nix run github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237 -
 ## Approval gates
 
 - [ ] Publish or push any repository changes after a privacy review.
-- [ ] Create the private repository, grant a key, enable sync or push preferences.
+- [ ] Merge the Homelab PR, provision the SOPS secret, enable sync or push preferences.
 - [ ] Touch Fedora, copy data, stop sessions, boot rescue media or run backups.
 - [ ] Prepare storage, run installation, change credentials or EFI, or reboot.
 - [ ] Activate or deploy, change boot priority, reconcile data or retire Fedora.

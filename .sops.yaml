@@ -5,6 +5,12 @@ keys:
   - &macbook_age age1qqg70pkqjpsf9xtj8rar73slep50lrr2cek2sk4522negqlzuqqsj2240s
 
 creation_rules:
+  # Add only the verified beebs host recipient before provisioning.
+  - path_regex: ^secrets/desktop-preferences\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *apollo_age
   # Git/nix tokens: the MacBook decrypts these on demand (Forgejo credential
   # helper) since it has no sops-nix. Keep it off the other secrets files.
   - path_regex: secrets/netrc.yaml
