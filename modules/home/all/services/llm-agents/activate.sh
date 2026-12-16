@@ -8,8 +8,8 @@ sync_plugins() {
   local agent=$1 install=$2 plugin_filter=$3 marketplace_filter=$4
   local installed marketplaces id repo marketplace
   local GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
-  if ! installed=$("$agent" plugin list --json | jq -r "$plugin_filter") ||
-    ! marketplaces=$("$agent" plugin marketplace list --json | jq -r "$marketplace_filter"); then
+  if ! installed=$(timeout 30 "$agent" plugin list --json | jq -r "$plugin_filter") ||
+    ! marketplaces=$(timeout 30 "$agent" plugin marketplace list --json | jq -r "$marketplace_filter"); then
     echo "warning: could not list $agent plugins or marketplaces, skipping sync" >&2
     return 0
   fi
