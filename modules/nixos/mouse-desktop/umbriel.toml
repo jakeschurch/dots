@@ -1,0 +1,14 @@
+[general]
+autostart = ["noctalia"]
+
+[input.focus]
+follows_mouse = "on"
+
+[appearance.title_bar]
+mode = "on"
+buttons = ["minimize", "maximize", "close"]
+button_glyph = "always"
+
+[[window_rule]]
+match.app_id = ".*"
+default_floating = true

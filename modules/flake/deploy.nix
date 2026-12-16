@@ -5,6 +5,26 @@ let
 in
 {
   flake.deploy.nodes = {
+    beebs-dream-pc = {
+      hostname = "192.168.5.11";
+      sshUser = "jake";
+      sshOpts = [
+        "-p"
+        "22222"
+        "-i"
+        "~/.ssh/id_apollo"
+        "-oIdentitiesOnly=yes"
+        "-oForwardAgent=no"
+        "-oStrictHostKeyChecking=yes"
+      ];
+      magicRollback = true;
+      autoRollback = true;
+      profiles.system = {
+        user = "root";
+        path = activateNixos "beebs-dream-pc";
+      };
+    };
+
     apollo = {
       hostname = "10.10.5.7";
       sshUser = "jake";

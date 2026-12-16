@@ -1,0 +1,102 @@
+{ config, flake, ... }:
+let
+  volume = name: {
+    device = "/dev/disk/by-uuid/b803aa5c-d27b-424f-b107-aa20944b1c77";
+    fsType = "btrfs";
+    options = [
+      "subvol=${name}"
+      "compress=zstd:1"
+    ];
+  };
+in
+{
+  imports = [ flake.self.nixosModules.mouse-desktop ];
+  profiles.mouseDesktop.enable = true;
+  nixpkgs.hostPlatform = "x86_64-linux";
+  nixpkgs.config.allowUnfree = true;
+  networking.hostName = "beebs-dream-pc";
+  time.timeZone = "America/New_York";
+  system.stateVersion = "26.11";
+  boot = {
+    initrd.availableKernelModules = [
+      "vmd"
+      "nvme"
+      "xhci_pci"
+      "usb_storage"
+      "usbhid"
+      "sd_mod"
+    ];
+    loader = {
+      efi.efiSysMountPoint = "/boot/efi";
+      grub = {
+        enable = true;
+        device = "nodev";
+        efiSupport = true;
+        configurationLimit = 5;
+      };
+    };
+  };
+  fileSystems = {
+    "/" = volume "nixos-root";
+    "/home" = volume "nixos-home";
+    "/nix" = volume "nixos-store";
+    "/boot/efi" = {
+      device = "/dev/disk/by-uuid/ECD7-92BC";
+      fsType = "vfat";
+      options = [ "umask=0077" ];
+    };
+  };
+  zramSwap.enable = true;
+  hardware = {
+    enableRedistributableFirmware = true;
+    cpu.intel.updateMicrocode = true;
+    nvidia = {
+      open = true;
+      modesetting.enable = true;
+      powerManagement.enable = true;
+      package = config.boot.kernelPackages.nvidiaPackages.stable;
+    };
+  };
+  services.xserver.videoDrivers = [ "nvidia" ];
+  users.groups.lauren.gid = 1000;
+  users.users = {
+    lauren = {
+      isNormalUser = true;
+      uid = 1000;
+      group = "lauren";
+      extraGroups = [
+        "networkmanager"
+        "lp"
+      ];
+    };
+    jake = {
+      isNormalUser = true;
+      uid = 1100;
+      extraGroups = [ "wheel" ];
+      openssh.authorizedKeys.keyFiles = [ ./admin.pub ];
+    };
+  };
+  security.sudo.wheelNeedsPassword = false;
+  services.openssh = {
+    enable = true;
+    openFirewall = false;
+    ports = [ 22222 ];
+    settings = {
+      AllowUsers = [ "jake" ];
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -s ${flake.self.deploy.nodes.apollo.hostname}/32 -p tcp --dport 22222 -j nixos-fw-accept
+  '';
+  nix.settings.trusted-users = [
+    "root"
+    "jake"
+  ];
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
+}

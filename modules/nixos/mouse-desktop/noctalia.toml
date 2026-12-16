@@ -1,0 +1,46 @@
+[shell]
+polkit_agent = true
+
+[bar]
+order = ["default"]
+
+[bar.default]
+position = "bottom"
+thickness = 46
+start = ["launcher", "workspaces", "taskbar"]
+center = []
+end = ["tray", "screenshot", "ocr", "notifications", "volume", "control-center", "clock", "session", "desktop"]
+
+[widget.taskbar]
+pinned = ["dev.noctalia.luciole", "google-chrome", "steam", "firefox"]
+show_running = true
+
+[widget.ocr]
+type = "custom_button"
+glyph = "text-recognition"
+label = "Copy text"
+tooltip = "Select an area to copy its text"
+
+[widget.ocr.actions]
+left = "exec copy-screen-text"
+
+[widget.desktop]
+type = "custom_button"
+glyph = "device-desktop"
+tooltip = "Show desktop"
+
+[widget.desktop.actions]
+left = "exec umbriel msg workspace-toggle-show-desktop"
+
+[hot_corners]
+enabled = true
+delay_ms = 350
+top_left.action = "launcher"
+top_right.action = "window-switcher"
+bottom_left.action = "command"
+bottom_left.command = "umbriel msg workspace-toggle-show-desktop"
+bottom_right.action = "control-center"
+
+[theme.templates]
+enable_builtin_templates = true
+builtin_ids = ["luciole"]

@@ -36,6 +36,7 @@ in
     ./shared
     ./boot.nix
     ./docker.nix
+    ./mouse-desktop
     ./printing.nix
     ./steam.nix
     ./ssh.nix
