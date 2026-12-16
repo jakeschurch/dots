@@ -29,7 +29,7 @@
       "caffeine"
       # "moonlight"
       "wifiman"
-      "google-chrome"
+      # "google-chrome"
       "notion"
       "notion-calendar"
       "postman"
