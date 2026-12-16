@@ -100,7 +100,7 @@ The operator token from the forgejo namespace Secret
 installed machine's verified public SSH Ed25519 host key with ssh-to-age.
 Add that recipient to the dedicated rule in `.sops.yaml`, run
 `sops updatekeys secrets/desktop-preferences.yaml` and verify the recipients
-before setting `preferencesEnrolled = true` in `default.nix`. Keep the
+before setting `preferencesEnrolled = true` in `preferences.nix`. Keep the
 private key on the machine. Replace the recipient after a reinstall and
 rotate the token if the old host is lost.
 
