@@ -1,17 +1,27 @@
 ---
 name: resume-handoff
 description: >
-  Pick up where another agent left off from a session transcript, handoff, or
-  thread ID. Use when asked to reconstruct a previous session's goal, check
-  its PRs and unfinished work, recommend the next goal, or resume the task.
+  Pick up where Codex or Claude Code left off, in either agent. Use a transcript,
+  handoff, or session ID to reconstruct the goal, check PRs and unfinished work,
+  recommend the next goal, or resume the task.
 ---
 
 # Resume a handoff
 
-Start with the supplied transcript or handoff. For a session ID, look for a matching
-`codex-session-<id>.md` in the workspace and relevant project first. If several
-sessions fit, use project and task evidence to disambiguate. Ask only if the
-choice would change what you do.
+Use the supplied transcript or handoff regardless of which agent is running now.
+For a session ID, check matching exports in the workspace and relevant project,
+then look up the ID by filename in the source agent's history. If the source
+is unknown, check both. Respect `CODEX_HOME` and `CLAUDE_CONFIG_DIR` overrides.
+
+- **Codex** — `~/.codex/{sessions,archived_sessions}/**/rollout-*-<id>.jsonl`.
+  Read `response_item` records with `payload.type == "message"`. Use
+  `payload.role` and text in `payload.content`. Skip duplicate `event_msg` copies.
+- **Claude Code** — `~/.claude/projects/<project>/<id>.jsonl`. Read user and
+  assistant turns from `message.role` and `message.content` (string or text
+  blocks). Treat user-role `tool_result` blocks as tool output.
+
+Confirm the project and task before using a match. Keep subagent logs separate
+from the parent conversation. Ask only if ambiguity would change the work.
 
 ## Reconstruct the objective
 
