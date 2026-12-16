@@ -49,7 +49,6 @@ in
 
   VimPlugins.blink-pairs = inputs.blink-pairs;
 
-  expert = inputs.expert.packages.${super.stdenv.hostPlatform.system}.default;
   mcp-hub = inputs.mcp-hub.packages.${super.stdenv.hostPlatform.system}.default;
   neovim-nightly = inputs.neovim-nightly-overlay.packages.${super.stdenv.hostPlatform.system}.default;
   bun2nix = inputs.bun2nix.packages.${super.stdenv.hostPlatform.system}.default;
@@ -58,22 +57,6 @@ in
     nurpkgs = super;
     pkgs = super;
   };
-
-  # mosh 1.4.0's configure probe compiles protoc output against abseil
-  # 20260817, whose btree_map using-declarations fail under mosh's default C++
-  # standard. Force C++20 until nixpkgs fixes it. CXXFLAGS rather than
-  # NIX_CFLAGS_COMPILE: the latter also reaches C compiles, where clang rejects
-  # -std=c++20 and configure's compiler check fails. C++20 also drops
-  # shared_ptr::unique(), so swap in the equivalent use_count() check.
-  mosh = super.mosh.overrideAttrs (old: {
-    env = (old.env or { }) // {
-      CXXFLAGS = "-g -O2 -std=c++20";
-    };
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace src/terminal/terminalframebuffer.h \
-        --replace-fail 'mutable_row.unique()' '(mutable_row.use_count() == 1)'
-    '';
-  });
 
   # shortcut: stale time 1.14/Cabal-syntax 3.14 bounds; remove when nixpkgs fixes hadolint's dependencies.
   hadolint = super.hadolint.override {

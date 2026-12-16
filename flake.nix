@@ -75,9 +75,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    expert.url = "github:elixir-lang/expert";
-    expert.inputs.nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
-
     argonaut = {
       url = "github:darksworm/argonaut";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -18,18 +18,18 @@
       # Fonts are deliberately not gated on the desktop profile: headless hosts
       # still render TUI glyphs (statusline separators, file icons) whenever a
       # terminal runs locally or over a forwarded display.
-      home.packages = builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
+      home.packages = import ../data/nerd-fonts.nix pkgs;
 
       fonts.fontconfig = {
         enable = true;
         defaultFonts = {
           serif = [
-            "Noto Serif Nerd Font"
+            "NotoSerif Nerd Font"
             "Noto Color Emoji"
           ];
           sansSerif = [
             "FiraCode Nerd Font"
-            "Noto Sans Nerd Font"
+            "NotoSans Nerd Font"
             "Noto Color Emoji"
           ];
           monospace = [
