@@ -44,6 +44,10 @@ and game dependencies before cutover. The 14 GiB system Flatpak installation
 does not replace per-user data. Inspect /var/lib, /srv, /opt, printer settings,
 extra mounts and system game libraries privately before backup.
 
+[wallpaper.jpg](wallpaper.jpg) is the original JPEG used by both active
+Fedora swaybg processes on December 16. Use Fill to match the current crop.
+Keep this copy for recovery without overriding subsequent wallpaper choices.
+
 ## Sessions and acceptance
 
 Plasma is the fallback in Noctalia Greeter. Use its bottom panel, launcher, tray,
@@ -181,13 +185,30 @@ Size the restore disk for logical data, including repeated snapshot trees.
 Stop if either is unavailable. After all clients exit, run
 `rtk sudo umount /mnt/beebs-backup` on Apollo.
 
-To reduce downtime, an approved first pass can run while Fedora is up.
-Close applications and pause updates before creating read-only snapshots
-of the root and home subvolumes separately. Account for nested subvolumes
-and back up /boot and EFI separately. Restic can read these snapshots and
-encrypt the backup on Apollo. Direct Btrfs receive would leave plaintext
-on the SSD. Check free space while snapshots retain changed blocks.
-Repeat the backup at cutover to capture changes and verify the final restore.
+### Live backup started 2026-12-16
+
+Apollo pulls data over SSH. Restic stores each stream in its own encrypted
+snapshot tagged `live-20261216` with host `beebs-dream-pc`. Check
+`rtk restic snapshots --tag live-20261216` for **all five** paths before
+relying on this set. A single latest snapshot covers only one stream.
+
+- `/partition-table.txt` and `/efi-entries.txt` record the GPT layout and
+  firmware boot entries.
+- `/boot.tar` includes Fedora /boot and the mounted EFI partition.
+- `/home.btrfs` and `/root.btrfs` are independent full Btrfs send streams
+  (protocol 2 with compressed data) from read-only snapshots under
+  `/root/beebs-backup-20261216` on Fedora. They capture current files,
+  excluding nested subvolumes such as Snapper history.
+
+After a full `restic check --read-data`, test each stream with
+`restic dump` using its own snapshot ID and path, piped with Bash
+`pipefail` into `btrfs receive` on an empty, isolated Btrfs scratch
+filesystem with compatible tools. Compare the restored files with the
+read-only sources. Restore the boot archive separately and verify both
+text records. Keep the original snapshots until verification and review
+their space usage. Account for these nested snapshots when planning
+the final offline file backup below. Capture changes since the live pass
+before cutover.
 
 ## Proposed maintenance window
 
