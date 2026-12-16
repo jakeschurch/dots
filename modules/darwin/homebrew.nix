@@ -27,7 +27,6 @@
       # macOS uses the cask; home/all/programs/ssh.nix installs the Linux app.
       "bitwarden"
       "caffeine"
-      "chatgpt"
       # "moonlight"
       "wifiman"
       "google-chrome"

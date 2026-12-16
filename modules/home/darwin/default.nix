@@ -1,6 +1,7 @@
-{ pkgs, ... }:
+{ flake, pkgs, ... }:
 {
   home.packages = with pkgs; [
+    flake.inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.chatgpt
     pngpaste
   ];
 
