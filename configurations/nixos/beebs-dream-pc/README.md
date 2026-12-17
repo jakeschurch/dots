@@ -59,16 +59,34 @@ Edges. Check the session picker, lock and unlock before handing over.
 
 The primary session is Umbriel 1.1.0 with Noctalia 5.8.0 and Luciole 1.2.0.
 The 52 px top bar has workspaces, Meeting Bar, media controls, Umbriel
-Displays and Screen Toolkit. The bottom dock stays visible with 60 px icons.
-Tap Super to open the launcher. Super+F toggles fullscreen on the focused
-window. Ctrl+Up toggles the overview. Super+L locks the session.
-Floating windows use click focus and title controls. Clockwise from upper left the four
+Displays, clipboard history, MX Control and Screen Toolkit. The bottom dock
+stays visible with 60 px icons. Click to focus a window. The pointer follows
+keyboard focus. Drag a title bar to an edge for half the screen or a corner
+for a quarter. Drag away to float freely again.
+
+| Shortcut (Super is Cmd) | Action |
+| --- | --- |
+| Super | Launcher |
+| Super+Shift+/ | Shortcut sheet |
+| Super+Up / Super+Shift+Up | Workspace overview / window spread |
+| Super+1–9 / Super+Shift+1–9 | Select a workspace / move the window and follow it |
+| Super+F / Super+L | Toggle fullscreen / lock |
+| Super+V | Clipboard history |
+| Super+Plus / Super+Minus / Super+0 | Zoom in / out / reset |
+| Super+Ctrl+scroll | Zoom at the pointer |
+
+Workspaces grow dynamically. A number beyond the current list selects
+the last workspace. Clockwise from upper left the four
 350 ms corners open launcher, switcher, control center and Show Desktop.
 Adjust them in Settings → Desktop → Hot Corners.
 
 Left-click the monitor icon to change resolution, refresh rate or scale.
 Right-click it to arrange displays. Umbriel Displays saves changes immediately
 in `~/.config/umbriel/outputs.toml`. This file stays local to the machine.
+
+MX Control uses Solaar to adjust supported Logitech hardware. Reconnect
+the receiver after deploying its device rules. Per-app shortcuts and
+pointer acceleration in this plugin require Hyprland.
 
 Budgie Desktop View starts only in Umbriel. It displays Home, Trash and
 the XDG Desktop folder over Noctalia's wallpaper. Right-click empty space

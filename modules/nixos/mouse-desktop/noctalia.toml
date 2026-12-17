@@ -10,7 +10,7 @@ thickness = 52
 scale = 1.15
 start = ["launcher", "workspaces", "meeting_bar"]
 center = ["media"]
-end = ["tray", "displays", "screen_toolkit", "notifications", "volume", "control-center", "clock", "session", "desktop"]
+end = ["tray", "mx", "displays", "clipboard", "screen_toolkit", "notifications", "volume", "control-center", "clock", "session", "desktop"]
 
 [dock]
 enabled = true
@@ -27,7 +27,10 @@ type = "media"
 max_length = 300.0
 
 [plugins]
-enabled = ["alexander/screen-toolkit", "prponkshe/umbriel-displays", "yuta/meeting-bar"]
+enabled = ["alexander/screen-toolkit", "gamaraan/mx-control", "prponkshe/umbriel-displays", "yuta/meeting-bar"]
+
+[widget.mx]
+type = "gamaraan/mx-control:mx"
 
 [widget.displays]
 type = "prponkshe/umbriel-displays:bar"

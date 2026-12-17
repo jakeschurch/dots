@@ -22,6 +22,7 @@
     # Noctalia Calendar uses Secret Service for account credentials.
     services.gnome.gnome-keyring.enable = true;
     security.pam.services.greetd.enableGnomeKeyring = true;
+    hardware.logitech.wireless.enable = true;
     programs.umbriel.enable = true;
     programs.noctalia = {
       enable = true;
@@ -42,6 +43,7 @@
       }))
       kdePackages.konsole
       adwaita-icon-theme
+      (import ../../../lib/pythonWithSolaar.nix pkgs (_: [ ]))
       git
       # Screen Toolkit uses Noctalia's own capture and annotation APIs.
       slurp

@@ -33,55 +33,22 @@
         beads
 
         nodejs
-        (
-          (python313.withPackages (
-            ps:
-            with ps;
-            [
-              requests
-              pip
-              debugpy
-              proselint
-              poetry-core
-              toolz
-              pylama
-              black
-              isort
-              flake8
-              neovim
-              mypy
-            ]
-            # Solaar's HID++ libs (logitech_receiver) for the noctalia
-            # mx-control plugin, which runs its helper with the bare `python3`
-            # on PATH. Rebuilt against this interpreter: the top-level solaar is
-            # built for nixpkgs' default python and its C deps won't load here.
-            ++ lib.optionals pkgs.stdenv.isLinux [
-              (toPythonModule (pkgs.solaar.override { python3Packages = ps; }))
-            ]
-          )).override
-            {
-              # solaar vendors hid_parser AND propagates python-hid-parser
-              ignoreCollisions = true;
-              # logitech_receiver.diversion does gi.require_version("Gdk", "3.0");
-              # solaar's own wrapper sets GI_TYPELIB_PATH, bare python doesn't.
-              makeWrapperArgs = lib.optionals pkgs.stdenv.isLinux [
-                "--prefix"
-                "GI_TYPELIB_PATH"
-                ":"
-                (lib.makeSearchPath "lib/girepository-1.0" (
-                  map lib.getLib [
-                    gtk3
-                    pango
-                    gdk-pixbuf
-                    atk
-                    harfbuzz
-                    glib
-                    gobject-introspection
-                  ]
-                ))
-              ];
-            }
-        )
+        (import ../../../lib/pythonWithSolaar.nix pkgs (
+          ps: with ps; [
+            requests
+            pip
+            debugpy
+            proselint
+            poetry-core
+            toolz
+            pylama
+            black
+            isort
+            flake8
+            neovim
+            mypy
+          ]
+        ))
 
         mermaid-cli
 
