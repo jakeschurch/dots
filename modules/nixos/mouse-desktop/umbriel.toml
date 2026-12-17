@@ -16,6 +16,8 @@ mode = "stacking"
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+L" = "spawn noctalia msg session lock"
 "Mod+V" = "spawn noctalia msg panel-toggle clipboard"
+"Mod+Shift+R" = { action = "spawn umbriel msg config-reload; noctalia msg config-reload", repeat = false }
+"Mod+Ctrl+Equal" = "workspace-arrange scrolling"
 "Mod+Equal" = "zoom-in"
 "Mod+Shift+Equal" = "zoom-in"
 "Mod+Minus" = "zoom-out"

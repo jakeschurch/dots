@@ -56,7 +56,7 @@ Plasma is disabled. Set `profiles.plasma.enable = true` in `default.nix`
 to restore the optional session. Existing user settings stay in place.
 
 The primary session is Umbriel 1.1.0 with Noctalia 5.8.0 and Luciole 1.2.0.
-The 46 px inset bar centers workspaces, the clock and media controls.
+The 38 px inset bar centers workspaces, the clock and media controls.
 The side groups include Meeting Bar, Umbriel
 Displays, clipboard history, MX Control and Screen Toolkit. The bottom dock
 stays visible with 60 px icons. Click to focus a window. The pointer follows
@@ -72,7 +72,9 @@ for a quarter. Drag away to float freely again.
 | Super+1–9 / Super+Shift+1–9 | Select a workspace / move the window and follow it |
 | Super+F / Super+L | Toggle fullscreen / lock |
 | Super+V | Clipboard history |
-| Super+Plus / Super+Minus / Super+0 | Zoom in / out / reset |
+| Super+Shift+R | Reload Umbriel and Noctalia |
+| Super+Ctrl+= | Arrange floating windows in equal columns |
+| Super+= (or Super+Plus) / Super+Minus / Super+0 | Zoom in / out / reset |
 | Super+Ctrl+scroll | Zoom at the pointer |
 
 Workspaces grow dynamically. A number beyond the current list selects
@@ -102,8 +104,9 @@ off. Keep account details and credentials out of Git.
 
 Screen Toolkit uses Noctalia capture and local Tesseract for English OCR.
 Translation, image search and sharing can send data to external services.
-If plugins are missing, check Settings → Plugins and refresh the community
-source. Noctalia can also override these system defaults with local settings.
+If new plugins are enabled but missing after a deploy, run
+`noctalia msg plugins update community` in the session to load their files.
+Noctalia can also override these system defaults with local settings.
 Verify Luciole colors, readable scaling, light/dark settings and session portals.
 Review pinned [Umbriel examples](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/examples/config.toml),
 [Noctalia settings](https://github.com/noctalia-dev/noctalia/blob/v5.8.0/docs/user/configuration/index.mdx)
