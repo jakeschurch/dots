@@ -60,8 +60,9 @@ Edges. Check the session picker, lock and unlock before handing over.
 The primary session is Umbriel 1.1.0 with Noctalia 5.8.0 and Luciole 1.2.0.
 The 52 px top bar has workspaces, Meeting Bar, media controls, Umbriel
 Displays and Screen Toolkit. The bottom dock stays visible with 60 px icons.
-Tap Super to open the launcher. Super+L locks the session. Floating windows
-use click focus and title controls. Clockwise from upper left the four
+Tap Super to open the launcher. Super+F toggles fullscreen on the focused
+window. Ctrl+Up toggles the overview. Super+L locks the session.
+Floating windows use click focus and title controls. Clockwise from upper left the four
 350 ms corners open launcher, switcher, control center and Show Desktop.
 Adjust them in Settings → Desktop → Hot Corners.
 

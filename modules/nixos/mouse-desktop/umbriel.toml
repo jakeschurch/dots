@@ -7,7 +7,9 @@ autostart = ["noctalia", "org.buddiesofbudgie.budgie-desktop-view"]
 
 [keybinds]
 "Mod" = "spawn noctalia msg panel-toggle launcher"
+"Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+L" = "spawn noctalia msg session lock"
+"Ctrl+Up" = { action = "overview-toggle", repeat = false }
 
 [input.focus]
 follows_mouse = "off"
