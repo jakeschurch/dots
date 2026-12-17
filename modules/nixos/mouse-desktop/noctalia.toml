@@ -6,8 +6,8 @@ order = ["default"]
 
 [bar.default]
 position = "top"
-thickness = 24
-scale = 1.0
+thickness = 46
+scale = 1.1
 margin_edge = 14
 margin_ends = 18
 radius = 12
@@ -23,7 +23,11 @@ enabled = true
 position = "bottom"
 auto_hide = false
 reserve_space = true
-icon_size = 60
+icon_size = 30
+main_axis_padding = 8
+cross_axis_padding = 1
+item_spacing = 3
+radius = 8
 show_dots = true
 pinned = ["dev.noctalia.luciole", "google-chrome", "steam", "firefox"]
 show_running = true

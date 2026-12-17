@@ -56,10 +56,10 @@ Plasma is disabled. Set `profiles.plasma.enable = true` in `default.nix`
 to restore the optional session. Existing user settings stay in place.
 
 The primary session is Umbriel 1.1.0 with Noctalia 5.8.0 and Luciole 1.2.0.
-The 24 px inset bar centers workspaces, the clock and media controls.
+The 46 px inset bar centers workspaces, the clock and media controls.
 The side groups include Meeting Bar, Umbriel
 Displays, clipboard history, MX Control and Screen Toolkit. The bottom dock
-stays visible with 60 px icons. Click to focus a window. The pointer follows
+stays visible with 30 px icons. Click to focus a window. The pointer follows
 keyboard focus. Drag a title bar to an edge for half the screen or a corner
 for a quarter. Drag away to float freely again.
 
