@@ -1,0 +1,64 @@
+[lockscreen]
+blur_intensity = 0.08
+tint_intensity = 0.12
+tint_color = "surface"
+
+[lockscreen_widgets]
+enabled = true
+schema_version = 2
+widget_order = ["clock_main", "clock_date", "avatar", "lock_badge", "lockscreen-login-box@HDMI-A-1"]
+
+[lockscreen_widgets.widget.clock_main]
+type = "clock"
+output = "HDMI-A-1"
+cx = 960.0
+cy = 160.0
+box_width = 340.0
+box_height = 80.0
+settings = { format = "{:%-I:%M %p}", center_text = true, background = false, color = "on_surface", shadow = true }
+
+[lockscreen_widgets.widget.clock_date]
+type = "clock"
+output = "HDMI-A-1"
+cx = 960.0
+cy = 222.0
+box_width = 260.0
+box_height = 30.0
+settings = { format = "%A, %b %-d", center_text = true, background = false, color = "on_surface", shadow = true }
+
+[lockscreen_widgets.widget.avatar]
+type = "button"
+output = "HDMI-A-1"
+cx = 960.0
+cy = 362.0
+box_width = 100.0
+box_height = 100.0
+settings = { glyph = "user", variant = "primary" }
+
+[lockscreen_widgets.widget.lock_badge]
+type = "button"
+output = "HDMI-A-1"
+cx = 996.0
+cy = 398.0
+box_width = 48.0
+box_height = 48.0
+settings = { glyph = "lock", variant = "secondary" }
+
+[lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1"]
+type = "login_box"
+output = "HDMI-A-1"
+cx = 960.0
+cy = 540.0
+
+[lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1".settings]
+layout = "regular"
+show_media = false
+show_weather = true
+show_session_buttons = true
+show_login_button = false
+show_unlock_hint = false
+center_password_text = true
+background_color = "surface_container"
+background_opacity = 0.88
+background_radius = 22.0
+input_radius = 14.0

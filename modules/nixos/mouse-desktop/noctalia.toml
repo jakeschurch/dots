@@ -46,6 +46,8 @@ center = ["workspaces", "clock", "media"]
 end = ["tray", "mx", "displays", "notifications", "brightness", "nightlight", "volume", "control-center", "session"]
 
 [dock]
+launcher_position = "start"
+launcher_icon = "search"
 enabled = true
 colorize_icons = false
 position = "bottom"

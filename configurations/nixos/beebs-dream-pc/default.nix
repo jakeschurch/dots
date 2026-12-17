@@ -12,6 +12,7 @@
   profiles.noctalia.enable = true;
   profiles.plasma.enable = false;
   services.displayManager.noctalia-greeter.passwordlessSyncUsers = [ "lauren" ];
+  environment.etc."xdg/noctalia/lockscreen.toml".source = ./lockscreen.toml;
   environment.etc."xdg/noctalia/wallpaper.toml".text = ''
     [wallpaper.default]
     path = "${./wallpaper.jpg}"
