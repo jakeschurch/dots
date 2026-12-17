@@ -80,6 +80,7 @@ in Noctalia Settings → Location → Night Light.
 | Super+1–9 / Super+Shift+1–9 | Select a workspace / move the window and follow it |
 | Super+F / Super+L | Toggle fullscreen / lock |
 | Super+V | Clipboard history |
+| Super+W | Next wallpaper in the selected folder |
 | Super+Shift+R | Reload Umbriel and Noctalia |
 | Super+Ctrl+= | Arrange floating windows in equal columns |
 | Super+= (or Super+Plus) / Super+Minus / Super+0 | Zoom in / out / reset |
