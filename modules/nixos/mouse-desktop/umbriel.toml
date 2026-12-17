@@ -1,8 +1,16 @@
+[include.optional]
+files = ["~/.config/umbriel/outputs.toml"]
+
 [general]
-autostart = ["noctalia"]
+show_cheatsheet = false
+autostart = ["noctalia", "org.buddiesofbudgie.budgie-desktop-view"]
+
+[keybinds]
+"Mod" = "spawn noctalia msg panel-toggle launcher"
+"Mod+L" = "spawn noctalia msg session lock"
 
 [input.focus]
-follows_mouse = "on"
+follows_mouse = "off"
 
 [appearance.title_bar]
 mode = "on"

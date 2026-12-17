@@ -47,27 +47,44 @@ extra mounts and system game libraries privately before backup.
 
 [wallpaper.jpg](wallpaper.jpg) is the original JPEG used by both active
 Fedora swaybg processes on December 16. Use Fill to match the current crop.
-Keep this copy for recovery without overriding subsequent wallpaper choices.
+Noctalia loads this image as a host default. A wallpaper chosen in Settings
+takes precedence.
 
 ## Sessions and acceptance
 
 Plasma is the fallback in Noctalia Greeter. Use its bottom panel, launcher, tray,
 Overview, Folder View, Dolphin and Spectacle. NormCap supplies OCR. KWin bottom
 right opens KRunner, with quick settings in the tray. Change edges in Screen
-Edges. Prefer Plasma where desktop icon management matters. Check the session picker,
-lock and unlock before handing over.
+Edges. Check the session picker, lock and unlock before handing over.
 
 The primary session is Umbriel 1.1.0 with Noctalia 5.8.0 and Luciole 1.2.0.
-The shell starts only there. Floating rules, click focus, title controls,
-workspace strip, bottom taskbar, pinned apps, show desktop, and four 350 ms
-corners are configured. Clockwise from upper left they open launcher, switcher,
-control center and show desktop. Use Settings → Desktop → Hot Corners.
-Show Desktop toggles floating windows and can restore previously minimized ones.
-The native screenshot widget handles pictures. Copy text uses a custom button,
-grim, slurp and local English Tesseract. Clipboard history can retain captures.
-No native OCR plugin was verified. Avoid stacking another wallpaper/desktop
-process. Full drag-and-drop desktop icons remain unverified in Umbriel.
-Hyprland would require adapting Apollo's bindings and does not resolve this gap.
+The 52 px top bar has workspaces, Meeting Bar, media controls, Umbriel
+Displays and Screen Toolkit. The bottom dock stays visible with 60 px icons.
+Tap Super to open the launcher. Super+L locks the session. Floating windows
+use click focus and title controls. Clockwise from upper left the four
+350 ms corners open launcher, switcher, control center and Show Desktop.
+Adjust them in Settings → Desktop → Hot Corners.
+
+Left-click the monitor icon to change resolution, refresh rate or scale.
+Right-click it to arrange displays. Umbriel Displays saves changes immediately
+in `~/.config/umbriel/outputs.toml`. This file stays local to the machine.
+
+Budgie Desktop View starts only in Umbriel. It displays Home, Trash and
+the XDG Desktop folder over Noctalia's wallpaper. Right-click empty space
+to change wallpaper or open Noctalia Settings. Uncheck Auto-arrange to
+place icons manually. If icons are hidden, check the existing Budgie
+Desktop View “show” preference from Fedora.
+
+Open Settings → Calendar → Accounts → Add Account. For Google, enter a
+local account ID such as `personal`, select Save and Connect and authorize
+in the browser. Meeting Bar uses Noctalia's synced calendar. Left-click
+for the agenda and right-click to join. Full-screen reminders default to
+off. Keep account details and credentials out of Git.
+
+Screen Toolkit uses Noctalia capture and local Tesseract for English OCR.
+Translation, image search and sharing can send data to external services.
+If plugins are missing, check Settings → Plugins and refresh the community
+source. Noctalia can also override these system defaults with local settings.
 Verify Luciole colors, readable scaling, light/dark settings and session portals.
 Review pinned [Umbriel examples](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/examples/config.toml),
 [Noctalia settings](https://github.com/noctalia-dev/noctalia/blob/v5.8.0/docs/user/configuration/index.mdx)
@@ -76,7 +93,7 @@ and [Luciole settings](https://github.com/noctalia-dev/luciole/blob/v1.2.0/docs/
 Run each item by mouse in each session. Every unchecked item remains open.
 
 - [ ] Log in, open the launcher, browser, Steam, Bitwarden and office apps.
-- [ ] Move, resize, minimize, restore, maximize, switch and close windows. Test taskbar clicks, corners, overview, workspace movement and Show Desktop.
+- [ ] Move, resize, minimize, restore, maximize, switch and close windows. Test dock clicks, corners, overview, workspace movement and Show Desktop.
 - [ ] Create folders and shortcuts, rearrange icons, use desktop menus and Trash. Restore deleted files.
 - [ ] Browse Downloads, photos and documents, preview, drag, rename, copy and open. Mount and eject USB media.
 - [ ] Verify Chrome and Firefox profiles, mail, game saves, controllers, Proton, Vulkan/32-bit graphics and accelerated playback.
@@ -123,7 +140,7 @@ a running desktop. Test an offline cycle and rejected push before enabling.
 
 The allowlist covers selected sections in ~/.config/{kdeglobals,kwinrc},
 ~/.local/state/noctalia/settings.toml and ~/.config/luciole/settings.toml.
-Noctalia corner switches, delay and reviewed taskbar app IDs can round-trip.
+Noctalia corner switches, delay and reviewed dock and taskbar app IDs can round-trip.
 Keep custom commands, wallpaper paths, accent palettes, other pins, monitor IDs,
 per-folder views, Plasma layout and icon positions in encrypted backup.
 Review ~/.config/plasma-org.kde.plasma.desktop-appletsrc and kwinoutputconfig.json

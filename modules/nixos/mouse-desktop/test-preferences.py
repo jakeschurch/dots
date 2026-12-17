@@ -16,6 +16,8 @@ with tempfile.TemporaryDirectory() as tmp:
     settings.write_text("""
 [theme]
 mode = "dark"
+[dock]
+pinned = ["bitwarden", "private", "steam"]
 [widget.taskbar]
 pinned = ["steam", "private", "firefox.desktop"]
 [hot_corners]
@@ -37,6 +39,7 @@ command = "private"
     subprocess.run(command + ["restore"], check=True)
     assert 'mode = "dark"' in settings.read_text()
     assert 'pinned = ["steam", "firefox.desktop"]' in settings.read_text()
+    assert '[dock]\npinned = ["bitwarden", "steam"]' in settings.read_text()
     assert "enabled = false" in settings.read_text()
     assert "delay_ms = 450" in settings.read_text()
     assert "TopLeft=ApplicationLauncher" in config.read_text()

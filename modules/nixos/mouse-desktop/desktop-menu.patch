@@ -1,0 +1,52 @@
+--- a/src/menus/desktop_menu.vala
++++ b/src/menus/desktop_menu.vala
+@@ -21,2 +20,0 @@
+-	private DesktopAppInfo budgie_app;
+-	private DesktopAppInfo bcc_app;
+@@ -36,5 +34,4 @@
+-		budgie_app = new DesktopAppInfo("org.buddiesofbudgie.BudgieDesktopSettings.desktop");
+-		bcc_app = new DesktopAppInfo("org.buddiesofbudgie.ControlCenter.desktop");
+-
+-		Gtk.MenuItem budgie_item = new Gtk.MenuItem.with_label(_("Budgie Desktop Settings"));
+-		Gtk.MenuItem system_item = new Gtk.MenuItem.with_label(_("System Settings"));
++		var wallpaper = new Gtk.MenuItem.with_label(_("Change Wallpaper"));
++		var settings_item = new Gtk.MenuItem.with_label(_("Noctalia Settings"));
++		wallpaper.activate.connect(() => run_noctalia("panel-open wallpaper"));
++		settings_item.activate.connect(() => run_noctalia("settings-open"));
+@@ -47,3 +43,0 @@
+-		budgie_item.activate.connect(on_budgie_settings_activated); // Activate on_budgie_settings_activated when we press the Budgie item
+-		system_item.activate.connect(on_system_settings_activated); // Activate on_system_settings_activated when we press the System item
+-
+@@ -65,2 +59,2 @@
+-		budgie_item.show_all();
+-		system_item.show_all();
++		wallpaper.show_all();
++		settings_item.show_all();
+@@ -72,2 +66,2 @@
+-		insert(budgie_item, 0);
+-		insert(system_item, 1);
++		insert(wallpaper, 0);
++		insert(settings_item, 1);
+@@ -116,12 +110 @@
+-	// on_budgie_settings_activated handles our launching of Budgie Desktop Settings
+-	private void on_budgie_settings_activated() {
+-		try {
+-			budgie_app.launch(null, (Display.get_default()).get_app_launch_context());
+-		} catch (Error e) {
+-			warning("Failed to launch Budgie Desktop settings: %s", e.message);
+-		}
+-		popdown(); // Hide the menu
+-	}
+-
+-	// on_system_settings_activated handles our launching of Budgie Control Center
+-	private void on_system_settings_activated() {
++	private void run_noctalia(string action) {
+@@ -129 +112 @@
+-			bcc_app.launch(null, (Display.get_default()).get_app_launch_context());
++			Process.spawn_command_line_async("noctalia msg " + action);
+@@ -131 +114 @@
+-			warning("Failed to launch Budgie Control Center: %s", e.message);
++			warning("Failed to launch Noctalia action: %s", e.message);
+@@ -133 +116 @@
+-		popdown(); // Hide the menu
++		popdown();

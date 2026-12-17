@@ -11,6 +11,10 @@
 
   profiles.noctalia.enable = true;
   profiles.plasma.enable = true;
+  environment.etc."xdg/noctalia/wallpaper.toml".text = ''
+    [wallpaper.default]
+    path = "${./wallpaper.jpg}"
+  '';
 
   nixpkgs.hostPlatform = "x86_64-linux";
   nixpkgs.config.allowUnfree = true;

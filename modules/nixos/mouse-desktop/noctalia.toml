@@ -5,28 +5,46 @@ polkit_agent = true
 order = ["default"]
 
 [bar.default]
-position = "bottom"
-thickness = 46
-start = ["launcher", "workspaces", "taskbar"]
-center = []
-end = ["tray", "screenshot", "ocr", "notifications", "volume", "control-center", "clock", "session", "desktop"]
+position = "top"
+thickness = 52
+scale = 1.15
+start = ["launcher", "workspaces", "meeting_bar"]
+center = ["media"]
+end = ["tray", "displays", "screen_toolkit", "notifications", "volume", "control-center", "clock", "session", "desktop"]
 
-[widget.taskbar]
+[dock]
+enabled = true
+position = "bottom"
+auto_hide = false
+reserve_space = true
+icon_size = 60
+show_dots = true
 pinned = ["dev.noctalia.luciole", "google-chrome", "steam", "firefox"]
 show_running = true
 
-[widget.ocr]
-type = "custom_button"
-glyph = "text-recognition"
-label = "Copy text"
-tooltip = "Select an area to copy its text"
+[widget.media]
+type = "media"
+max_length = 300.0
 
-[widget.ocr.actions]
-left = "exec copy-screen-text"
+[plugins]
+enabled = ["alexander/screen-toolkit", "prponkshe/umbriel-displays", "yuta/meeting-bar"]
+
+[widget.displays]
+type = "prponkshe/umbriel-displays:bar"
+
+[widget.meeting_bar]
+type = "yuta/meeting-bar:bar"
+
+[plugin_settings."yuta/meeting-bar"]
+fullscreen_reminders = false
+title_length = 18
+
+[widget.screen_toolkit]
+type = "alexander/screen-toolkit:widget"
 
 [widget.desktop]
 type = "custom_button"
-glyph = "device-desktop"
+glyph = "layout-grid"
 tooltip = "Show desktop"
 
 [widget.desktop.actions]

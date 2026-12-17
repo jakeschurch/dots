@@ -19,32 +19,42 @@
       ];
     };
     xdg.portal.extraPortals = [ pkgs.luciole ];
+    # Noctalia Calendar uses Secret Service for account credentials.
+    services.gnome.gnome-keyring.enable = true;
+    security.pam.services.greetd.enableGnomeKeyring = true;
     programs.umbriel.enable = true;
     programs.noctalia = {
       enable = true;
       recommendedServices.enable = true;
     };
     environment.etc."xdg/umbriel/config.toml".source = ./umbriel.toml;
+    # Umbriel Displays writes outputs.toml but doesn't create its parent.
+    systemd.user.tmpfiles.rules = [ "d %h/.config/umbriel :0700 - - -" ];
     environment.etc."xdg/noctalia/config.toml".source = ./noctalia.toml;
     environment.systemPackages = with pkgs; [
-      grim
-      slurp
-      tesseract
-      wl-clipboard
-      libnotify
-      (writeShellApplication {
-        name = "copy-screen-text";
-        text = ''
-          region=$(slurp)
-          result=$(grim -g "$region" - | tesseract stdin stdout -l eng)
-          if [[ -n "$result" ]]; then
-            printf %s "$result" | wl-copy
-            notify-send "Text copied"
-          else
-            notify-send "No text found"
-          fi
+      # Use Budgie's transparent Wayland icon layer without starting a Budgie session.
+      (budgie-desktop-view.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./desktop-menu.patch ];
+        postPatch = (old.postPatch or "") + ''
+          sed -i '/name="show"/,+1s/<default>false/<default>true/' data/*.gschema.xml
+          substituteInPlace data/*.gschema.xml --replace-fail gnome-terminal konsole
         '';
+      }))
+      kdePackages.konsole
+      adwaita-icon-theme
+      git
+      # Screen Toolkit uses Noctalia's own capture and annotation APIs.
+      slurp
+      (tesseract5.override {
+        enableLanguages = [
+          "eng"
+          "osd"
+        ];
       })
+      imagemagick
+      zbar
+      qrencode
+      translate-shell
     ];
   };
 }

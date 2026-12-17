@@ -30,6 +30,7 @@ allowed = {
         "theme": {"mode": {"light", "dark"}},
         "bar.default": {"position": {"top", "bottom", "left", "right"}},
         "hot_corners": {"enabled": bool, "delay_ms": range(2001)},
+        "dock": {"pinned": list},
         "widget.taskbar": {"pinned": list},
         **{
             f"hot_corners.{corner}": {
@@ -75,7 +76,7 @@ def select(data):
                         if not isinstance(value, list) or not all(
                             isinstance(v, str) for v in value
                         ):
-                            raise ValueError("Invalid taskbar pins")
+                            raise ValueError("Invalid app pins")
                         value = [v for v in value if v.removesuffix(".desktop") in apps]
                     elif choices is bool:
                         if not isinstance(value, bool):
