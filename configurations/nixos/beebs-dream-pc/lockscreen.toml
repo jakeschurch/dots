@@ -13,18 +13,18 @@ type = "clock"
 output = "HDMI-A-1"
 cx = 960.0
 cy = 160.0
-box_width = 340.0
-box_height = 80.0
-settings = { format = "{:%-I:%M %p}", center_text = true, background = false, color = "on_surface", shadow = true }
+box_width = 290.0
+box_height = 68.0
+settings = { format = "{:%-I:%M %p}", center_text = true, background = false, font_family = "TeX Gyre Adventor", color = "on_surface_variant", shadow = false }
 
 [lockscreen_widgets.widget.clock_date]
 type = "clock"
 output = "HDMI-A-1"
 cx = 960.0
-cy = 222.0
-box_width = 260.0
-box_height = 30.0
-settings = { format = "%A, %b %-d", center_text = true, background = false, color = "on_surface", shadow = true }
+cy = 212.0
+box_width = 230.0
+box_height = 26.0
+settings = { format = "%A, %b %-d", center_text = true, background = false, font_family = "TeX Gyre Adventor", color = "on_surface_variant", shadow = false }
 
 [lockscreen_widgets.widget.avatar]
 type = "button"
