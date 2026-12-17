@@ -29,8 +29,8 @@ settings = { format = "%A, %b %-d", center_text = true, background = false, colo
 [lockscreen_widgets.widget.avatar]
 type = "button"
 output = "HDMI-A-1"
-cx = 960.0
-cy = 362.0
+cx = 475.0
+cy = 552.0
 box_width = 100.0
 box_height = 100.0
 settings = { glyph = "user", variant = "primary" }
@@ -38,8 +38,8 @@ settings = { glyph = "user", variant = "primary" }
 [lockscreen_widgets.widget.lock_badge]
 type = "button"
 output = "HDMI-A-1"
-cx = 996.0
-cy = 398.0
+cx = 511.0
+cy = 588.0
 box_width = 48.0
 box_height = 48.0
 settings = { glyph = "lock", variant = "secondary" }
