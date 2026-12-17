@@ -7,7 +7,7 @@ can enable `profiles.noctalia.enable` and `profiles.plasma.enable` independently
 The existing `profiles.mouseDesktop.enable = true;` defaults both to on.
 Either profile includes the shared apps and device services. Plasma alone uses
 SDDM. With both enabled, Noctalia Greeter preselects Umbriel and offers Plasma.
-This host imports the module directly and enables it so it can run
+This host enables only Noctalia on Umbriel. It imports the module directly to run
 without the personal default module, Home Manager backup policy or Jake's toolchain.
 No new inputs, overlays, Flatpak or RPM apps, Sunshine or unattended updates.
 The build plan still contains Flatpak as a dependency of desktop components
@@ -52,10 +52,8 @@ takes precedence.
 
 ## Sessions and acceptance
 
-Plasma is the fallback in Noctalia Greeter. Use its bottom panel, launcher, tray,
-Overview, Folder View, Dolphin and Spectacle. NormCap supplies OCR. KWin bottom
-right opens KRunner, with quick settings in the tray. Change edges in Screen
-Edges. Check the session picker, lock and unlock before handing over.
+Plasma is disabled. Set `profiles.plasma.enable = true` in `default.nix`
+to restore the optional session. Existing user settings stay in place.
 
 The primary session is Umbriel 1.1.0 with Noctalia 5.8.0 and Luciole 1.2.0.
 The 46 px inset bar centers workspaces, the clock and media controls.
@@ -111,7 +109,7 @@ Review pinned [Umbriel examples](https://github.com/noctalia-dev/umbriel/blob/v1
 [Noctalia settings](https://github.com/noctalia-dev/noctalia/blob/v5.8.0/docs/user/configuration/index.mdx)
 and [Luciole settings](https://github.com/noctalia-dev/luciole/blob/v1.2.0/docs/user/settings.md).
 
-Run each item by mouse in each session. Every unchecked item remains open.
+Run each item by mouse in Umbriel. Every unchecked item remains open.
 
 - [ ] Log in, open the launcher, browser, Steam, Bitwarden and office apps.
 - [ ] Move, resize, minimize, restore, maximize, switch and close windows. Test dock clicks, corners, overview, workspace movement and Show Desktop.
@@ -409,6 +407,16 @@ rtk ssh -o StrictHostKeyChecking=ask -o ForwardAgent=no -o IdentitiesOnly=yes -i
 rtk nix run github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237 -- .#beebs-dream-pc --dry-activate
 rtk nix run github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237 -- .#beebs-dream-pc
 ~~~
+
+   The default deploy-rs preflight runs all flake checks, including activation
+   checks for Apollo and Artemis. For a targeted update, add `--skip-checks`
+   after `--` in both deploy commands above. This skips the whole flake
+   preflight. Keep the dry activation and rollback settings.
+
+   On activation, the NixOS user service asks the running Umbriel and Noctalia
+   session to reload configuration. Check `journalctl --user -u nixos-activation`
+   for failures. Log out and back in for new autostart programs or updated
+   compositor binaries.
 
    After one hourly interval check `sudo snapper -c home list` on NixOS and
    confirm both snapper-timeline.timer and snapper-cleanup.timer are active.

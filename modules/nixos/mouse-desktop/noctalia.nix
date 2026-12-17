@@ -24,6 +24,30 @@
     security.pam.services.greetd.enableGnomeKeyring = true;
     hardware.logitech.wireless.enable = true;
     programs.umbriel.enable = true;
+    # Keep the same desktop fonts when the optional Plasma session is off.
+    fonts = lib.mkIf (!config.profiles.plasma.enable) {
+      packages = [
+        pkgs.noto-fonts
+        pkgs.hack-font
+      ];
+      fontconfig.defaultFonts = {
+        sansSerif = [ "Noto Sans" ];
+        serif = [ "Noto Serif" ];
+        monospace = [
+          "Hack"
+          "Noto Sans Mono"
+        ];
+      };
+    };
+    # Switching /etc/static can bypass both config watchers.
+    system.userActivationScripts.reloadMouseDesktop = ''
+      if [ -S "''${UMBRIEL_SOCKET:-}" ]; then
+        ${pkgs.coreutils}/bin/timeout 5 ${config.programs.umbriel.package}/bin/umbriel msg config-reload ||
+          echo "Could not reload Umbriel in the current session" >&2
+        ${pkgs.coreutils}/bin/timeout 5 ${config.programs.noctalia.package}/bin/noctalia msg config-reload ||
+          echo "Could not reload Noctalia in the current session" >&2
+      fi
+    '';
     # Match Umbriel's controls when GTK draws its own title bar.
     programs.dconf.profiles.user.databases = [
       { settings."org/gnome/desktop/wm/preferences".button-layout = ":maximize,minimize,close"; }
@@ -57,6 +81,7 @@
         '';
       }))
       kdePackages.konsole
+      xdg-user-dirs
       adwaita-icon-theme
       (import ../../../lib/pythonWithSolaar.nix pkgs (_: [ ]))
       git

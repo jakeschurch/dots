@@ -10,7 +10,7 @@
   ];
 
   profiles.noctalia.enable = true;
-  profiles.plasma.enable = true;
+  profiles.plasma.enable = false;
   environment.etc."xdg/noctalia/wallpaper.toml".text = ''
     [wallpaper.default]
     path = "${./wallpaper.jpg}"
