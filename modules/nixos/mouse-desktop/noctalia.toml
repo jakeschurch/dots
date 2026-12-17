@@ -2,6 +2,9 @@
 polkit_agent = true
 time_format = "{:%-I:%M %p}"
 
+[shell.launcher.providers.panels]
+global = true
+
 [calendar]
 event_time_format = "%-I:%M %p"
 

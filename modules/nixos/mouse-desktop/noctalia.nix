@@ -88,33 +88,39 @@
       text = "#{{colors.on_surface.default.hex_stripped}}FF"
       text_unfocused = "#{{colors.on_surface_variant.default.hex_stripped}}FF"
     '';
-    environment.systemPackages = with pkgs; [
-      ddcutil
-      # Use Budgie's transparent Wayland icon layer without starting a Budgie session.
-      (budgie-desktop-view.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./desktop-menu.patch ];
-        postPatch = (old.postPatch or "") + ''
-          sed -i '/name="show"/,+1s/<default>false/<default>true/' data/*.gschema.xml
-          substituteInPlace data/*.gschema.xml --replace-fail gnome-terminal konsole
-        '';
-      }))
-      kdePackages.konsole
-      xdg-user-dirs
-      adwaita-icon-theme
-      (import ../../../lib/pythonWithSolaar.nix pkgs (_: [ ]))
-      git
-      # Screen Toolkit uses Noctalia's own capture and annotation APIs.
-      slurp
-      (tesseract5.override {
-        enableLanguages = [
-          "eng"
-          "osd"
-        ];
-      })
-      imagemagick
-      zbar
-      qrencode
-      translate-shell
-    ];
+    environment.systemPackages =
+      with pkgs;
+      [
+        ddcutil
+        # Use Budgie's transparent Wayland icon layer without starting a Budgie session.
+        (budgie-desktop-view.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./desktop-menu.patch ];
+          postPatch = (old.postPatch or "") + ''
+            sed -i '/name="show"/,+1s/<default>false/<default>true/' data/*.gschema.xml
+            substituteInPlace data/*.gschema.xml --replace-fail gnome-terminal konsole
+          '';
+        }))
+        kdePackages.konsole
+        xdg-user-dirs
+        adwaita-icon-theme
+        (import ../../../lib/pythonWithSolaar.nix pkgs (_: [ ]))
+        git
+        # Screen Toolkit uses Noctalia's own capture and annotation APIs.
+        slurp
+        (tesseract5.override {
+          enableLanguages = [
+            "eng"
+            "osd"
+          ];
+        })
+        imagemagick
+        zbar
+        qrencode
+        translate-shell
+      ]
+      ++ import ./launcher.nix {
+        inherit pkgs;
+        noctalia = config.programs.noctalia.package;
+      };
   };
 }

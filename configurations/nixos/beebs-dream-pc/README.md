@@ -90,6 +90,28 @@ the last workspace. Clockwise from upper left the four
 350 ms corners open launcher, switcher, control center and Show Desktop.
 Adjust them in Settings → Desktop → Hot Corners.
 
+Press Super and type a panel name directly, such as Bluetooth or Calendar.
+Use `/pan` to limit results to panels. These searches also work without a prefix.
+
+| Search | Opens |
+| --- | --- |
+| Wallpapers, background | Wallpaper picker |
+| Wallpaper Rotation, slideshow | Wallpaper folder and rotation settings |
+| Brightness, dim | Monitor controls |
+| Night Light, warmth | Location settings with Night Light temperatures |
+| Sound, volume, microphone | Audio controls |
+| Wi-Fi, internet | Network controls |
+| Appearance, theme | Appearance settings |
+| Screenshot, snip | Select a region to capture |
+| OCR, copy text | Select a region to copy its text to the clipboard |
+| Screen Toolkit, color picker, QR code | Screen Toolkit tools |
+
+To rotate a selection, put just those pictures in a folder such as
+`~/Pictures/Rotation`. Open Wallpaper Rotation, select the folder under Directories, then
+use Automation to set the interval and order and enable rotation. Leave recursive
+scanning off to skip subfolders. The picker uses the same folder. Stars pin
+favorites in the picker without limiting rotation.
+
 Left-click the monitor icon to change resolution, refresh rate or scale.
 Right-click it to arrange displays. Umbriel Displays saves changes immediately
 in `~/.config/umbriel/outputs.toml`. This file stays local to the machine.
