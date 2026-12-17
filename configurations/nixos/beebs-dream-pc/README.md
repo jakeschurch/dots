@@ -119,13 +119,13 @@ Keep main dedicated to desktop.json. Use this sole remote URL
 
 The operator token from the forgejo namespace Secret
 `lauren-desktop-preferences-token` is encrypted in
-`secrets/desktop-preferences.yaml`. After separate approval, convert the
-installed machine's verified public SSH Ed25519 host key with ssh-to-age.
-Add that recipient to the dedicated rule in `.sops.yaml`, run
-`sops updatekeys secrets/desktop-preferences.yaml` and verify the recipients
-before setting `preferencesEnrolled = true` in `preferences.nix`. Keep the
-private key on the machine. Replace the recipient after a reinstall and
-rotate the token if the old host is lost.
+`secrets/desktop-preferences.yaml`. The installed host's Ed25519 public key
+is enrolled only for that file. Keep its private key on the machine.
+After a reinstall, disable `preferencesEnrolled` in `preferences.nix` until
+the new public host key is verified. Convert it with ssh-to-age, replace
+`beebs_age` in `.sops.yaml`, run `sops updatekeys secrets/desktop-preferences.yaml`
+and verify the recipients before re-enabling it. Rotate the token if the old
+host is lost.
 
 sops-nix renders a Git credential file for Lauren under /run with mode 0400.
 The system Git config scopes Lauren's username and read-only credential
@@ -417,7 +417,8 @@ rtk nix run github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237 -
 - [ ] Publish or push any repository changes after a privacy review.
 - [x] Merge Homelab #1713 and encrypt the preferences token.
 - [x] Prepare the spare Apollo SSD and initialize the encrypted repository.
-- [ ] Enroll the new host, enable sync or push preferences.
+- [x] Enroll Dream PC in SOPS for the preferences token.
+- [ ] Initialize the local clone and start pushing preferences.
 - [ ] Touch Fedora, copy data, stop sessions, boot rescue media or run backups.
 - [ ] Prepare storage, run installation, change credentials or EFI, or reboot.
 - [ ] Activate or deploy, change boot priority, reconcile data or retire Fedora.

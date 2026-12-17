@@ -1,6 +1,6 @@
 { config, lib, ... }:
 let
-  preferencesEnrolled = false; # Enable after enrolling the installed host key in SOPS.
+  preferencesEnrolled = true;
 in
 {
   sops.age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
