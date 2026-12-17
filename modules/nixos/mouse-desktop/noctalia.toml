@@ -1,26 +1,26 @@
 [shell]
 polkit_agent = true
 time_format = "{:%-I:%M %p}"
-app_icon_color = "secondary"
-screen_time_colorize_icons = true
+screen_time_colorize_icons = false
+polkit_colorize_icons = false
 
 [shell.greeter_sync]
 auto_sync = true
 
 [shell.launcher]
-colorize_icons = true
+colorize_icons = false
 
 [shell.launcher.providers.panels]
 global = true
 
 [shell.window_switcher]
-colorize_icons = true
+colorize_icons = false
 
 [notification]
-colorize_icons = true
+colorize_icons = false
 
 [audio]
-colorize_icons = true
+colorize_icons = false
 
 [calendar]
 event_time_format = "%-I:%M %p"
@@ -47,7 +47,7 @@ end = ["tray", "mx", "displays", "notifications", "brightness", "nightlight", "v
 
 [dock]
 enabled = true
-colorize_icons = true
+colorize_icons = false
 position = "bottom"
 auto_hide = false
 reserve_space = true
@@ -65,10 +65,10 @@ right = "panel-toggle launcher /emo"
 
 [widget.workspaces]
 focused_color = "tertiary"
-colorize_icons = true
+colorize_icons = false
 
 [widget.tray]
-colorize_icons = true
+colorize_icons = false
 
 [widget.clock]
 format = "{:%-I:%M %p}"

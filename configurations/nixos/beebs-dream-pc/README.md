@@ -65,7 +65,7 @@ for a quarter. Drag away to float freely again.
 
 Umbriel keeps the drag area and round controls and hides the title by matching
 its text to the bar background. Window borders and active title bars use the
-primary wallpaper color, app icons use secondary, and the focused workspace
+primary wallpaper color. App icons keep their original colors. The focused workspace
 and overview badges use tertiary. GTK keeps its app tools. Restart Firefox and Thunderbird
 after deployment to pick up their native title bar preferences.
 
