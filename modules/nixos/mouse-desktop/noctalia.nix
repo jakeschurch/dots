@@ -78,6 +78,12 @@
       [colors.border]
       focused = "#{{colors.primary.default.hex_stripped}}FF"
       unfocused = "#{{colors.surface_variant.default.hex_stripped}}FF"
+
+      [colors.title_bar]
+      background = "#{{colors.surface_container.default.hex_stripped}}FF"
+      background_unfocused = "#{{colors.surface.default.hex_stripped}}FF"
+      text = "#{{colors.on_surface.default.hex_stripped}}FF"
+      text_unfocused = "#{{colors.on_surface_variant.default.hex_stripped}}FF"
     '';
     environment.systemPackages = with pkgs; [
       ddcutil

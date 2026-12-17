@@ -63,8 +63,8 @@ stays visible with 36 px icons. Click to focus a window. The pointer follows
 keyboard focus. Drag a title bar to an edge for half the screen or a corner
 for a quarter. Drag away to float freely again.
 
-Umbriel draws title bars and uses the wallpaper palette for focused and
-unfocused borders. GTK keeps its app tools. Restart Firefox and Thunderbird
+Umbriel uses the wallpaper palette for active and inactive window borders,
+title bars and title text. GTK keeps its app tools. Restart Firefox and Thunderbird
 after deployment to pick up their native title bar preferences.
 
 Scroll the brightness icon to adjust a DDC/CI monitor. Click the moon for
