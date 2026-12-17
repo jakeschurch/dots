@@ -6,7 +6,7 @@ order = ["default"]
 
 [bar.default]
 position = "top"
-thickness = 38
+thickness = 24
 scale = 1.0
 margin_edge = 14
 margin_ends = 18
