@@ -23,14 +23,14 @@ capsule = true
 widget_spacing = 6
 start = ["launcher", "desktop", "clipboard", "screen_toolkit", "meeting_bar"]
 center = ["workspaces", "clock", "media"]
-end = ["tray", "mx", "displays", "notifications", "volume", "control-center", "session"]
+end = ["tray", "mx", "displays", "notifications", "brightness", "nightlight", "volume", "control-center", "session"]
 
 [dock]
 enabled = true
 position = "bottom"
 auto_hide = false
 reserve_space = true
-icon_size = 32
+icon_size = 36
 main_axis_padding = 8
 cross_axis_padding = 1
 item_spacing = 3
@@ -86,6 +86,20 @@ bottom_left.action = "command"
 bottom_left.command = "umbriel msg workspace-toggle-show-desktop"
 bottom_right.action = "control-center"
 
+[brightness]
+enable_ddcutil = true
+
+[widget.brightness]
+peek = true
+show_when_unavailable = true
+
+[theme]
+source = "wallpaper"
+
 [theme.templates]
 enable_builtin_templates = true
 builtin_ids = ["luciole"]
+
+[theme.templates.user.umbriel-border]
+input_path = "/etc/xdg/noctalia/templates/umbriel-border.toml"
+output_path = "~/.config/umbriel/border.toml"

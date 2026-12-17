@@ -1,5 +1,5 @@
 [include.optional]
-files = ["~/.config/umbriel/outputs.toml"]
+files = ["~/.config/umbriel/outputs.toml", "~/.config/umbriel/border.toml"]
 
 [general]
 mod_key = "Super"
@@ -52,7 +52,7 @@ follows_mouse = "off"
 follows_focus = true
 
 [appearance.title_bar]
-mode = "negotiated"
+mode = "forced"
 height = 30
 buttons = ["maximize", "minimize", "close"]
 button_size = 15

@@ -37,6 +37,7 @@
     };
     programs.steam.enable = true;
     programs.firefox.enable = true;
+    programs.thunderbird.enable = true;
     xdg.mime.defaultApplications = {
       "x-scheme-handler/http" = "google-chrome.desktop";
       "x-scheme-handler/https" = "google-chrome.desktop";
@@ -48,7 +49,6 @@
     };
     environment.systemPackages = with pkgs; [
       google-chrome
-      thunderbird
       bitwarden-desktop
       spotify
       zoom-us

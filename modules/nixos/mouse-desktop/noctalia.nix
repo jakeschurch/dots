@@ -48,9 +48,12 @@
           echo "Could not reload Noctalia in the current session" >&2
       fi
     '';
-    # Match Umbriel's controls when GTK draws its own title bar.
+    hardware.i2c.enable = true;
+    programs.firefox.preferences."browser.tabs.inTitlebar" = 0;
+    programs.thunderbird.preferences."mail.tabs.drawInTitlebar" = false;
+    # Keep GTK toolbar actions while Umbriel supplies the window buttons.
     programs.dconf.profiles.user.databases = [
-      { settings."org/gnome/desktop/wm/preferences".button-layout = ":maximize,minimize,close"; }
+      { settings."org/gnome/desktop/wm/preferences".button-layout = ":"; }
     ];
     programs.noctalia = {
       enable = true;
@@ -71,7 +74,13 @@
     # Umbriel Displays writes outputs.toml but doesn't create its parent.
     systemd.user.tmpfiles.rules = [ "d %h/.config/umbriel :0700 - - -" ];
     environment.etc."xdg/noctalia/config.toml".source = ./noctalia.toml;
+    environment.etc."xdg/noctalia/templates/umbriel-border.toml".text = ''
+      [colors.border]
+      focused = "#{{colors.primary.default.hex_stripped}}FF"
+      unfocused = "#{{colors.surface_variant.default.hex_stripped}}FF"
+    '';
     environment.systemPackages = with pkgs; [
+      ddcutil
       # Use Budgie's transparent Wayland icon layer without starting a Budgie session.
       (budgie-desktop-view.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [ ./desktop-menu.patch ];

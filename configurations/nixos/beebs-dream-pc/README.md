@@ -59,9 +59,17 @@ The primary session is Umbriel 1.1.0 with Noctalia 5.8.0 and Luciole 1.2.0.
 The 46 px inset bar centers workspaces, the clock and media controls.
 The side groups include Meeting Bar, Umbriel
 Displays, clipboard history, MX Control and Screen Toolkit. The bottom dock
-stays visible with 32 px icons. Click to focus a window. The pointer follows
+stays visible with 36 px icons. Click to focus a window. The pointer follows
 keyboard focus. Drag a title bar to an edge for half the screen or a corner
 for a quarter. Drag away to float freely again.
+
+Umbriel draws title bars and uses the wallpaper palette for focused and
+unfocused borders. GTK keeps its app tools. Restart Firefox and Thunderbird
+after deployment to pick up their native title bar preferences.
+
+Scroll the brightness icon to adjust a DDC/CI monitor. Click the moon for
+scheduled Night Light or right-click to force it on. Adjust temperatures
+in Noctalia Settings → Location → Night Light.
 
 | Shortcut (Super is Cmd) | Action |
 | --- | --- |
