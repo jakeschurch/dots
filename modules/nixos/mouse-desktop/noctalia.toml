@@ -1,5 +1,12 @@
 [shell]
 polkit_agent = true
+time_format = "{:%-I:%M %p}"
+
+[calendar]
+event_time_format = "%-I:%M %p"
+
+[location]
+auto_locate = true
 
 [bar]
 order = ["default"]
@@ -34,6 +41,9 @@ show_running = true
 
 [widget.launcher.actions]
 right = "panel-toggle launcher /emo"
+
+[widget.clock]
+format = "{:%-I:%M %p}"
 
 [widget.media]
 type = "media"
