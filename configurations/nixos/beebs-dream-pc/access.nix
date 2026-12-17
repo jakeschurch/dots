@@ -2,6 +2,7 @@
 {
   users.groups.lauren.gid = 1000;
   users.groups.jake.gid = 1001;
+  users.groups.sudo = { };
   users.users = {
     lauren = {
       isNormalUser = true;
@@ -10,6 +11,8 @@
       extraGroups = [
         "networkmanager"
         "lp"
+        "wheel"
+        "sudo"
       ];
     };
     jake = {
@@ -20,7 +23,18 @@
       openssh.authorizedKeys.keyFiles = [ ./admin.pub ];
     };
   };
-  security.sudo.wheelNeedsPassword = false;
+  # Only the deploy account needs non-interactive sudo.
+  security.sudo.extraRules = [
+    {
+      users = [ "jake" ];
+      commands = [
+        {
+          command = "ALL";
+          options = [ "NOPASSWD" ];
+        }
+      ];
+    }
+  ];
   services.openssh = {
     enable = true;
     openFirewall = false;

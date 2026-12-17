@@ -24,7 +24,8 @@ modes, refresh and scale. CUPS has a Brother MFC-J480DW queue. Verify driverless
 printing or qualify a driver before switching. Wired access is essential.
 Fedora SSH uses port 22 with password authentication off. UID/GID 1000 has
 wheel, input, video and uinput access there. Keep ordinary desktop access via
-logind and Steam rules. Jake alone gets passwordless administration and trusted
+logind and Steam rules. Lauren belongs to wheel and sudo and uses her password
+for administration. Jake alone gets passwordless administration and trusted
 Nix access on the new system. Preserve Fedora's numeric ownership for both
 homes (Lauren 1000:1000, Jake 1001:1001). Confirm Apollo's public key fingerprint.
 The desktop uses DHCP on 192.168.5.11/28. Both the
