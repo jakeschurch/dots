@@ -141,6 +141,7 @@ show_when_unavailable = true
 
 [theme]
 source = "wallpaper"
+wallpaper_scheme = "faithful"
 
 [theme.templates]
 enable_builtin_templates = true
