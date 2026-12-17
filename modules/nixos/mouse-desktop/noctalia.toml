@@ -6,11 +6,17 @@ order = ["default"]
 
 [bar.default]
 position = "top"
-thickness = 52
-scale = 1.15
-start = ["launcher", "workspaces", "meeting_bar"]
-center = ["media"]
-end = ["tray", "mx", "displays", "clipboard", "screen_toolkit", "notifications", "volume", "control-center", "clock", "session", "desktop"]
+thickness = 46
+scale = 1.1
+margin_edge = 14
+margin_ends = 18
+radius = 12
+background_opacity = 0.65
+capsule = true
+widget_spacing = 6
+start = ["launcher", "desktop", "clipboard", "screen_toolkit", "meeting_bar"]
+center = ["workspaces", "clock", "media"]
+end = ["tray", "mx", "displays", "notifications", "volume", "control-center", "session"]
 
 [dock]
 enabled = true
@@ -24,7 +30,8 @@ show_running = true
 
 [widget.media]
 type = "media"
-max_length = 300.0
+max_length = 190.0
+title_scroll = "on_hover"
 
 [plugins]
 enabled = ["alexander/screen-toolkit", "gamaraan/mx-control", "prponkshe/umbriel-displays", "yuta/meeting-bar"]
