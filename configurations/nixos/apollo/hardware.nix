@@ -42,32 +42,4 @@
   };
 
   services.xserver.videoDrivers = [ "nvidia" ];
-
-  # Lock GPU to max clocks to prevent ramp-up jitter when CPU-bound.
-  # Queries supported clocks at runtime so it works across driver updates.
-  # Sleep targets re-run it after suspend/hibernate, which reset the lock.
-  systemd.services.nvidia-lock-clocks = {
-    description = "Lock NVIDIA GPU to max clocks for gaming";
-    after = [
-      "multi-user.target"
-      "suspend.target"
-      "hibernate.target"
-      "hybrid-sleep.target"
-    ];
-    wantedBy = [
-      "multi-user.target"
-      "suspend.target"
-      "hibernate.target"
-      "hybrid-sleep.target"
-    ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-    };
-    script = ''
-      smi="${config.hardware.nvidia.package.bin}/bin/nvidia-smi"
-      MAX_GFX=$($smi --query-supported-clocks=graphics --format=csv,noheader | head -1 | tr -d ' MHz')
-      $smi -lgc "$MAX_GFX"
-    '';
-  };
 }
