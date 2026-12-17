@@ -1,0 +1,82 @@
+--- a/meeting-bar/common.luau
++++ b/meeting-bar/common.luau
+@@ -51,2 +51,18 @@
+-function M.events(now, calendar, deduplicate)
+-	local snapshot = noctalia.state.get("snapshot")
++-- Keep out-of-range events out of the JSON shared by every panel and widget.
++function M.snapshot(now, events)
++	local limit = M.dayEnd(now)
++	for _ = 2, noctalia.getConfig("days") do
++		limit = M.dayEnd(limit + 1000)
++	end
++	local visible = {}
++	local earliest = noctalia.getConfig("show_past") and now - 27 * 3600000 or now
++	for _, event in ipairs(events or {}) do
++		if event.startMs < limit and event.endMs > earliest then
++			visible[#visible + 1] = event
++		end
++	end
++	return { ready = events ~= nil, events = visible, untilMs = limit, readAt = now }
++end
++
++function M.events(now, calendar, deduplicate, snapshot)
++	snapshot = snapshot or noctalia.state.get("snapshot")
+@@ -73,5 +89 @@
+-	local limit = M.dayEnd(now)
+-	for _ = 2, opts.days do
+-		limit = M.dayEnd(limit + 1000)
+-	end
+-	opts.untilMs = limit
++	opts.untilMs = snapshot.untilMs
+@@ -81,2 +93,2 @@
+-function M.nextEvent(now, meetingOnly)
+-	return model.nextEvent(M.events(now) or {}, now, noctalia.getConfig("prefer_current"), meetingOnly)
++function M.nextEvent(now, meetingOnly, snapshot)
++	return model.nextEvent(M.events(now, nil, nil, snapshot) or {}, now, noctalia.getConfig("prefer_current"), meetingOnly)
+--- a/meeting-bar/panel.luau
++++ b/meeting-bar/panel.luau
+@@ -93 +93,2 @@
+-	local calendarEvents = common.events(now, nil, false)
++	local snapshot = noctalia.state.get("snapshot")
++	local calendarEvents = common.events(now, nil, false, snapshot)
+@@ -123 +124 @@
+-	local events = common.events(now, selectedCalendar)
++	local events = common.events(now, selectedCalendar, nil, snapshot)
+@@ -221 +222 @@
+-			end, { enabled = common.nextEvent(now, true) ~= nil, variant = "primary" }),
++			end, { enabled = common.nextEvent(now, true, snapshot) ~= nil, variant = "primary" }),
+--- a/meeting-bar/service.luau
++++ b/meeting-bar/service.luau
+@@ -98 +98,2 @@
+-	noctalia.state.set("snapshot", { ready = events ~= nil, events = events or {}, readAt = now })
++	local snapshot = common.snapshot(now, events)
++	noctalia.state.set("snapshot", snapshot)
+@@ -119,0 +121,3 @@
++	if not enabled and not active and not next(snoozed) and not next(pending) then
++		return
++	end
+@@ -126 +130 @@
+-	local filtered = common.events(now) or {}
++	local filtered = common.events(now, nil, nil, snapshot) or {}
+--- a/meeting-bar/tests/behavior.lua
++++ b/meeting-bar/tests/behavior.lua
+@@ -509,0 +510,19 @@
++
++-- Large calendar histories must not cross the plugin state boundary.
++local busy = { event("ongoing", -4320, 10), event("past", -60, -10), event("tomorrow", 1440, 1450) }
++for i = 1, 2000 do
++	busy[#busy + 1] = event("old", -4320 - i, -4310 - i)
++	busy[#busy + 1] = event("later", 4320 + i, 4330 + i)
++end
++service = reset(busy)
++config.fullscreen_reminders = false
++service.update()
++check(#state.snapshot.events == 2, "Snapshot includes only ongoing and upcoming events")
++check(common.nextEvent(now).id == "ongoing", "Current meeting survives pruning")
++config.show_past = true
++service.update()
++check(#common.events(now) == 3, "Past events today remain available")
++config.days = 1
++service.update()
++check(#common.events(now) == 2, "Local midnight bounds the agenda")
++loadEntry("panel").onOpen()

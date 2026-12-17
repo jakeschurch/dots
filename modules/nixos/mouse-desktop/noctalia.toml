@@ -1,9 +1,26 @@
 [shell]
 polkit_agent = true
 time_format = "{:%-I:%M %p}"
+app_icon_color = "secondary"
+screen_time_colorize_icons = true
+
+[shell.greeter_sync]
+auto_sync = true
+
+[shell.launcher]
+colorize_icons = true
 
 [shell.launcher.providers.panels]
 global = true
+
+[shell.window_switcher]
+colorize_icons = true
+
+[notification]
+colorize_icons = true
+
+[audio]
+colorize_icons = true
 
 [calendar]
 event_time_format = "%-I:%M %p"
@@ -30,6 +47,7 @@ end = ["tray", "mx", "displays", "notifications", "brightness", "nightlight", "v
 
 [dock]
 enabled = true
+colorize_icons = true
 position = "bottom"
 auto_hide = false
 reserve_space = true
@@ -45,6 +63,13 @@ show_running = true
 [widget.launcher.actions]
 right = "panel-toggle launcher /emo"
 
+[widget.workspaces]
+focused_color = "tertiary"
+colorize_icons = true
+
+[widget.tray]
+colorize_icons = true
+
 [widget.clock]
 format = "{:%-I:%M %p}"
 
@@ -55,6 +80,22 @@ title_scroll = "on_hover"
 
 [plugins]
 enabled = ["alexander/screen-toolkit", "gamaraan/mx-control", "prponkshe/umbriel-displays", "yuta/meeting-bar"]
+
+[[plugins.source]]
+name = "official"
+kind = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+
+[[plugins.source]]
+name = "community"
+kind = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+
+# Later sources win for matching plugin IDs.
+[[plugins.source]]
+name = "desktop"
+kind = "path"
+location = "/etc/noctalia-plugins"
 
 [widget.mx]
 type = "gamaraan/mx-control:mx"

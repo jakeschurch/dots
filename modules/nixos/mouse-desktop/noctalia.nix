@@ -77,16 +77,22 @@
     # Umbriel Displays writes outputs.toml but doesn't create its parent.
     systemd.user.tmpfiles.rules = [ "d %h/.config/umbriel :0700 - - -" ];
     environment.etc."xdg/noctalia/config.toml".source = ./noctalia.toml;
+    environment.etc."noctalia-plugins".source = import ./meeting-bar.nix { inherit pkgs; };
     environment.etc."xdg/noctalia/templates/umbriel-border.toml".text = ''
       [colors.border]
       focused = "#{{colors.primary.default.hex_stripped}}FF"
       unfocused = "#{{colors.surface_variant.default.hex_stripped}}FF"
 
+      [colors.overview]
+      badge = "#{{colors.tertiary.default.hex_stripped}}FF"
+      workspace_background = "#{{colors.surface.default.hex_stripped}}FF"
+
       [colors.title_bar]
       background = "#{{colors.primary_container.default.hex_stripped}}FF"
       background_unfocused = "#{{colors.surface.default.hex_stripped}}FF"
-      text = "#{{colors.on_primary_container.default.hex_stripped}}FF"
-      text_unfocused = "#{{colors.on_surface_variant.default.hex_stripped}}FF"
+      # Umbriel 1.1 renders title glyphs even with zero alpha. Match each background.
+      text = "#{{colors.primary_container.default.hex_stripped}}FF"
+      text_unfocused = "#{{colors.surface.default.hex_stripped}}FF"
     '';
     environment.systemPackages =
       with pkgs;

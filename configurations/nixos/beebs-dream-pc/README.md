@@ -63,9 +63,17 @@ stays visible with 36 px icons. Click to focus a window. The pointer follows
 keyboard focus. Drag a title bar to an edge for half the screen or a corner
 for a quarter. Drag away to float freely again.
 
-Umbriel uses the wallpaper palette for active and inactive window borders,
-title bars and title text. GTK keeps its app tools. Restart Firefox and Thunderbird
+Umbriel keeps the drag area and round controls and hides the title by matching
+its text to the bar background. Window borders and active title bars use the
+primary wallpaper color, app icons use secondary, and the focused workspace
+and overview badges use tertiary. GTK keeps its app tools. Restart Firefox and Thunderbird
 after deployment to pick up their native title bar preferences.
+
+Noctalia syncs wallpaper, palette and display settings to the greeter. Only
+Lauren's active local session can run the appearance sync without an admin
+prompt. Login still requires a password. Choose **Sync Now** in Noctalia
+Greeter settings for an initial copy or run `noctalia msg greeter-sync` as
+Lauren. Choose wallpapers suitable for a public login screen.
 
 Scroll the brightness icon to adjust a DDC/CI monitor. Click the moon for
 scheduled Night Light or right-click to force it on. Adjust temperatures
@@ -132,6 +140,12 @@ local account ID such as `personal`, select Save and Connect and authorize
 in the browser. Meeting Bar uses Noctalia's synced calendar. Left-click
 for the agenda and right-click to join. Full-screen reminders default to
 off. Keep account details and credentials out of Git.
+
+The Nix-managed Meeting Bar overrides the community copy to keep the agenda
+snapshot within the plugin CPU budget. The build runs the upstream tests and
+a large-calendar regression test. When updating the pin in `meeting-bar.nix`,
+check whether upstream has fixed the repeated calendar reads before carrying
+the patch forward.
 
 Screen Toolkit uses Noctalia capture and local Tesseract for English OCR.
 Translation, image search and sharing can send data to external services.
