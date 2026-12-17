@@ -53,7 +53,10 @@
     programs.thunderbird.preferences."mail.tabs.drawInTitlebar" = false;
     # Keep GTK toolbar actions while Umbriel supplies the window buttons.
     programs.dconf.profiles.user.databases = [
-      { settings."org/gnome/desktop/wm/preferences".button-layout = ":"; }
+      {
+        settings."org/gnome/desktop/wm/preferences".button-layout = ":";
+        locks = [ "/org/gnome/desktop/wm/preferences/button-layout" ];
+      }
     ];
     programs.noctalia = {
       enable = true;
