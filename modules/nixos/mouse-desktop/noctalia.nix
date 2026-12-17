@@ -12,6 +12,24 @@
   config = lib.mkIf config.profiles.noctalia.enable {
     services.displayManager.noctalia-greeter = {
       enable = true;
+      settings = {
+        appearance = {
+          scheme = "Synced";
+          hide_logo = true;
+          scheme_selector_position = "hidden";
+          corner_radius_scale = 1.25;
+          wallpaper = {
+            blur = 0.07;
+            tint = 0.2;
+          };
+        };
+        clock = {
+          enabled = true;
+          position = "top-center";
+          time_format = "{:%-I:%M %p}";
+          date_format = "%A, %b %-d";
+        };
+      };
       extraArgs = [
         "--"
         "--session"
