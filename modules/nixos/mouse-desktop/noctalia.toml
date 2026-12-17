@@ -28,6 +28,9 @@ show_dots = true
 pinned = ["dev.noctalia.luciole", "google-chrome", "steam", "firefox"]
 show_running = true
 
+[widget.launcher.actions]
+right = "panel-toggle launcher /emo"
+
 [widget.media]
 type = "media"
 max_length = 190.0

@@ -68,6 +68,7 @@ for a quarter. Drag away to float freely again.
 | Shortcut (Super is Cmd) | Action |
 | --- | --- |
 | Super | Launcher |
+| Super+Period | Emoji picker (also right-click the launcher) |
 | Super+Shift+/ | Shortcut sheet |
 | Super+Up / Super+Shift+Up | Workspace overview / window spread |
 | Super+1–9 / Super+Shift+1–9 | Select a workspace / move the window and follow it |

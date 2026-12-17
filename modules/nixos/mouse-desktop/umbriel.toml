@@ -11,6 +11,7 @@ mode = "stacking"
 
 [keybinds]
 "Mod" = "spawn noctalia msg panel-toggle launcher"
+"Mod+Period" = "spawn noctalia msg panel-toggle launcher /emo"
 "Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+L" = "spawn noctalia msg session lock"
