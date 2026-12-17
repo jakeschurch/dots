@@ -28,6 +28,7 @@ start = [
 ]
 center = [ "workspaces", "minimized", "dictation", "clock", "media" ]
 end = [
+  "bongocat",
   "github_prs",
   "github_activity",
   "screen_toolkit",
@@ -94,6 +95,11 @@ hide_when_zero = true
 type = "alexmnrs/github-activity:activity"
 display_mode = "icon_only"
 
+[widget.bongocat]
+type = "noctalia/bongocat:cat"
+audio_spectrum = true
+tappy_mode = true
+
 [widget.screen_toolkit]
 type = "alexander/screen-toolkit:widget"
 
@@ -159,12 +165,13 @@ mode = "dark"
 enable_ddcutil = true
 
 # ── Plugins ───────────────────────────────────────────────────────────────────
-# Code comes from the built-in `community` git source; Noctalia clones and
-# exports it under ~/.local/state/noctalia/plugins/. Runtime deps live in
+# Code comes from the built-in official and community git sources.
+# Noctalia exports it under ~/.local/state/noctalia/plugins/. Runtime deps live in
 # configurations/nixos/apollo/hyprland.nix (+ solaar in the dev python env).
 
 [plugins]
 enabled = [
+  "noctalia/bongocat",
   "jakeschurch/agents",
   "jakeschurch/voxtype",
   "alexmnrs/github-activity",
