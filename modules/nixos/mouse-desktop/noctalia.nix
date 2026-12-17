@@ -26,13 +26,24 @@
     programs.umbriel.enable = true;
     # Match Umbriel's controls when GTK draws its own title bar.
     programs.dconf.profiles.user.databases = [
-      { settings."org/gnome/desktop/wm/preferences".button-layout = ":minimize,maximize,close"; }
+      { settings."org/gnome/desktop/wm/preferences".button-layout = ":maximize,minimize,close"; }
     ];
     programs.noctalia = {
       enable = true;
       recommendedServices.enable = true;
     };
-    environment.etc."xdg/umbriel/config.toml".source = ./umbriel.toml;
+    environment.etc."xdg/umbriel/config.toml".text =
+      let
+        palette = import ../../data/gruvbox.nix;
+      in
+      builtins.readFile ./umbriel.toml
+      + ''
+
+        [colors.title_bar]
+        maximize = "${palette.bright_green}"
+        minimize = "${palette.bright_yellow}"
+        close = "${palette.bright_red}"
+      '';
     # Umbriel Displays writes outputs.toml but doesn't create its parent.
     systemd.user.tmpfiles.rules = [ "d %h/.config/umbriel :0700 - - -" ];
     environment.etc."xdg/noctalia/config.toml".source = ./noctalia.toml;
