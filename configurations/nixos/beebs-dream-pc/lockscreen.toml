@@ -15,7 +15,7 @@ cx = 960.0
 cy = 160.0
 box_width = 290.0
 box_height = 68.0
-settings = { format = "{:%-I:%M %p}", center_text = true, background = false, font_family = "TeX Gyre Adventor", color = "on_surface_variant", shadow = false }
+settings = { format = "{:%-I:%M %p}", center_text = true, background = false, font_family = "TeX Gyre Adventor", color = "on_surface_variant", shadow = true }
 
 [lockscreen_widgets.widget.clock_date]
 type = "clock"
@@ -24,7 +24,7 @@ cx = 960.0
 cy = 212.0
 box_width = 230.0
 box_height = 26.0
-settings = { format = "%A, %b %-d", center_text = true, background = false, font_family = "TeX Gyre Adventor", color = "on_surface_variant", shadow = false }
+settings = { format = "%A, %b %-d", center_text = true, background = false, font_family = "TeX Gyre Adventor", color = "on_surface_variant", shadow = true }
 
 [lockscreen_widgets.widget.avatar]
 type = "button"
