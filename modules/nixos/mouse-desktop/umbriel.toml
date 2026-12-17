@@ -49,9 +49,27 @@ follows_mouse = "off"
 follows_focus = true
 
 [appearance.title_bar]
-mode = "on"
-buttons = ["minimize", "maximize", "close"]
+mode = "negotiated"
+height = 36
+font = "Sans Medium 10"
+button_size = 26
+button_gap = 5
 button_glyph = "always"
+button_glyph_size = 12
+button_glyph_stroke = 1.5
+button_background = false
+
+[colors.title_bar]
+background = "#202139FF"
+background_unfocused = "#28293AFF"
+text = "#F5F4FFFF"
+text_unfocused = "#C5C4D5FF"
+minimize_glyph = "#ECEBF7FF"
+maximize_glyph = "#ECEBF7FF"
+close_glyph = "#ECEBF7FF"
+minimize_glyph_hover = "#FFE89EFF"
+maximize_glyph_hover = "#FFE89EFF"
+close_glyph_hover = "#FF9494FF"
 
 [animation.windows_in]
 scale = 0.96

@@ -24,6 +24,10 @@
     security.pam.services.greetd.enableGnomeKeyring = true;
     hardware.logitech.wireless.enable = true;
     programs.umbriel.enable = true;
+    # Match Umbriel's controls when GTK draws its own title bar.
+    programs.dconf.profiles.user.databases = [
+      { settings."org/gnome/desktop/wm/preferences".button-layout = ":minimize,maximize,close"; }
+    ];
     programs.noctalia = {
       enable = true;
       recommendedServices.enable = true;
