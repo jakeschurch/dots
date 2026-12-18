@@ -182,6 +182,7 @@ in
 
               cmd-equal = "balance-sizes";
               cmd-minus = "flatten-workspace-tree";
+              cmd-shift-v = "layout tiles vertical";
 
               cmd-shift-h = "move left --boundaries all-monitors-outer-frame";
               cmd-shift-j = "move down --boundaries all-monitors-outer-frame";
@@ -219,6 +220,7 @@ in
               cmd-p = "mode powermenu";
 
               cmd-o = "mode app";
+              cmd-comma = "exec-and-forget open -a \"Notion Calendar\"";
             };
           };
 
