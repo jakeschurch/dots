@@ -4,8 +4,9 @@ Desktop profiles (including Apollo and the MacBook) poll GitHub every minute via
 `gh api`, using the active github.com account. Run `gh auth login` on each machine
 if needed, then apply the dotfiles with `nix run path:.`.
 
-Notifies for newly authored PRs, other people's conversation/inline comments, and
-submitted reviews on authored PRs, including closed PRs. The initial run starts
+Notifies when someone submits a review on a PR you authored (including closed
+PRs), requests your review directly, or @mentions you directly in an issue or PR.
+Team review requests and team mentions do not notify. The initial run starts
 quietly; subsequent runs catch up after sleep or network failures. It does not
 mark GitHub notifications as read. Clicking a notification opens its exact PR,
 comment, or review URL in your default browser.

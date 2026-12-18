@@ -59,39 +59,85 @@ class NotifierTest(unittest.TestCase):
             notifier.poll(self.path, LATER)
         self.assertEqual(self.path.read_text(), before)
 
-    def test_events_include_all_pages_ignore_self_and_pending_reviews(self):
-        pr = {
-            "id": 1,
-            "number": 2,
-            "created_at": NOW,
-            "title": "title",
-            "repository_url": "https://api.github.com/repos/org/repo",
-            "html_url": "url",
-        }
+    def test_events_are_reviews_direct_requests_and_direct_mentions(self):
+        def pr(number, author="jake"):
+            return {
+                "id": number,
+                "number": number,
+                "created_at": NOW,
+                "title": "title",
+                "body": "",
+                "user": {"login": author},
+                "pull_request": {},
+                "repository_url": "https://api.github.com/repos/org/repo",
+                "html_url": "url",
+            }
 
-        def comment(i, login="other", **extra):
+        def text(i, login="other", body="", **extra):
             return {
                 "id": i,
                 "user": {"login": login},
                 "created_at": LATER,
+                "body": body,
                 "html_url": "url",
                 **extra,
             }
 
-        self.api.side_effect = [
-            [{"incomplete_results": False, "total_count": 1, "items": [pr]}],
-            [
-                [
-                    comment(5, state="APPROVED", submitted_at=LATER),
-                    comment(6, state="PENDING", submitted_at=None),
+        def found(*items):
+            return [
+                {"incomplete_results": False, "total_count": len(items), "items": items}
+            ]
+
+        def api(endpoint, **params):
+            query = params.get("q", "")
+            if query.startswith("is:pr author:jake"):
+                return found(pr(1))
+            if "user-review-requested:jake" in query:
+                return found(pr(2, "other"))
+            if query.startswith("mentions:jake"):
+                return found(pr(3, "other") | {"body": "cc @Jake"})
+            if endpoint == "repos/org/repo/pulls/1/reviews":
+                return [
+                    [text(5, state="CHANGES_REQUESTED", submitted_at=LATER)],
+                    [
+                        text(6, state="PENDING", submitted_at=None),
+                        text(7, "JAKE", state="COMMENTED", submitted_at=LATER),
+                    ],
                 ]
-            ],
-            [[comment(1), comment(2, "JAKE")], [comment(3)]],
-            [[comment(4, pull_request_review_id=5)]],
-        ]
+            if endpoint.endswith("/timeline"):
+                request = {"event": "review_requested", "created_at": LATER}
+                return [
+                    [
+                        request | {"id": 8, "requested_reviewer": {"login": "Jake"}},
+                        request | {"id": 9, "requested_team": {"slug": "platform"}},
+                        {"event": "commented", "id": 10, "created_at": LATER},
+                    ]
+                ]
+            if endpoint == "repos/org/repo/issues/3/comments":
+                return [
+                    [
+                        text(11, body="ping @jake."),
+                        text(12, body="@org/jake and @jake-bot and a@jake"),
+                        text(13, "jake", body="@jake"),
+                    ]
+                ]
+            if endpoint == "repos/org/repo/pulls/3/comments":
+                return [[text(14, body="(@jake)")]]
+            if endpoint == "repos/org/repo/pulls/3/reviews":
+                return [[text(15, body="@jake", created_at=None, submitted_at=LATER)]]
+            raise AssertionError(endpoint)
+
+        self.api.side_effect = api
         self.assertEqual(
             [event[0] for event in notifier.events("jake", NOW)],
-            ["pr:1", "review:5", "comment:1", "comment:3", "inline:4"],
+            [
+                "review:5",
+                "request:8",
+                "mention:body:3",
+                "mention:comment:11",
+                "mention:inline:14",
+                "mention:review:15",
+            ],
         )
 
     def test_incomplete_search_does_not_advance(self):
@@ -100,68 +146,6 @@ class NotifierTest(unittest.TestCase):
         ]
         with self.assertRaises(RuntimeError):
             list(notifier.events("jake", NOW))
-
-    def test_drafted_inline_comments_notify_on_submission_and_later_replies(self):
-        submitted = "2026-11-30T12:10:00Z"
-        replied = "2026-11-30T12:11:00Z"
-        notifier.save(
-            self.path,
-            {
-                "login": "jake",
-                "baseline": "2026-11-30T11:00:00Z",
-                "cursor": "2026-11-30T12:09:00Z",
-                "seen": {},
-            },
-        )
-        pr = {
-            "id": 1,
-            "number": 1,
-            "created_at": "2026-11-30T10:00:00Z",
-            "title": "title",
-            "html_url": "url",
-            "repository_url": "https://api.github.com/repos/org/repo",
-        }
-        review = {
-            "id": 2,
-            "user": {"login": "reviewer"},
-            "submitted_at": submitted,
-            "state": "COMMENTED",
-            "html_url": "url",
-        }
-        comments = [
-            {
-                "id": i,
-                "user": {"login": "reviewer"},
-                "created_at": when,
-                "pull_request_review_id": 2,
-                "html_url": "url",
-            }
-            for i, when in [(3, NOW), (4, replied)]
-        ]
-
-        def api(endpoint, **params):
-            if endpoint == "user":
-                return [{"login": "jake"}]
-            if endpoint == "search/issues":
-                return [{"incomplete_results": False, "total_count": 1, "items": [pr]}]
-            if endpoint.endswith("/reviews"):
-                return [[review]]
-            if "/pulls/" in endpoint:
-                return [comments]
-            return [[]]
-
-        self.api.side_effect = api
-        notifier.poll(self.path, replied)
-        notifier.poll(self.path, replied)
-        self.assertEqual(self.notify.call_count, 3)
-        self.assertEqual(
-            json.loads(self.path.read_text())["seen"],
-            {
-                "review:2": submitted,
-                "inline:3": submitted,
-                "inline:4": replied,
-            },
-        )
 
     def test_linux_notification_escapes_literal_markup(self):
         self.notify_patch.stop()
