@@ -34,6 +34,7 @@
       "notion-calendar"
       "postman"
       "raycast"
+      "rex-app"
       "spotify"
       # "steam"
       "yubico-authenticator"
