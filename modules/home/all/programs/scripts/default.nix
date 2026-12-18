@@ -194,6 +194,20 @@ let
 in
 {
   home.packages = [
+    pkgs.nh
+    (pkgs.writeShellApplication {
+      name = "nh-pick";
+      runtimeInputs = [
+        pkgs.nh
+        jq
+        pkgs.fzf
+      ];
+      text = ''
+        nh search packages --json --limit 100 "$@" \
+          | jq -r '.results[] | [.package_attr_name, .package_pversion, .package_description] | @tsv' \
+          | fzf --prompt='Nix package> ' --delimiter='\t' --accept-nth=1
+      '';
+    })
     parse-aws-config
     aws-login
     fg-commit-wrapper
