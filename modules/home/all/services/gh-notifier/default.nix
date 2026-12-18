@@ -19,6 +19,13 @@ let
       pkgs.systemd
     ];
     text = ''
+      ${lib.optionalString isDarwin ''
+        # launchd never rotates StandardErrorPath: keep the log plus one old copy, ~1 MB each.
+        log="$HOME/Library/Logs/gh-notifier.log"
+        if [ -f "$log" ] && [ "$(wc -c <"$log")" -gt 1048576 ]; then
+          mv -f "$log" "$log.1"
+        fi
+      ''}
       exec ${pkgs.python3}/bin/python3 ${./notifier.py} "$@"
     '';
   };
