@@ -36,6 +36,7 @@ conform.setup({
     tf = { "terraform_fmt" },
     hcl = { "terragrunt_hclfmt" },
     sql = { "sqlfluff" },
+    lean = { "lean" },
   },
 
   default_format_opts = {

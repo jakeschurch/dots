@@ -98,6 +98,7 @@ return {
   },
   expert = {},
   hls = {},
+  leanls = {},
   dockerls = {},
   bashls = {},
   terraformls = {
