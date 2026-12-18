@@ -84,4 +84,5 @@
       zsh
     ]
   ))
+  (pkgs.neovimUtils.grammarToPlugin pkgs.tree-sitter-lean)
 ]

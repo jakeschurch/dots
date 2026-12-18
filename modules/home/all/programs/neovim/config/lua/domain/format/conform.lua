@@ -9,6 +9,7 @@ conform.setup({
     sh = { "shfmt" },
     bash = { "shfmt" },
     lua = { "stylua" },
+    lean = { "lean-fmt" },
     c = { "clang_format" },
     cpp = { "clang_format" },
     nix = { "nixfmt" },
@@ -36,7 +37,6 @@ conform.setup({
     tf = { "terraform_fmt" },
     hcl = { "terragrunt_hclfmt" },
     sql = { "sqlfluff" },
-    lean = { "lean" },
   },
 
   default_format_opts = {
@@ -45,6 +45,15 @@ conform.setup({
   },
 
   formatters = {
+    ["lean-fmt"] = {
+      command = "lean-fmt",
+      args = { "format", "--stdin-filename", "$FILENAME", "-" },
+      cwd = require("conform.util").root_file({
+        "lakefile.toml",
+        "lakefile.lean",
+      }),
+      require_cwd = true,
+    },
     -- mdformat enables every installed extension and code formatter by
     -- default; naming them explicitly takes one flag per name and errors out.
     mdformat = {
