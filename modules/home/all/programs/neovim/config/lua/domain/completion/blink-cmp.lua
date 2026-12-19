@@ -19,9 +19,6 @@ local config = {
 
   snippets = {
     preset = "luasnip",
-    expand = function(snip)
-      require("luasnip").lsp_expand(snip)
-    end,
   },
 
   sources = {
@@ -54,6 +51,7 @@ local config = {
     providers = {
       snippets = {
         score_offset = 5,
+        opts = { use_label_description = true },
       },
 
       emoji = {
@@ -132,7 +130,7 @@ local config = {
     },
     menu = {
       auto_show = true,
-      border = "single",
+      border = "rounded",
       draw = {
         treesitter = { "lsp" },
         columns = {
@@ -166,7 +164,7 @@ local config = {
       auto_show = true,
       auto_show_delay_ms = 250,
       window = {
-        max_width = 50,
+        max_width = 60,
         border = "rounded",
         scrollbar = false,
         direction_priority = {

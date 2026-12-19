@@ -14,7 +14,6 @@ let
     getPkgs pkgs';
 
   nvimPlugins = import ./nvim-plugins.nix { inherit pkgs; };
-  nvimPkgSrc = lib.concatLines (map (x: "vim.opt.runtimepath:append(\"${x.src}\")") nvimPlugins);
 in
 {
   home.packages = extraPkgs;
@@ -23,17 +22,12 @@ in
     # Use stable while the pinned nightly fails its Tree-sitter fold test.
     package = pkgs.neovim-unwrapped;
     enable = true;
-    extraLuaPackages =
-      ps: with ps; [
-        magick
-      ];
     extraPackages = with pkgs; [
       imagemagick
       vscode-langservers-extracted
     ];
     defaultEditor = true;
     initLua = ''
-      ${nvimPkgSrc}
       vim.g.gruvbox_palette = ${lib.generators.toLua { } gruvbox}
       ${builtins.readFile ./init.lua}
     '';

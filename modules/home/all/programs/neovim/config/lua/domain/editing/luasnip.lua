@@ -1,7 +1,5 @@
 local ls = require("luasnip")
 
--- Without this the `snippetType = "autosnippet"` snippets below are registered
--- but never fire.
 ls.setup({
   enable_autosnippets = true,
 })
@@ -17,7 +15,6 @@ vim.keymap.set({ "i", "s" }, "<C-K>", function()
 end, { silent = true })
 
 local s = ls.snippet
-local t = ls.text_node
 local f = ls.function_node
 
 local function gen_date_snippets()
@@ -47,12 +44,11 @@ local function gen_date_snippets()
       snippets,
       s({
         trig = "@" .. target_date:gsub(" ", "-"),
-        snippetType = "autosnippet",
+        wordTrig = false,
       }, {
-        t(""),
-        f(function(_, _, _)
+        f(function()
           return vim.fn.trim(
-            vim.fn.system([[date -d ']] .. target_date .. [[' +'%Y-%m-%d']])
+            vim.fn.system({ "date", "-d", target_date, "+%Y-%m-%d" })
           )
         end, {}),
       })
@@ -63,4 +59,24 @@ local function gen_date_snippets()
 end
 
 -- Snippets
-ls.add_snippets("all", gen_date_snippets())
+ls.add_snippets("all", gen_date_snippets(), { type = "autosnippets" })
+
+local parse = ls.parser.parse_snippet
+local auto = { type = "autosnippets" }
+ls.add_snippets("rust", { parse("@doc", "/// $0") }, auto)
+ls.add_snippets("elixir", { parse("@doc", '@doc """\n$0\n"""') }, auto)
+ls.add_snippets("go", { parse("@err", "if err != nil {\n\t$0\n}") }, auto)
+ls.add_snippets(
+  "nix",
+  { parse("@inherit", "inherit (${1:source}) ${2:attribute};$0") },
+  auto
+)
+ls.add_snippets("markdown", { parse("@task", "- [ ] $0") }, auto)
+ls.add_snippets("all", {
+  s(
+    "@now",
+    f(function()
+      return os.date("%Y-%m-%d %H:%M:%S")
+    end, {})
+  ),
+}, auto)

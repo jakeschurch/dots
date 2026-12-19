@@ -1,4 +1,6 @@
 vim.lsp.log.set_level("warn")
+-- Keep Tree-sitter colors stable when language servers attach.
+vim.lsp.semantic_tokens.enable(false)
 
 vim.diagnostic.config({
   virtual_text = false,

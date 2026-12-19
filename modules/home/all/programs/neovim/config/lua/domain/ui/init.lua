@@ -3,6 +3,5 @@ return {
   first = { "gruvbox", "pills" },
   lazy = {
     colorizer = true,
-    image = true,
   },
 }

@@ -24,9 +24,16 @@ require("noice").setup({
   commands = {
     history = {},
   },
+  views = {
+    hover = {
+      size = { width = "auto", max_width = 60 },
+      win_options = { breakindent = false, showbreak = "NONE" },
+    },
+    notify = { backend = "snacks" },
+  },
   lsp = {
     hover = { enabled = true },
-    signature = { enabled = true },
+    signature = { enabled = true, auto_open = { enabled = false } },
     progress = {
       enabled = true,
       format = "lsp_progress",
@@ -37,7 +44,6 @@ require("noice").setup({
     override = {
       ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
       ["vim.lsp.util.stylize_markdown"] = true,
-      ["cmp.entry.get_documentation"] = true,
     },
   },
   presets = {
@@ -45,7 +51,7 @@ require("noice").setup({
     command_palette = false,
     long_message_to_split = true,
     inc_rename = false,
-    lsp_doc_border = false,
+    lsp_doc_border = true,
   },
   routes = {
     {
@@ -89,16 +95,12 @@ require("noice").setup({
       opts = { skip = true },
     },
     {
-      filter = { event = "lsp", kind = "progress" },
-      view = "mini",
-    },
-    {
       filter = {
         event = "lsp",
         kind = "progress",
         cond = function(msg)
           local client = vim.tbl_get(msg.opts, "progress", "client")
-          return client == "rust-analyzer" or client == "gopls"
+          return client == "rust_analyzer" or client == "gopls"
         end,
       },
       opts = { skip = true },

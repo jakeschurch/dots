@@ -1,5 +1,1 @@
-return {
-  lazy = {
-    luasnip = "InsertEnter",
-  },
-}
+return {}

@@ -11,5 +11,4 @@ with pkgs.vimPlugins;
   which-key-nvim
   nvim-colorizer-lua
   rainbow-delimiters-nvim
-  image-nvim
 ]
