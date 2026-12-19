@@ -3,24 +3,24 @@
   stdenv,
   fetchFromGitHub,
   lean4,
+  nix-update-script,
 }:
-stdenv.mkDerivation {
+stdenv.mkDerivation (finalAttrs: {
   pname = "lean-fmt";
-  inherit (lean4) version;
+  version = "4.35.0";
 
-  # The formatter loads .olean files from the matching Lean toolchain.
-  src =
-    assert lean4.version == "4.35.0";
-    fetchFromGitHub {
-      owner = "jcreinhold";
-      repo = "lean-fmt";
-      rev = "57c2390e5c27afd4e89ff1c7e497bcee6c69addd";
-      hash = "sha256-PP2HT4uzHaD/k1ZULF0xS4Rz1vRiq+JH8RZ7TMpQrag=";
-    };
+  src = fetchFromGitHub {
+    owner = "jcreinhold";
+    repo = "lean-fmt";
+    rev = "v${finalAttrs.version}";
+    hash = "sha256-jIgeAE5km36uFre/EPymroFNSt2ixM7v7qrM13QBD7g=";
+  };
 
   nativeBuildInputs = [ lean4 ];
   buildPhase = ''
     runHook preBuild
+    # The formatter loads .olean files from the matching Lean toolchain.
+    test "$(cat lean-toolchain)" = "leanprover/lean4:v${lean4.version}"
     lake build lean-fmt
     runHook postBuild
   '';
@@ -30,6 +30,10 @@ stdenv.mkDerivation {
     runHook postInstall
   '';
 
+  passthru.updateScript = nix-update-script {
+    extraArgs = [ "--version-regex=^v(${lib.escapeRegex lean4.version}(?:-fmt\\.[0-9]+)?)$" ];
+  };
+
   meta = {
     description = "Formatter and linter for Lean 4";
     homepage = "https://github.com/jcreinhold/lean-fmt";
@@ -37,4 +41,4 @@ stdenv.mkDerivation {
     mainProgram = "lean-fmt";
     platforms = lean4.meta.platforms;
   };
-}
+})
