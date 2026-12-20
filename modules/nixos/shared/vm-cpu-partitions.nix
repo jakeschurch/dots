@@ -5,6 +5,8 @@ let
   slice = "system-microvm.slice";
 in
 {
+  imports = [ ../vm-cpu-metrics ];
+
   assertions = [
     {
       assertion = lib.length cpus == lib.length (lib.unique cpus);
