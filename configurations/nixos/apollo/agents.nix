@@ -1,7 +1,25 @@
-_: {
+{ lib, pkgs, ... }:
+let
+  codex = lib.getExe' pkgs.codex-bin "codex";
+in
+{
   # 2026-11-12: only new agent launches enter agents.slice. Existing sessions
   # keep their current cgroup until relaunched after Apollo's system/HM switch.
   home-manager.users.jake.programs.agent-scope.enable = true;
+
+  users.users.jake.linger = true;
+  home-manager.users.jake.systemd.user.services.codex-remote-control = {
+    Unit.Description = "Codex app server with Remote Control";
+    Install.WantedBy = [ "default.target" ];
+    Service = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      Slice = "agents.slice";
+      # An explicit bootstrap can replace the daemon serving open terminals.
+      ExecStartPre = "${codex} app-server daemon enable-remote-control";
+      ExecStart = "${codex} app-server daemon start";
+    };
+  };
 
   # Delegate=yes is reported as a boolean even when only selected controllers
   # are delegated. Apollo currently has cpu/memory/pids but no io; name io
