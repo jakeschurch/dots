@@ -10,6 +10,8 @@ from pathlib import Path
 
 schemes = {"BreezeLight", "BreezeDark", "BreezeClassic"}
 actions = {"None", "ShowDesktop", "ApplicationLauncher", "KRunner"}
+with Path(__file__).with_name("noctalia.toml").open("rb") as defaults:
+    plugins = set(tomllib.load(defaults)["plugins"]["enabled"])
 apps = {
     "dev.noctalia.luciole",
     "google-chrome",
@@ -27,9 +29,10 @@ apps = {
 }
 allowed = {
     "noctalia": {
-        "theme": {"mode": {"light", "dark"}},
+        "theme": {"mode": {"light", "dark", "auto"}},
         "bar.default": {"position": {"top", "bottom", "left", "right"}},
         "hot_corners": {"enabled": bool, "delay_ms": range(2001)},
+        "plugins": {"enabled": list},
         "dock": {"pinned": list},
         "widget.taskbar": {"pinned": list},
         **{
@@ -76,8 +79,13 @@ def select(data):
                         if not isinstance(value, list) or not all(
                             isinstance(v, str) for v in value
                         ):
-                            raise ValueError("Invalid app pins")
-                        value = [v for v in value if v.removesuffix(".desktop") in apps]
+                            raise ValueError("Invalid preference list")
+                        if section == "plugins":
+                            value = [v for v in value if v in plugins]
+                        else:
+                            value = [
+                                v for v in value if v.removesuffix(".desktop") in apps
+                            ]
                     elif choices is bool:
                         if not isinstance(value, bool):
                             raise ValueError("Invalid switch")

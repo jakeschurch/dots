@@ -150,9 +150,11 @@ the patch forward.
 
 Screen Toolkit uses Noctalia capture and local Tesseract for English OCR.
 Translation, image search and sharing can send data to external services.
-If new plugins are enabled but missing after a deploy, run
-`noctalia msg plugins update community` in the session to load their files.
-Noctalia can also override these system defaults with local settings.
+Noctalia's saved plugin list overrides the entire system list. Check
+`noctalia msg plugins list` after a deploy. If Cursor is disabled, run
+`noctalia msg plugins enable vn1k/cursor` in the session, then open Cursor
+Themes from the launcher. If the plugin is missing from the list, run
+`noctalia msg plugins update community` first.
 Verify Luciole colors, readable scaling, light/dark settings and session portals.
 Review pinned [Umbriel examples](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/examples/config.toml),
 [Noctalia settings](https://github.com/noctalia-dev/noctalia/blob/v5.8.0/docs/user/configuration/index.mdx)
@@ -208,7 +210,10 @@ a running desktop. Test an offline cycle and rejected push before enabling.
 
 The allowlist covers selected sections in ~/.config/{kdeglobals,kwinrc},
 ~/.local/state/noctalia/settings.toml and ~/.config/luciole/settings.toml.
-Noctalia corner switches, delay and reviewed dock and taskbar app IDs can round-trip.
+Noctalia corner switches, delay, reviewed dock and taskbar app IDs and enabled
+plugin IDs from `modules/nixos/mouse-desktop/noctalia.toml` can round-trip.
+This includes Cursor. Plugin settings and the selected cursor theme stay local.
+The timer only exports. Restore reads the snapshot on a fresh profile.
 Keep custom commands, wallpaper paths, accent palettes, other pins, monitor IDs,
 per-folder views, Plasma layout and icon positions in encrypted backup.
 Review ~/.config/plasma-org.kde.plasma.desktop-appletsrc and kwinoutputconfig.json

@@ -21,7 +21,7 @@ let
       test "$(git branch --show-current)" = main
       exec 9>.git/preferences.lock
       flock -n 9 || exit 0
-      python3 ${./preferences.py} export
+      python3 ${./.}/preferences.py export
       git add -- desktop.json
       if ! git diff --cached --quiet -- desktop.json; then
         git -c user.name=Desktop -c user.email=desktop@localhost commit -m "Update desktop preferences" -- desktop.json
