@@ -16,6 +16,7 @@ let
   mayastorPlpDevice = "/dev/apollovg/mayastor-plp";
   mayastorPlpDeviceUnit = "${utils.escapeSystemdPath mayastorPlpDevice}.device";
   s4510Device = config.disko.devices.disk.s4510.device;
+  s4510DeviceUnit = "${utils.escapeSystemdPath s4510Device}.device";
   peer = clusterData.hosts.artemis;
   microvmCompat = {
     disabledModules = [
@@ -303,7 +304,9 @@ in
     # Resolve the S4510 controller on each boot since MSI numbers can move.
     s4510-irq = {
       wantedBy = [ "multi-user.target" ];
-      after = [ "${utils.escapeSystemdPath s4510Device}.device" ];
+      requires = [ s4510DeviceUnit ];
+      after = [ s4510DeviceUnit ];
+      before = [ "microvm@k3s-server-1.service" ];
       serviceConfig.Type = "oneshot";
       script = ''
         test "$(cat /sys/devices/system/cpu/cpu15/topology/thread_siblings_list)" = 15,31
