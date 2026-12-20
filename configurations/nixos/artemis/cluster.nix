@@ -293,6 +293,7 @@ in
       mac = "02:00:00:00:00:23";
       vsockCid = 23;
       vcpu = 40;
+      performance.diskQueues = 8;
       cpuSet = l3Groups (lib.range 3 7);
       mem = 54784;
       disk = 200;
@@ -322,6 +323,7 @@ in
       vsockCid = 24;
       # Server-7 takes group 2 and 12 GiB from worker-5.
       vcpu = 32;
+      performance.diskQueues = 8;
       cpuSet = l3Groups (lib.range 8 11);
       mem = 42496;
       disk = 200;
@@ -364,6 +366,7 @@ in
       mac = "02:00:00:00:00:25";
       vsockCid = 25;
       vcpu = 32; # unchanged: four groups, see worker-4
+      performance.diskQueues = 8;
       cpuSet = l3Groups (lib.range 12 15);
       mem = 54784;
       disk = 200;
