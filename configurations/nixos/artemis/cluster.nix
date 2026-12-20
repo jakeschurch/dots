@@ -213,7 +213,6 @@ in
       ip = "192.168.101.13";
       mac = "02:00:00:00:00:13";
       vsockCid = 13;
-      readinessVsockPort = 9013;
       # 6 vCPU: 4 ran load ~9.5 (>2x oversubscribed) post-12G bump; host
       # has 128 cores, plenty of headroom.
       vcpu = 6;
@@ -238,7 +237,6 @@ in
       ip = "192.168.101.16";
       mac = "02:00:00:00:00:16";
       vsockCid = 16;
-      readinessVsockPort = 9016;
       vcpu = 6;
       cpuSet = l3Groups [ 2 ];
       mem = 12288;
@@ -274,7 +272,6 @@ in
       ip = "192.168.101.23";
       mac = "02:00:00:00:00:23";
       vsockCid = 23;
-      readinessVsockPort = 9023;
       vcpu = 40;
       cpuSet = l3Groups (lib.range 3 7);
       mem = 54784;
@@ -303,7 +300,6 @@ in
       ip = "192.168.101.24";
       mac = "02:00:00:00:00:24";
       vsockCid = 24;
-      readinessVsockPort = 9024;
       # Server-7 takes group 2 and 12 GiB from worker-5.
       vcpu = 32;
       cpuSet = l3Groups (lib.range 8 11);
@@ -347,7 +343,6 @@ in
       ip = "192.168.101.25";
       mac = "02:00:00:00:00:25";
       vsockCid = 25;
-      readinessVsockPort = 9025;
       vcpu = 32; # unchanged: four groups, see worker-4
       cpuSet = l3Groups (lib.range 12 15);
       mem = 54784;
@@ -364,34 +359,6 @@ in
         largeWorkerCapacity
         { boot.kernelParams = [ "hugepages=1024" ]; }
       ];
-    };
-  };
-
-  microvm.vms = {
-    # Rolling restart: DISTINCT priorities so a host rebuild restarts VMs one
-    # tier at a time, each gated on the prior tier's vsock readiness
-    # (microvm-readiness-signal → kubelet healthz). Same priority = parallel,
-    # which bounced all workers at once (kyverno admission outage 2026-06-17).
-    # Artemis holds two of three voters. A full reboot loses quorum.
-    k3s-worker-4 = {
-      restartPriority = 0;
-      restartTimeout = 300;
-    };
-    k3s-worker-5 = {
-      restartPriority = 1;
-      restartTimeout = 300;
-    };
-    k3s-worker-6 = {
-      restartPriority = 2;
-      restartTimeout = 300;
-    };
-    k3s-server-7 = {
-      restartPriority = 3;
-      restartTimeout = 300;
-    };
-    k3s-server-4 = {
-      restartPriority = 4;
-      restartTimeout = 300;
     };
   };
 

@@ -178,7 +178,6 @@ in
       mac = "02:00:00:00:00:10";
       initial = true;
       vsockCid = 10;
-      readinessVsockPort = 9010;
       vcpu = 4; # bumped from 2: etcd raft consensus was hitting CPU scheduling jitter at 2 vCPU (2026-05-04)
       cpuSet = cores 8 9;
       # 12 -> 16 GiB (2026-11-12, margo-0u0.3): control-plane memory headroom.
@@ -212,7 +211,6 @@ in
       ip = "192.168.100.20";
       mac = "02:00:00:00:00:20";
       vsockCid = 20;
-      readinessVsockPort = 9020;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = cores 4 7;
       mem = 31592;
@@ -240,7 +238,6 @@ in
       ip = "192.168.100.21";
       mac = "02:00:00:00:00:21";
       vsockCid = 21;
-      readinessVsockPort = 9021;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = cores 10 13;
       mem = 31592;
@@ -276,27 +273,6 @@ in
       ];
       # GPU passthrough (vLLM) parked during 2-worker rebuild; re-add via
       # passthroughDevices = [{ bus = "pci"; path = "0000:0c:00.0"; }];
-    };
-  };
-
-  # Tier-based rolling restarts enforced via systemd dependencies.
-  # Workers restart first (drain workloads), non-initial servers next,
-  # initial server (etcd bootstrap) last. Readiness gate is the guest's
-  # microvm-readiness-signal.service connecting via vsock (port auto-wired
-  # from services.k3s-cluster.vms.<name>.readinessVsockPort).
-  microvm.vms = {
-    # Give each guest its own restart tier so the workers roll separately.
-    k3s-worker-1 = {
-      restartPriority = 0;
-      restartTimeout = 300;
-    };
-    k3s-worker-2 = {
-      restartPriority = 1;
-      restartTimeout = 300;
-    };
-    k3s-server-1 = {
-      restartPriority = 2;
-      restartTimeout = 300;
     };
   };
 
