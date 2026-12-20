@@ -835,18 +835,17 @@
         "spectrum": "spectrum"
       },
       "locked": {
-        "lastModified": 1794415489,
-        "narHash": "sha256-AAet8DsxWMwewfnEYs5peCbukVzdY6WhY28gsi7IyWw=",
-        "ref": "foundry",
-        "rev": "a382c259c2ddfd17680741053893dc766c25290b",
-        "revCount": 1239,
-        "type": "git",
-        "url": "https://git.jakeschurch.com/jake/microvm.nix.git"
+        "lastModified": 1797609489,
+        "narHash": "sha256-H2MTAnCg0ecyRrriZ/UvtreedaiS6qh+MiV72o62284=",
+        "owner": "microvm-nix",
+        "repo": "microvm.nix",
+        "rev": "030f2256cafaefee7b3545829b563a4ac86244dc",
+        "type": "github"
       },
       "original": {
-        "ref": "foundry",
-        "type": "git",
-        "url": "https://git.jakeschurch.com/jake/microvm.nix.git"
+        "owner": "microvm-nix",
+        "repo": "microvm.nix",
+        "type": "github"
       }
     },
     "multiverse": {
@@ -1812,11 +1811,11 @@
       },
       "locked": {
         "dir": "vmetal",
-        "lastModified": 1797762482,
-        "narHash": "sha256-w/EvH1eKFHZQdJ+2KfW4Wb8MEDqmHgpAuTpXSw1Cw58=",
+        "lastModified": 1797764564,
+        "narHash": "sha256-8S/1hAKCDDE97L6psxo3JaFlg7pA0yHSXopqWQvSx6k=",
         "ref": "v1",
-        "rev": "ade2764fbe049d654d093b9ad3938588f8088359",
-        "revCount": 9496,
+        "rev": "c007d3d6ce581549964ae47a8276f97ae6b7018c",
+        "revCount": 9500,
         "type": "git",
         "url": "https://git.jakeschurch.com/jake/homelab"
       },
