@@ -28,7 +28,6 @@ start = [
 ]
 center = [ "workspaces", "minimized", "dictation", "clock", "media" ]
 end = [
-  "bongocat",
   "github_prs",
   "github_activity",
   "screen_toolkit",
@@ -94,11 +93,6 @@ hide_when_zero = true
 [widget.github_activity]
 type = "alexmnrs/github-activity:activity"
 display_mode = "icon_only"
-
-[widget.bongocat]
-type = "noctalia/bongocat:cat"
-audio_spectrum = true
-tappy_mode = true
 
 [widget.screen_toolkit]
 type = "alexander/screen-toolkit:widget"
@@ -171,7 +165,6 @@ enable_ddcutil = true
 
 [plugins]
 enabled = [
-  "noctalia/bongocat",
   "jakeschurch/agents",
   "jakeschurch/voxtype",
   "alexmnrs/github-activity",
