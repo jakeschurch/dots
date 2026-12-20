@@ -35,15 +35,21 @@ in
   nix.settings.trusted-substituters = lib.mkForce (cachesData.urls apolloCaches);
   nix.settings.trusted-public-keys = lib.mkForce (cachesData.keys apolloCaches);
 
-  # Weekly batch TRIM of host btrfs subvols (/, /nix, /home) so freed SSD
-  # blocks return to the FTL. This is now the SOLE TRIM path: the continuous
-  # `discard=async` mount option was dropped from disko-config.nix because it
-  # fed freed extents into the btrfs commit path and, under nix-gc + snapshot
-  # churn, stretched commits to 250s+ (blocking journald past its watchdog).
-  # Batch fstrim keeps trims off the commit critical path. NOTE: this does NOT
-  # shrink the microvm raw images (/var/lib/microvms/*.img) — those only reclaim
-  # when the *guest* issues discard through virtio-blk, configured in the vmetal
-  # k3s-cluster module (guest-side fstrim), not here.
+  # Restic starts at 03:00 and Sunday's prune at 04:00. Order catch-up
+  # jobs too, so GC waits when either service is still starting.
+  nix.gc.dates = "06:15";
+  systemd.services.nix-gc.after = [
+    "restic-backups-home.service"
+    "restic-prune-home.service"
+  ];
+  nix.optimise = {
+    automatic = true;
+    dates = [ "Wed *-*-* 07:15:00" ];
+    persistent = false;
+  };
+  systemd.services.nix-optimise.after = [ "nix-gc.service" ];
+
+  # Btrfs uses nodiscard. VM images also need TRIM inside the guest.
   services.fstrim.enable = true;
 
   # Backstop for btrfs commit stalls: if a transaction commit ever overruns
@@ -51,9 +57,8 @@ in
   # service watchdog then SIGABRTs journald, dumping a core and losing the log
   # window — the collateral damage that produced 138 coredumps here. Raising the
   # watchdog to 6min lets journald ride out a slow commit instead of aborting.
-  # This does NOT fix commit latency (the discard=async removal above does) —
-  # it only stops the crash-on-stall feedback loop. Watch `max_commit_ms` in
-  # /sys/fs/btrfs/<uuid>/commit_stats to confirm commits stay low.
+  # Monitor max_commit_ms in /sys/fs/btrfs/<uuid>/commit_stats. Commits
+  # previously exceeded 250s during GC and snapshot churn.
   systemd.services.systemd-journald.serviceConfig.WatchdogSec = "6min";
 
   # Disabled after another 990 PRO controller failure during the 2026-10-14
@@ -128,7 +133,7 @@ in
     pruneOpts = [ ];
   };
 
-  # restic shares nvme0n1 with the k3s server images (etcd WAL). kyber ignores
+  # restic shares nvme0n1 with the k3s system images. kyber ignores
   # IOSchedulingClass, so the bandwidth/IOPS caps (blk-throttle) and IOWeight
   # (iocost, below) are what actually bound it; CPU idle/nice also apply.
   systemd.services.restic-backups-home = {

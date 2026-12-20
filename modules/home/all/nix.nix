@@ -2,6 +2,7 @@
   flake,
   pkgs,
   config,
+  osConfig ? { },
   lib,
   ...
 }:
@@ -44,9 +45,10 @@ in
       # itself, like fetchurl FODs.
       fallback = true;
 
-      cores = 0;
-      max-jobs = "auto";
-      max-substitution-jobs = 40;
+      # Keep client-side concurrency in sync with the daemon.
+      cores = osConfig.nix.settings.cores or 0;
+      max-jobs = osConfig.nix.settings.max-jobs or "auto";
+      max-substitution-jobs = osConfig.nix.settings.max-substitution-jobs or 40;
       sandbox = if pkgs.stdenv.hostPlatform.isDarwin then false else "relaxed";
       sandbox-fallback = true;
 

@@ -83,6 +83,7 @@ _: {
   disko.devices.lvm_vg.artemisvg = {
     type = "lvm_vg";
     lvs.etcd.size = "24G";
+    lvs.etcd-server-7.size = "24G";
     lvs.mayastor-plp.size = "1T";
     lvs.garage-data.size = "512G";
   };
@@ -133,6 +134,7 @@ _: {
             type = "filesystem";
             format = "btrfs";
             mountpoint = "/snapshots-archive";
+            mountOptions = [ "nodiscard" ];
             extraArgs = [
               "-L"
               "snapshots-archive"
@@ -151,10 +153,12 @@ _: {
               "single"
             ];
             mountpoint = "/partition-root";
+            mountOptions = [ "nodiscard" ];
             subvolumes = {
               "/" = {
                 mountpoint = "/";
                 mountOptions = [
+                  "nodiscard"
                   "noatime"
                   "space_cache=v2"
                   "commit=30"
@@ -163,18 +167,20 @@ _: {
               "/var/log" = {
                 mountOptions = [
                   "noatime"
-                  "discard=async"
+                  "nodiscard"
                   "space_cache=v2"
                 ];
               };
               "/.snapshots" = {
                 mountOptions = [
+                  "nodiscard"
                   "noatime"
                   "space_cache=v2"
                 ];
               };
               "/home" = {
                 mountOptions = [
+                  "nodiscard"
                   "compress=zstd"
                   "noatime"
                   "space_cache=v2"
@@ -185,7 +191,7 @@ _: {
                 mountOptions = [
                   "compress=zstd"
                   "noatime"
-                  "discard=async"
+                  "nodiscard"
                   "space_cache=v2"
                 ];
               };
@@ -193,7 +199,7 @@ _: {
                 mountOptions = [
                   "compress=zstd"
                   "noatime"
-                  "discard=async"
+                  "nodiscard"
                   "space_cache=v2"
                 ];
               };

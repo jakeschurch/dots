@@ -4,6 +4,13 @@
 { pkgs, ... }:
 {
   boot = {
+    # Cache desktop swap in at most ~3.8 GiB of RAM. Guest RAM cannot swap.
+    zswap = {
+      enable = true;
+      compressor = "lz4";
+      maxPoolPercent = 3;
+    };
+
     plymouth = {
       enable = true;
       theme = "lone";

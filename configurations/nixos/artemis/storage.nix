@@ -72,13 +72,8 @@ let
       ];
     }
   ) writableImages;
-  # The single NVMe that holds everything latency-sensitive on artemis: the
-  # etcd voter's disks (k3s-server-4 on ext4 /var/lib/microvms = nvme0n1p4;
-  # server-5/6 were removed 2026-11-11, margo-0u0.115), the worker-4/5/6
-  # rancher/kata/mayastor-pool images, swap and the host root. Resolved by
-  # by-id (same path as disko-config.nix) so a future second NVMe cannot shift
-  # the nvme0n1 name under us. The cold-wN worker disks are LVs on the WD HDD
-  # (coldvg) and are not governed by this.
+  # The 980 PRO holds the host root, swap and guest images. Both voters
+  # keep etcd on separate LVs on the enterprise NVMe (see cluster.nix).
   nvmeById = "/dev/disk/by-id/nvme-Samsung_SSD_980_PRO_2TB_S6B0NL0TC03605L_1";
   majMin = ''$(cat "/sys/class/block/$(basename "$(readlink -f ${nvmeById})")/dev")'';
 in
@@ -91,11 +86,19 @@ in
     "h ${dir} - - - - +C"
   ]) imageDirs;
 
+  services.fstrim.enable = true;
+  home-manager.users.jake.nix.gc.automatic = lib.mkForce false;
+  nix.optimise = {
+    automatic = true;
+    dates = [ "Tue *-*-* 05:15:00" ];
+    persistent = false;
+  };
+
   # Weekly scrub of "/" reads the whole ~1.2 TiB btrfs partition, which carries
   # /microvm-disks (worker images; held server-5/6 etcd until 2026-11-11).
   # It used to fire Mon 00:00, 42 min
   # before fstrim.timer (Mon ~00:42), with no rate limit: an unthrottled
-  # full-device read on the disk the etcd voters fsync against. apollo's 990 PRO
+  # full-device read on the guest image disk. apollo's 990 PRO
   # also hung its controller twice under scrub (apollo/storage.nix), so keep the
   # scrub but move it to a quiet window away from fstrim and cap it with
   # btrfs's own per-device scrub_speed_max (the limit option); IOSchedulingClass
@@ -132,7 +135,7 @@ in
 
   # blk-iocost on the 980 PRO so cgroup IOWeight (k3s-server-* = 1000, see
   # cluster.nix) is honoured under kyber. Without a controller, io.weight is a
-  # no-op and the etcd voters queue behind worker/mayastor IO on equal terms.
+  # no-op and the server images compete equally with worker IO.
   #
   # Baseline, 2026-11-10 07:20 EST, 10s /sys/block/nvme0n1/stat delta, iocost
   # off, all 6 VMs up:
@@ -182,6 +185,7 @@ in
   # (259:0 at the time of writing). Re-enable: systemctl start iocost-nvme.
   # Permanently: delete this unit (or wantedBy = [ ]) and switch.
   systemd.services = nocowServices // {
+    nix-optimise.after = [ "nix-gc.service" ];
     iocost-nvme = {
       description = "Enable blk-iocost QoS on the 980 PRO (nvme0n1)";
       wantedBy = [ "multi-user.target" ];

@@ -34,6 +34,7 @@
               content = {
                 mountpoint = "/partition-root";
                 type = "btrfs";
+                mountOptions = [ "nodiscard" ];
                 extraArgs = [
                   "-f"
                   # Add metadata duplication for better corruption resistance
@@ -47,16 +48,12 @@
                 # variation was cosmetic and misleading. space_cache=v2 dropped
                 # (kernel default since 5.15).
                 #
-                # discard=async removed: it queued freed extents into the commit
-                # path, and under this box's delete-heavy load (nix-gc mass store
-                # deletes, hourly btrbk snapshot rotation) that inflated btrfs
-                # transaction commits to 250s+ — long enough to block journald's
-                # fsync/ftruncate past its 3min watchdog (138 coredumps). TRIM is
-                # now handled solely by the weekly services.fstrim batch (see
-                # storage.nix), which keeps trims out of the commit critical path.
+                # Since Linux 6.2, omitting discard still enables async TRIM
+                # on supported devices. Use the weekly fstrim timer instead.
                 subvolumes =
                   let
                     btrfsMountOptions = [
+                      "nodiscard"
                       "compress=zstd"
                       "noatime"
                       "commit=30"
@@ -137,6 +134,7 @@
                 format = "btrfs";
                 mountpoint = "/mnt/snapshots-backup";
                 mountOptions = [
+                  "nodiscard"
                   "noatime"
                   "compress=zstd"
                   "space_cache=v2"
@@ -195,14 +193,13 @@
       lvs.mayastor-plp = {
         size = "450G";
       };
-      # 2026-11-19: k3s-server-1/2 etcd disk images (cluster.nix etcdDisk.
-      # imagePath), on the S4510 for power-loss-protected fsyncs. Created by
+      # Server-1's etcd image and the retired server-2 image share this
+      # S4510 LV for power-loss-protected fsyncs. Created by
       # hand right after mayastor-w1 (part1 PE 238466-240897, 2432 x 4 MiB):
       # lvcreate -n etcd -l 2432 apollovg <part1>:238466-240897, then
       # mkfs.xfs -L etcd-disks. Holds two 4 GiB zero-filled images plus the
       # 10% free that etcd-disk-prepare insists on. nofail: a missing S4510
-      # must not stop the host booting; microvm@k3s-server-{1,2} require
-      # this mount, so the servers fail to start instead.
+      # must not stop the host booting. Only server-1 requires this mount.
       lvs.etcd = {
         size = "9728M";
         content = {

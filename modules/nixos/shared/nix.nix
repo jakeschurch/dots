@@ -11,6 +11,7 @@ let
   inherit (inputs) self;
 
   cachesData = import ../../data/caches.nix;
+  clusterHost = config.services.k3s-cluster.enable or false;
 in
 {
   sops.secrets.netrc = {
@@ -69,11 +70,13 @@ in
 
     settings = {
       fallback = true;
-      auto-optimise-store = true;
-      cores = 0;
-      max-jobs = "auto";
+      # Both VM hosts give nix-daemon eight logical CPUs. Do deduplication
+      # on a timer so it doesn't compete with builds and substitutions.
+      auto-optimise-store = !clusterHost;
+      cores = if clusterHost then 4 else 0;
+      max-jobs = if clusterHost then 2 else "auto";
       http-connections = 25;
-      max-substitution-jobs = 40;
+      max-substitution-jobs = if clusterHost then 8 else 40;
       sandbox = "relaxed";
       sandbox-fallback = lib.mkForce true;
 

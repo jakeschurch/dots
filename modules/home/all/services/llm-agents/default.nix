@@ -91,7 +91,7 @@ in
         IOAccounting = true;
         IOWeight = 20;
         CPUWeight = 20;
-        MemoryHigh = "16G";
+        MemoryHigh = "12G";
         # Soft limits only: MemoryMax remains unset.
       };
     };
