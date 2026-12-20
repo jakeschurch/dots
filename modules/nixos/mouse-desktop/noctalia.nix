@@ -93,7 +93,11 @@
         close = "${palette.bright_red}"
       '';
     # Umbriel Displays writes outputs.toml but doesn't create its parent.
-    systemd.user.tmpfiles.rules = [ "d %h/.config/umbriel :0700 - - -" ];
+    systemd.user.tmpfiles.rules = [
+      "d %h/.config/umbriel :0700 - - -"
+      # Cursor edits a writable user config. Seed only missing files and inherit system defaults.
+      ''f %h/.config/umbriel/config.toml 0600 - - - include.files = ["/etc/xdg/umbriel/config.toml"]''
+    ];
     environment.etc."xdg/noctalia/config.toml".source = ./noctalia.toml;
     environment.etc."noctalia-plugins".source = import ./meeting-bar.nix { inherit pkgs; };
     environment.etc."xdg/noctalia/templates/umbriel-border.toml".text = ''
@@ -127,7 +131,10 @@
         kdePackages.konsole
         xdg-user-dirs
         adwaita-icon-theme
-        (import ../../../lib/pythonWithSolaar.nix pkgs (_: [ ]))
+        (import ../../../lib/pythonWithSolaar.nix pkgs (ps: [
+          (win2xcur.override { python3Packages = ps; })
+        ]))
+        zenity
         git
         # Screen Toolkit uses Noctalia's own capture and annotation APIs.
         slurp

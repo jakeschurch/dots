@@ -81,7 +81,7 @@ max_length = 190.0
 title_scroll = "on_hover"
 
 [plugins]
-enabled = ["alexander/screen-toolkit", "gamaraan/mx-control", "prponkshe/umbriel-displays", "yuta/meeting-bar"]
+enabled = ["alexander/screen-toolkit", "gamaraan/mx-control", "prponkshe/umbriel-displays", "vn1k/cursor", "yuta/meeting-bar"]
 
 [[plugins.source]]
 name = "official"

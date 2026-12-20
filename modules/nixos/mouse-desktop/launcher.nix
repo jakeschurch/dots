@@ -59,6 +59,10 @@ in
     "qr code"
     "record screen"
   ] "panel-open alexander/screen-toolkit:panel")
+  (shortcut "cursor" "Cursor Themes" "input-mouse" [
+    "pointer"
+    "mouse"
+  ] "panel-open vn1k/cursor:manager")
   (shortcut "appearance" "Appearance" "preferences-system" [
     "theme"
     "colors"
