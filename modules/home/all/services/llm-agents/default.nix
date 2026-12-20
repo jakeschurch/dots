@@ -49,19 +49,11 @@ let
     else
       llmAgents.agent-deck;
 
-  # Keep using the Nix-pinned CLI without daemon-managed updates in ~/.codex.
-  codex = pkgs.symlinkJoin {
-    name = "codex-${pkgs.codex-bin.version}";
-    paths = [ pkgs.codex-bin ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      wrapProgram $out/bin/codex --add-flags "--no-daemon -c tui.vim_mode_default=true"
-    '';
-  };
+  codex = pkgs.codex-bin;
 
   codex-alt = pkgs.writeShellScriptBin "codex-alt" ''
     export CODEX_HOME="$HOME/.codex-alt"
-    exec ${lib.getExe' codex "codex"} "$@"
+    exec ${lib.getExe' codex "codex"} --no-daemon -c tui.vim_mode_default=true "$@"
   '';
 
   activatePlugins = pkgs.callPackage ./plugins.nix {
