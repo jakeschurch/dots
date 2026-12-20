@@ -51,6 +51,12 @@
     xcursor-pro
   ];
   services.displayManager.noctalia-greeter.passwordlessSyncUsers = [ "lauren" ];
+  environment.etc."xdg/noctalia/idle.toml".text = ''
+    [idle.behavior.suspend]
+    enabled = true
+    timeout = 1800
+    action = "lock_and_suspend"
+  '';
   environment.etc."xdg/noctalia/lockscreen.toml".source = ./lockscreen.toml;
   environment.etc."xdg/noctalia/wallpaper.toml".text = ''
     [wallpaper.default]
