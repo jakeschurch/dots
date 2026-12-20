@@ -84,6 +84,8 @@ let
   };
 in
 {
+  imports = [ ../../../modules/nixos/shared/vm-cpu-partitions.nix ];
+
   # 188.5 GiB usable (MemTotal 197669332 kB, 2026-11-11). Guest RAM is a
   # shared memfd with no free page reporting, so every guest eventually pins
   # its whole allocation on the host (server-4: 9.7G resident + 2.5G swapped
@@ -393,13 +395,6 @@ in
     };
   };
 
-  # Host CPU isolation (margo-0u0.87; replaces the CPUAffinity pins of
-  # foundrybox-oh4q.4, which were not L3-aligned and gave each 34-vCPU worker
-  # 28 threads). The cpusets are services.k3s-cluster.vms.<name>.cpuSet above
-  # (AllowedCPUs=, whole L3 groups via l3Groups); the system-microvm and
-  # virtiofsd slice weights (CPUWeight/IOWeight 1000) come from vmetal's
-  # k3s-cluster module. Nothing else is fenced: host units may run anywhere
-  # and yield by weight, and L3 group 0 is left to them.
   systemd.services = {
     # These two workers share the enterprise NVMe with both voters.
     "microvm@k3s-worker-4" = plpWorkerService garageDataDevice;
