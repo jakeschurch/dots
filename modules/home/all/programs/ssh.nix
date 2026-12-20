@@ -13,6 +13,11 @@
     enableDefaultConfig = false;
 
     settings = {
+      "artemis" = {
+        Port = 22222;
+        IdentityAgent = lib.mkIf osConfig.profiles.desktop.enable "~/.bitwarden-ssh-agent.sock";
+      };
+
       "linux-builder" = {
         Hostname = "localhost";
         Port = 31022;
