@@ -10,14 +10,13 @@ let
   clusterData = import ../../../modules/data/cluster.nix;
   k3sPkgs = flake.inputs.nixpkgs-k3s.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   self = clusterData.hosts.apollo;
-  # Host CPU isolation (margo-0u0.87). apollo is a Ryzen 9 5950X: CCD0 =
-  # cores 0-7 + SMT siblings 16-23, CCD1 = cores 8-15 + 24-31 (one L3 per
-  # CCD, one NUMA node). Reserve two whole cores on CCD1 for the voter.
-  etcdCpus = lib.range 8 9 ++ lib.range 24 25;
-  workerCpus = lib.subtractLists etcdCpus (lib.range 0 31);
+  # Keep both SMT siblings together. Host cores 0-3 and 14-15 include
+  # core 15, where a worker vCPU previously stalled SATA completions.
+  cores = first: last: lib.range first last ++ lib.range (first + 16) (last + 16);
   mayastorPlpDevice = "/dev/apollovg/mayastor-plp";
   mayastorPlpDeviceUnit = "${utils.escapeSystemdPath mayastorPlpDevice}.device";
   s4510Device = config.disko.devices.disk.s4510.device;
+  s4510DeviceUnit = "${utils.escapeSystemdPath s4510Device}.device";
   peer = clusterData.hosts.artemis;
   microvmCompat = {
     disabledModules = [
@@ -49,6 +48,8 @@ let
   };
 in
 {
+  imports = [ ../../../modules/nixos/shared/vm-cpu-partitions.nix ];
+
   # Keep 32 GiB of the host's measured 125.7 GiB outside the guests.
   # Workers had over 18 GiB available while the desktop was paging.
   # Reserve another 4 GiB per worker on the host without ballooning.
@@ -179,7 +180,7 @@ in
       vsockCid = 10;
       readinessVsockPort = 9010;
       vcpu = 4; # bumped from 2: etcd raft consensus was hitting CPU scheduling jitter at 2 vCPU (2026-05-04)
-      cpuSet = etcdCpus;
+      cpuSet = cores 8 9;
       # 12 -> 16 GiB (2026-11-12, margo-0u0.3): control-plane memory headroom.
       # Takes effect on this VM's next restart; see the host budget above.
       mem = 16384;
@@ -213,7 +214,7 @@ in
       vsockCid = 20;
       readinessVsockPort = 9020;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
-      cpuSet = workerCpus; # float, off the etcd cores
+      cpuSet = cores 4 7;
       mem = 31592;
       disk = 100;
       extraLabels = [
@@ -241,7 +242,7 @@ in
       vsockCid = 21;
       readinessVsockPort = 9021;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
-      cpuSet = workerCpus; # float, off the etcd cores
+      cpuSet = cores 10 13;
       mem = 31592;
       disk = 100;
       dataDisk = 250;
@@ -299,10 +300,26 @@ in
     };
   };
 
-  # Host CPU isolation (margo-0u0.87; replaces the CPUAffinity pins of
-  # foundrybox-oh4q.4). The cpusets are services.k3s-cluster.vms.<name>.cpuSet
-  # above. Host services and the desktop can still use the voter cores.
   systemd.services = {
+    # Resolve the S4510 controller on each boot since MSI numbers can move.
+    s4510-irq = {
+      wantedBy = [ "multi-user.target" ];
+      requires = [ s4510DeviceUnit ];
+      after = [ s4510DeviceUnit ];
+      before = [ "microvm@k3s-server-1.service" ];
+      serviceConfig.Type = "oneshot";
+      script = ''
+        test "$(cat /sys/devices/system/cpu/cpu15/topology/thread_siblings_list)" = 15,31
+        disk=$(readlink -e ${lib.escapeShellArg s4510Device})
+        controller=$(readlink -e "/sys/class/block/''${disk##*/}/device/../../../..")
+        test "$(readlink -e "$controller/driver")" = /sys/bus/pci/drivers/ahci
+        for irq in "$controller"/msi_irqs/*; do
+          test -f "$irq"
+          echo 15 > "/proc/irq/''${irq##*/}/smp_affinity_list"
+          test "$(cat "/proc/irq/''${irq##*/}/effective_affinity_list")" = 15
+        done
+      '';
+    };
     # Give control-plane VMs higher IO priority and prefer workers for OOM kills.
     "microvm@k3s-server-1".serviceConfig = {
       IOWeight = 1000;
@@ -336,12 +353,8 @@ in
     nix-daemon.serviceConfig = {
       CPUWeight = 50;
       IOWeight = 50;
-      # Builds (the daemon and its build children) stay on CCD1's non-etcd
-      # threads: off the etcd cores (8-11,24-27) and off CCD0, where the
-      # desktop and most worker time land. apollo has no VM-free threads
-      # (workers float on everything but etcd's cores); SCHED_IDLE below lets
-      # a worker vCPU preempt a build here at once. (margo-0u0.87)
-      AllowedCPUs = "12-15,28-31";
+      # Keep builds on the host side of CCD0, away from SATA completions.
+      AllowedCPUs = "0-3,16-19";
     };
   };
   # CPUWeight only divides contended CPU time; it does not stop a vCPU thread
