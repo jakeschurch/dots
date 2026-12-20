@@ -79,12 +79,12 @@
       name = "k3s-server-1";
     }
     {
-      ip = "192.168.100.11";
-      name = "k3s-server-2";
-    }
-    {
       ip = "192.168.101.13";
       name = "k3s-server-4";
+    }
+    {
+      ip = "192.168.101.16";
+      name = "k3s-server-7";
     }
   ];
 }

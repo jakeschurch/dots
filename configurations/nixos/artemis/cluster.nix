@@ -10,6 +10,10 @@ let
   mayastorPlpDevice = "/dev/artemisvg/mayastor-plp";
   garageDataDevice = "/dev/artemisvg/garage-data";
   plpNvme = config.disko.devices.disk.plp.device;
+  voterResources = {
+    IOWeight = 1000;
+    OOMScoreAdjust = -500;
+  };
   plpWorkerService =
     device:
     let
@@ -35,12 +39,8 @@ let
   # 64+4g..64+4g+3 (lscpu -e=CPU,CORE,CACHE, 2026-11-11). Every VM gets whole
   # groups, so no guest shares an L3 or an SMT pair with another, and group 0
   # (CPU 0: housekeeping, IRQs, virtiofsd, nix-daemon) stays the host's.
-  # Layout since 2026-11-11 (server-5/6 removed, margo-0u0.115): group 1
-  # server-4, 3-7 worker-4, 2+8-11 worker-5, 12-15 worker-6. worker-4/6 sit
-  # inside one NPS2 half (cores 0-31 / 32-63); worker-5 straddles (group 2 is
-  # in the low half). 5+5+4+1 groups cannot all fit one half each (low half has
-  # 6 free groups after server-4), and the host runs NPS1 (one NUMA node), so
-  # the straddle costs locality only, not a remote-memory penalty.
+  # Server-4 and server-7 own groups 1 and 2. Workers 4, 5 and 6
+  # own groups 3-7, 8-11 and 12-15 respectively.
   l3Groups = lib.concatMap (
     g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3)
   );
@@ -143,13 +143,8 @@ in
     # an unprivileged target and the remote systemctl goes through sudo.
     peerHosts.apollo.ssh = "-p ${toString peer.sshPort} jake@${peer.lanIp}";
 
-    # UPGRADE WINDOW (k3s 1.35 -> 1.37, opened 2026-09-21). With this true a
-    # single switch bounces every changed VM on this host at once: on artemis
-    # that is three of five etcd voters, on apollo both Mayastor replica
-    # holders. False lets `nixos-rebuild switch` stage the new closures and
-    # leaves every restart to `k3s-upgrade-roll`, which goes one node at a
-    # time and gates on etcd + DiskPool health. Set back to true (or delete
-    # the line) once the cluster is on its target version.
+    # Roll guests individually with k3s-upgrade-roll. Restarting both Artemis
+    # voters together would take down the Kubernetes API.
     restartVmsOnSwitch = false;
 
     # Kubernetes version for every VM in this cluster, from the narrow
@@ -208,11 +203,8 @@ in
 
     inherit (clusterData) sshKeys;
 
-    # Non-initial server: the only artemis etcd voter (margo-0u0.115, 2026-11-11).
-    # etcd is 3 members: server-1/2 on apollo + this one. artemis's consumer
-    # 980 PRO fsyncs at 71-77ms vs apollo's 23ms, so the commit majority stays
-    # on apollo. server-5/6 were removed from etcd and deleted here; an apollo
-    # reboot now takes the API down (2 of 3 voters), an artemis reboot does not.
+    # The two Artemis voters use separate raw LVs on the enterprise NVMe.
+    # Keep both up during Apollo maintenance and roll them sequentially.
     vms.k3s-server-4 = {
       extraModules = [ microvmCompat ];
       role = "server";
@@ -234,6 +226,26 @@ in
       etcdDisk = {
         enable = true;
         device = "/dev/artemisvg/etcd";
+        sizeGiB = 24;
+      };
+    };
+
+    vms.k3s-server-7 = {
+      extraModules = [ microvmCompat ];
+      role = "server";
+      ip = "192.168.101.16";
+      mac = "02:00:00:00:00:16";
+      vsockCid = 16;
+      readinessVsockPort = 9016;
+      vcpu = 6;
+      cpuSet = l3Groups [ 2 ];
+      mem = 12288;
+      disk = 40;
+      rancherImagePath = "/var/lib/microvms/k3s-server-7/k3s-server-7-rancher.img";
+      nixStoreOverlayGiB = 8;
+      etcdDisk = {
+        enable = true;
+        device = "/dev/artemisvg/etcd-server-7";
         sizeGiB = 24;
       };
     };
@@ -261,13 +273,6 @@ in
       mac = "02:00:00:00:00:23";
       vsockCid = 23;
       readinessVsockPort = 9023;
-      # vCPU = threads of its whole L3 groups (margo-0u0.87: never more vCPUs
-      # than threads). 32→40 on 2026-11-11: group 3 (freed by server-5/6)
-      # joins groups 4-7. Guest vCPUs total 6+40+40+32 = 118 on the 120
-      # threads of groups 1-15; group 0 stays the host's. Takes effect on the
-      # VM's next restart. The static CPU manager refuses a cpu_manager_state
-      # written for 32 CPUs, so delete it before that restart (see the
-      # rebalance runbook / the vmetal guard).
       vcpu = 40;
       cpuSet = l3Groups (lib.range 3 7);
       mem = 54784;
@@ -297,9 +302,10 @@ in
       mac = "02:00:00:00:00:24";
       vsockCid = 24;
       readinessVsockPort = 9024;
-      vcpu = 40; # 32→40: group 2 (freed by server-5/6) + 8-11, see worker-4
-      cpuSet = l3Groups ([ 2 ] ++ lib.range 8 11);
-      mem = 54784;
+      # Server-7 takes group 2 and 12 GiB from worker-5.
+      vcpu = 32;
+      cpuSet = l3Groups (lib.range 8 11);
+      mem = 42496;
       disk = 200;
       rancherImagePath = "/microvm-disks/k3s-worker-5/k3s-worker-5-rancher.img";
       mayastorPoolGiB = 16; # warm metadata pool (NVMe)
@@ -364,9 +370,7 @@ in
     # tier at a time, each gated on the prior tier's vsock readiness
     # (microvm-readiness-signal → kubelet healthz). Same priority = parallel,
     # which bounced all workers at once (kyverno admission outage 2026-06-17).
-    # Workers first (no etcd impact), then the etcd server. artemis holds 1 of
-    # 3 voters since 2026-11-11 (margo-0u0.115), so a full host reboot here
-    # keeps quorum on apollo.
+    # Artemis holds two of three voters. A full reboot loses quorum.
     k3s-worker-4 = {
       restartPriority = 0;
       restartTimeout = 300;
@@ -379,8 +383,12 @@ in
       restartPriority = 2;
       restartTimeout = 300;
     };
-    k3s-server-4 = {
+    k3s-server-7 = {
       restartPriority = 3;
+      restartTimeout = 300;
+    };
+    k3s-server-4 = {
+      restartPriority = 4;
       restartTimeout = 300;
     };
   };
@@ -393,23 +401,13 @@ in
   # k3s-cluster module. Nothing else is fenced: host units may run anywhere
   # and yield by weight, and L3 group 0 is left to them.
   systemd.services = {
-    # Both workers share the enterprise NVMe with the etcd voter.
+    # These two workers share the enterprise NVMe with both voters.
     "microvm@k3s-worker-4" = plpWorkerService garageDataDevice;
     "microvm@k3s-worker-5" = plpWorkerService mayastorPlpDevice;
 
-    # IOWeight=1000 (workers keep the default 100): the etcd voter gets a 10:1 IO
-    # edge over the workers on the shared 980 PRO. Only enforced because
-    # iocost is on for nvme0n1 (storage.nix); applies on daemon-reload.
-    #
-    # OOMScoreAdjust=-500 (2026-11-11, owner): guests cannot swap
-    # (MemorySwapMax=0 below), so a real host overcommit OOM-kills a whole
-    # VM. Make that a worker (default 0, and the biggest), never the etcd
-    # voter. Set at exec: takes effect on the VM's next start (live:
-    # choom -n -500 -p <cloud-hypervisor pid>).
-    "microvm@k3s-server-4".serviceConfig = {
-      IOWeight = 1000;
-      OOMScoreAdjust = -500;
-    };
+    # Give control-plane VMs higher IO priority and prefer workers for OOM kills.
+    "microvm@k3s-server-4".serviceConfig = voterResources;
+    "microvm@k3s-server-7".serviceConfig = voterResources;
     # Host batch work yields to the VMs, CPU and IO (margo-0u0.87). artemis
     # runs no restic; btrbk's snapshots are cheap metadata operations.
     nix-daemon.serviceConfig = {
@@ -451,10 +449,10 @@ in
     };
     # No guest RAM in swap (2026-11-11, owner; same as apollo). Guest RAM is a
     # shared memfd: swapping it stalls the guest kernel on faults it cannot
-    # see (server-4, the etcd voter, had 2.3-2.5 GB swapped). Trade-off: a
+    # see (server-4 had 2.3-2.5 GB swapped). Trade-off: a
     # real host overcommit now OOM-kills a VM instead of degrading silently;
     # the guest budget assertion above keeps ~8 GiB real headroom, and
-    # OOMScoreAdjust on microvm@k3s-server-4 makes the victim a worker. The
+    # OOMScoreAdjust protects both voters. The
     # host keeps its swap device for host processes. Applies live on switch
     # (memory.swap.max=0); pages already swapped stay until touched.
     # vmetal sets this slice's CPU/IO weights; this only adds the swap cap.

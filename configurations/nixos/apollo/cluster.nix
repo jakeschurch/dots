@@ -12,15 +12,9 @@ let
   self = clusterData.hosts.apollo;
   # Host CPU isolation (margo-0u0.87). apollo is a Ryzen 9 5950X: CCD0 =
   # cores 0-7 + SMT siblings 16-23, CCD1 = cores 8-15 + 24-31 (one L3 per
-  # CCD, one NUMA node). Only the etcd voters are pinned: two whole cores
-  # each on CCD1. The workers float on every other thread, so the busiest
-  # guests never land on etcd's cores and are no longer boxed into 8 threads
-  # of CCD0 next to the desktop (worker-1: load 173 on 8 vCPU, 2026-11-11).
-  etcdCpus = {
-    k3s-server-1 = lib.range 8 9 ++ lib.range 24 25;
-    k3s-server-2 = lib.range 10 11 ++ lib.range 26 27;
-  };
-  workerCpus = lib.subtractLists (lib.concatLists (lib.attrValues etcdCpus)) (lib.range 0 31);
+  # CCD, one NUMA node). Reserve two whole cores on CCD1 for the voter.
+  etcdCpus = lib.range 8 9 ++ lib.range 24 25;
+  workerCpus = lib.subtractLists etcdCpus (lib.range 0 31);
   mayastorPlpDevice = "/dev/apollovg/mayastor-plp";
   mayastorPlpDeviceUnit = "${utils.escapeSystemdPath mayastorPlpDevice}.device";
   s4510Device = config.disko.devices.disk.s4510.device;
@@ -55,16 +49,15 @@ let
   };
 in
 {
-  # Keep 24 GiB of the host's measured 125.7 GiB outside the guests.
-  # The previous 18 GiB budget left about 3 GiB MemAvailable under load.
-  # Guest RAM has no free page reporting and cannot swap. The desktop
-  # previously stalled at 78.7 GiB of guest RAM under the old swap settings.
+  # Keep 32 GiB of the host's measured 125.7 GiB outside the guests.
+  # Workers had over 18 GiB available while the desktop was paging.
+  # Reserve another 4 GiB per worker on the host without ballooning.
   assertions = [
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)
-        <= 104144;
-      message = "Apollo guest RAM must leave at least 24 GiB for the host.";
+        <= 95952;
+      message = "Apollo guest RAM must leave at least 32 GiB for the host.";
     }
   ];
 
@@ -116,13 +109,8 @@ in
     # an unprivileged target and the remote systemctl goes through sudo.
     peerHosts.artemis.ssh = "-p ${toString peer.sshPort} jake@${peer.lanIp}";
 
-    # UPGRADE WINDOW (k3s 1.35 -> 1.37, opened 2026-09-21). With this true a
-    # single switch bounces every changed VM on this host at once: on artemis
-    # that is three of five etcd voters, on apollo both Mayastor replica
-    # holders. False lets `nixos-rebuild switch` stage the new closures and
-    # leaves every restart to `k3s-upgrade-roll`, which goes one node at a
-    # time and gates on etcd + DiskPool health. Set back to true (or delete
-    # the line) once the cluster is on its target version.
+    # Roll guests individually with k3s-upgrade-roll. Restarting both Artemis
+    # voters together would take down the Kubernetes API.
     restartVmsOnSwitch = false;
 
     # Kubernetes version for every VM in this cluster, from the narrow
@@ -191,7 +179,7 @@ in
       vsockCid = 10;
       readinessVsockPort = 9010;
       vcpu = 4; # bumped from 2: etcd raft consensus was hitting CPU scheduling jitter at 2 vCPU (2026-05-04)
-      cpuSet = etcdCpus.k3s-server-1;
+      cpuSet = etcdCpus;
       # 12 -> 16 GiB (2026-11-12, margo-0u0.3): control-plane memory headroom.
       # Takes effect on this VM's next restart; see the host budget above.
       mem = 16384;
@@ -210,33 +198,6 @@ in
       etcdDisk.imagePath = "/var/lib/etcd-disks/k3s-server-1-etcd.img";
     };
 
-    vms.k3s-server-2 = {
-      extraModules = [ microvmCompat ];
-      role = "server";
-      ip = "192.168.100.11";
-      mac = "02:00:00:00:00:11";
-      vsockCid = 11;
-      readinessVsockPort = 9011;
-      vcpu = 3; # 4→3 (2026-06-28): 1 core freed for host; etcd floor is 2, 3 has headroom
-      cpuSet = etcdCpus.k3s-server-2;
-      # 12 -> 16 GiB (2026-11-12, margo-0u0.3), see server-1 and the host budget.
-      mem = 16384;
-      # Dedicated zero-filled etcd image (vmetal docs/etcd-dedicated-disk.md).
-      # Migration gate: on only after this server's db/ was copied to it
-      # (2026-11-10). Leave on; turning it off is the rollback.
-      etcdDisk.enable = true;
-      # 2026-11-19 (argocd-tag-updater-pkp.10): image moved from the 990 PRO's
-      # microvms xfs (p4, shared with every VM disk) to apollovg/etcd on the
-      # S4510 PLP SSD (host fio fdatasync 0.03ms vs 1.96ms). 4 GiB: snapshots
-      # now live on the rancher volume (--etcd-snapshot-dir), leaving db + WAL
-      # (~0.8 GB today, bbolt peak ~1 GB). The old 16 GiB image stays at
-      # /var/lib/microvms/k3s-server-2/ as the rollback copy until removed.
-      etcdDisk.sizeGiB = 4;
-      etcdDisk.imagePath = "/var/lib/etcd-disks/k3s-server-2-etcd.img";
-    };
-
-    # k3s-server-3 moved to artemis as k3s-server-6 (2026-08-18).
-
     # 2026-07-14 rebuild: 3 workers → 2 BEEFY workers, mayastor on RAW BLOCK
     # only. img-on-btrfs pools are gone — the shared btrfs transaction between
     # mayastor writes and desktop fsyncs was the typing-freeze root cause. Each
@@ -253,8 +214,7 @@ in
       readinessVsockPort = 9020;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
-      # Split the budget left after the two control-plane VMs evenly.
-      mem = 35688;
+      mem = 31592;
       disk = 100;
       extraLabels = [
         "workload=storage"
@@ -282,7 +242,7 @@ in
       readinessVsockPort = 9021;
       vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
       cpuSet = workerCpus; # float, off the etcd cores
-      mem = 35688;
+      mem = 31592;
       disk = 100;
       dataDisk = 250;
       extraLabels = [
@@ -324,14 +284,7 @@ in
   # microvm-readiness-signal.service connecting via vsock (port auto-wired
   # from services.k3s-cluster.vms.<name>.readinessVsockPort).
   microvm.vms = {
-    # Rolling restart: DISTINCT priorities so a host rebuild restarts VMs one
-    # tier at a time, each gated on the prior tier's vsock readiness
-    # (microvm-readiness-signal → kubelet healthz). Same priority = parallel,
-    # which bounced all workers at once (kyverno admission outage 2026-06-17),
-    # and previously had server-2/server-3 sharing priority 1 — restarting two
-    # etcd members simultaneously. Workers first, then etcd servers strictly
-    # sequentially so etcd never loses two voters at once (apollo holds 2 of
-    # 3 since 2026-11-11: both down = API down).
+    # Give each guest its own restart tier so the workers roll separately.
     k3s-worker-1 = {
       restartPriority = 0;
       restartTimeout = 300;
@@ -340,36 +293,17 @@ in
       restartPriority = 1;
       restartTimeout = 300;
     };
-    k3s-server-2 = {
-      restartPriority = 2;
-      restartTimeout = 300;
-    };
     k3s-server-1 = {
-      restartPriority = 3;
+      restartPriority = 2;
       restartTimeout = 300;
     };
   };
 
   # Host CPU isolation (margo-0u0.87; replaces the CPUAffinity pins of
   # foundrybox-oh4q.4). The cpusets are services.k3s-cluster.vms.<name>.cpuSet
-  # above (AllowedCPUs=, see etcdCpus); the system-microvm and virtiofsd slice
-  # weights (CPUWeight/IOWeight 1000) come from vmetal's k3s-cluster module.
-  # etcd's CPUs are kept off the workers only: the desktop (user.slice) and
-  # the rest of the host may still run on CPUs 8-11/24-27. Fencing them off
-  # everything would take a quarter of the desktop's 32 threads for two
-  # guests that idle most of the time; under contention the CPU weights (VMs
-  # 1000 vs user.slice 50 and batch work 50) put etcd first. IO no longer
-  # does since 2026-11-11 (user.slice IOWeight 1000, see systemd.slices).
+  # above. Host services and the desktop can still use the voter cores.
   systemd.services = {
-    # IOWeight=1000 (workers keep the default 100): etcd voters get a 10:1 IO
-    # edge over the workers. Only enforced because iocost is on for nvme0n1
-    # (storage.nix); applies on daemon-reload.
-    #
-    # OOMScoreAdjust=-500 (2026-11-11, owner): guests cannot swap
-    # (system-microvm.slice MemorySwapMax=0), so a real host overcommit
-    # OOM-kills a whole VM. Make that a worker, never an etcd voter (apollo
-    # holds 2 of 3). Set at exec: takes effect on the VM's next start (live:
-    # choom -n -500 -p <cloud-hypervisor pid>).
+    # Give control-plane VMs higher IO priority and prefer workers for OOM kills.
     "microvm@k3s-server-1".serviceConfig = {
       IOWeight = 1000;
       OOMScoreAdjust = -500;
@@ -379,22 +313,13 @@ in
     # mountpoint on the root fs and the guard would refuse k3s; fail the
     # start instead.
     "microvm@k3s-server-1".unitConfig.RequiresMountsFor = [ "/var/lib/etcd-disks" ];
-    "microvm@k3s-server-2".serviceConfig = {
-      IOWeight = 1000;
-      OOMScoreAdjust = -500;
-    };
-    # The etcd image lives on the S4510 LV (disko apollovg/etcd). Without the
-    # mount, etcd-disk-prepare would zero-fill a fresh image into the empty
-    # mountpoint on the root fs and the guard would refuse k3s; fail the
-    # start instead.
-    "microvm@k3s-server-2".unitConfig.RequiresMountsFor = [ "/var/lib/etcd-disks" ];
     # 2026-11-21: worker-2's new farm pool shares the S4510 with etcd.
     # io.max on the PHYSICAL by-id device accounts for DM/LVM remapped IO;
     # only this VM's S4510 traffic is capped, not its existing NVMe pool or
-    # either etcd VM. No iocost/BFQ dependency (unlike io.weight).
+    # the etcd VM. No iocost/BFQ dependency (unlike io.weight).
     # Conservative mixed-IO ceiling: 350 MB/s total (100 read + 250 write),
     # 5000 IOPS per direction. This is headroom, not a latency guarantee:
-    # validate server-1/2 WAL fsync p99 under reseed load; stop above 10ms.
+    # validate server-1 WAL fsync p99 under reseed load; stop above 10ms.
     "microvm@k3s-worker-2" = {
       requires = [ mayastorPlpDeviceUnit ];
       after = [ mayastorPlpDeviceUnit ];
@@ -442,11 +367,9 @@ in
   # IOWeight 50 -> 1000, so under contention on nvme0n1 the desktop gets ~10:1
   # over system.slice (100), which holds every VM. Set live via set-property
   # the same day, but that runtime drop-in (50-IOWeight.conf) sorted before
-  # this file's overrides.conf and never took effect (io.weight stayed 50):
-  # this switch is the first time 1000 applies. Watch etcd: the server-1/2
-  # etcd images are on nvme0n1p4, the same device as /home and swap, and
-  # apollo holds 2 of the 3 etcd voters. Roll back to 50 here if etcd commit
-  # latency regresses under desktop IO.
+  # this file's overrides.conf and never took effect (io.weight stayed 50).
+  # The VM system images share the NVMe with /home and swap. Both etcd
+  # data images now live on the S4510.
   systemd.slices = {
     user = {
       overrideStrategy = "asDropin";
@@ -458,7 +381,7 @@ in
     # Guest RAM is a shared memfd (shmem): swapping it out stalls the guest
     # kernel on a page fault it cannot see, and with no free page reporting
     # the host never gets it back anyway. ~30 GB of VM memory sat in swap on
-    # 2026-11-11 (server-2 alone 5.9 GB). Set live that day, persisted here.
+    # 2026-11-11. Set live that day, persisted here.
     # vmetal sets this slice's CPU/IO weights; this only adds the swap cap.
     # Existing swap entries stay until the guest touches them or the VM
     # restarts. Consequence: VM memory must fit in RAM next to the desktop,
