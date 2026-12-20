@@ -44,6 +44,7 @@ let
   l3Groups = lib.concatMap (
     g: lib.range (4 * g) (4 * g + 3) ++ lib.range (64 + 4 * g) (64 + 4 * g + 3)
   );
+  hostCpus = l3Groups [ 0 ];
   # Large workers (32-40 vCPU): 200 pods leaves
   # address headroom within each existing /24 PodCIDR. Servers stay at 80.
   largeWorkerCapacity = {
@@ -86,6 +87,19 @@ in
 {
   imports = [ ../../../modules/nixos/shared/vm-cpu-partitions.nix ];
 
+  # Keep the 980 PRO and enterprise Samsung multiqueue. Match PCI IDs across
+  # enumeration changes and supply the same host CPUs to the initrd and resets.
+  boot = {
+    kernelPackages = pkgs.linuxPackages_7_3;
+    extraModulePackages = [
+      (config.boot.kernelPackages.callPackage ./nvme-driver.nix { })
+    ];
+    kernelParams = [
+      "nvme.host_irq_ids=0x144da808,0x144da80a"
+      "nvme.host_irq_cpus=${lib.concatMapStringsSep "," toString hostCpus}"
+    ];
+  };
+
   # 188.5 GiB usable (MemTotal 197669332 kB, 2026-11-11). Guest RAM is a
   # shared memfd with no free page reporting, so every guest eventually pins
   # its whole allocation on the host (server-4: 9.7G resident + 2.5G swapped
@@ -94,6 +108,12 @@ in
   # The previous 11.5 GiB unallocated budget left about 5 GiB MemAvailable
   # under load. Leave 16 GiB unallocated to target about 9.5 GiB available.
   assertions = [
+    {
+      assertion = lib.all (vm: lib.intersectLists hostCpus vm.cpuSet == [ ]) (
+        lib.attrValues config.services.k3s-cluster.vms
+      );
+      message = "Artemis NVMe interrupt CPUs must stay outside VM partitions.";
+    }
     {
       assertion =
         lib.foldl' (total: vm: total + vm.mem) 0 (builtins.attrValues config.services.k3s-cluster.vms)

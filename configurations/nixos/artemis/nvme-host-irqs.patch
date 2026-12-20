@@ -1,0 +1,75 @@
+--- a/pci.c
++++ b/pci.c
+@@ -2183,18 +2183,47 @@
+ 	return -ENOMEM;
+ }
+
++/* Opt in by PCI vendor/device pair. Unlisted controllers retain managed IRQs. */
++static unsigned int host_irq_ids[8], nr_host_irq_ids;
++module_param_array(host_irq_ids, uint, &nr_host_irq_ids, 0444);
++static unsigned int host_irq_cpus[NR_CPUS], nr_host_irq_cpus;
++module_param_array(host_irq_cpus, uint, &nr_host_irq_cpus, 0444);
++
++static bool nvme_host_irqs(struct pci_dev *pdev)
++{
++	unsigned int id = ((unsigned int)pdev->vendor << 16) | pdev->device;
++	unsigned int i;
++
++	for (i = 0; i < nr_host_irq_ids; i++)
++		if (host_irq_ids[i] == id)
++			return nr_host_irq_cpus != 0;
++	return false;
++}
++
+ static int queue_request_irq(struct nvme_queue *nvmeq)
+ {
+ 	struct pci_dev *pdev = to_pci_dev(nvmeq->dev->dev);
+ 	int nr = nvmeq->dev->ctrl.instance;
+-
+-	if (use_threaded_interrupts) {
+-		return pci_request_irq(pdev, nvmeq->cq_vector, nvme_irq_check,
++	unsigned int cpu;
++	int ret, irq;
++
++	if (use_threaded_interrupts)
++		ret = pci_request_irq(pdev, nvmeq->cq_vector, nvme_irq_check,
+ 				nvme_irq, nvmeq, "nvme%dq%d", nr, nvmeq->qid);
+-	} else {
+-		return pci_request_irq(pdev, nvmeq->cq_vector, nvme_irq,
++	else
++		ret = pci_request_irq(pdev, nvmeq->cq_vector, nvme_irq,
+ 				NULL, nvmeq, "nvme%dq%d", nr, nvmeq->qid);
+-	}
++	if (ret || !pci_dev_msi_enabled(pdev) || !nvme_host_irqs(pdev))
++		return ret;
++
++	/* Repeat on queue recreation. A placement failure must not lose a disk. */
++	irq = pci_irq_vector(pdev, nvmeq->cq_vector);
++	cpu = host_irq_cpus[nvmeq->cq_vector % nr_host_irq_cpus];
++	if (irq < 0 || cpu >= nr_cpu_ids || !cpu_online(cpu) ||
++	    irq_set_affinity(irq, cpumask_of(cpu)))
++		dev_warn_ratelimited(&pdev->dev, "cannot place IRQ %d on CPU %u\n",
++				     irq, cpu);
++	return 0;
+ }
+
+ static void nvme_init_queue(struct nvme_queue *nvmeq, u16 qid)
+@@ -2945,6 +2974,18 @@
+ 		irq_queues += (nr_io_queues - poll_queues);
+ 	if (dev->ctrl.quirks & NVME_QUIRK_BROKEN_MSI)
+ 		flags &= ~PCI_IRQ_MSI;
++	if (nvme_host_irqs(pdev)) {
++		int nvec;
++
++		/* Keep independent submission queues. Without MSI affinity masks
++		 * blk_mq_map_hw_queues falls back to normal CPU spreading.
++		 */
++		nvec = pci_alloc_irq_vectors(pdev, 1, irq_queues,
++					     flags & ~PCI_IRQ_AFFINITY);
++		if (nvec > 0)
++			nvme_calc_irq_sets(&affd, nvec - 1);
++		return nvec;
++	}
+ 	return pci_alloc_irq_vectors_affinity(pdev, 1, irq_queues, flags,
+ 					      &affd);
+ }
