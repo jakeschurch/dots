@@ -1,0 +1,137 @@
+[general]
+mod_key = "Super"
+show_cheatsheet = false
+autostart = ['env NOCTALIA_CONFIG_HOME="$HOME/.config/umbriel" noctalia']
+
+[layout]
+mode = "dwindle"
+client_maximize = "edges"
+gap = 6
+struts = { left = 4, right = 4, top = 4, bottom = 4 }
+dwindle.preserve_split = true
+
+[output.DP-1]
+workspaces = "global"
+
+[output.HDMI-A-1]
+workspaces = "global"
+
+[input]
+tiled_edge_resize = true
+focus.follows_mouse = "sloppy"
+focus.hover_raises = false
+cursor.follows_focus = true
+keyboard.repeat_delay = 300
+keyboard.repeat_rate = 30
+touchpad.natural_scroll = true
+
+[[scratchpad]]
+name = "magic"
+
+[keybinds]
+"Mod+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Mod+Return" = { action = "spawn wezterm", repeat = false }
+"Mod+E" = { action = "spawn luciole", repeat = false }
+"Mod+Q" = { action = "window-close", repeat = false }
+"Mod+Shift+V" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }
+"Mod+D" = { action = "spawn voxtype record toggle", repeat = false }
+"Mod+I" = { action = "spawn noctalia msg panel-toggle jakeschurch/agents:panel", repeat = false }
+"Mod+G" = { action = "spawn noctalia msg panel-toggle alexander/screen-toolkit:panel", repeat = false }
+"Mod+Slash" = { action = "spawn noctalia msg panel-toggle egno/vial_keymap:keymap", repeat = false }
+"Mod+Y" = { action = "spawn confetti", repeat = false }
+
+# xremap maps Super+S to Save. Alt provides a capture chord without that conflict.
+"Mod+S" = { action = "spawn noctalia msg screenshot-region --save-to-file", repeat = false }
+"Mod+Alt+S" = { action = "spawn noctalia msg screenshot-region --save-to-file", repeat = false }
+"Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region --no-annotate --copy-to-clipboard --no-save-to-file", repeat = false }
+"Mod+Shift+C" = { action = "spawn noctalia msg color-pick", repeat = false }
+"Mod+O" = { action = "spawn ocr-shot", repeat = false }
+"Mod+Shift+R" = { action = "spawn umbriel msg config-reload && noctalia msg wallpaper-next", repeat = false }
+"Mod+Shift+N" = { action = "spawn noctalia msg config-reload", repeat = false }
+
+"Mod+F" = { action = "window-toggle-maximize", repeat = false }
+"Mod+Shift+F" = { action = "window-toggle-maximize-to-edges", repeat = false }
+"Mod+Equal" = "spawn umbriel msg window-set-primary-extent 0.5 && umbriel msg window-set-secondary-extent 0.5"
+"Mod+Shift+Space" = { action = "window-toggle-floating", repeat = false }
+"Mod+Minus" = "scratchpad-toggle magic"
+"Mod+Shift+Minus" = { action = "window-toggle-scratchpad magic", repeat = false }
+
+"Mod+M" = { action = "spawn noctalia msg window-switcher current", repeat = false }
+"Mod+Shift+M" = { action = "window-minimize", repeat = false }
+"Mod+Shift+Return" = { action = "window-restore-minimized", repeat = false }
+
+"Mod+H" = "window-focus-left"
+"Mod+J" = "window-focus-down"
+"Mod+K" = "window-focus-up"
+"Mod+L" = "window-focus-right"
+"Mod+Shift+H" = "window-swap-left"
+"Mod+Shift+J" = "window-swap-down"
+"Mod+Shift+K" = "window-swap-up"
+"Mod+Shift+L" = "window-swap-right"
+"Ctrl+Left" = "workspace-previous"
+"Ctrl+Right" = "workspace-next"
+"Ctrl+Up" = { action = "overview-toggle", repeat = false }
+"Ctrl+Shift+Up" = { action = "overview-toggle spread", repeat = false }
+"Mod+1" = "workspace-switch 1 --create"
+"Mod+2" = "workspace-switch 2 --create"
+"Mod+3" = "workspace-switch 3 --create"
+"Mod+4" = "workspace-switch 4 --create"
+"Mod+5" = "workspace-switch 5 --create"
+"Mod+6" = "workspace-switch 6 --create"
+"Mod+7" = "workspace-switch 7 --create"
+"Mod+8" = "workspace-switch 8 --create"
+"Mod+9" = "workspace-switch 9 --create"
+"Mod+Shift+1" = "window-move-to-workspace 1 --create"
+"Mod+Shift+2" = "window-move-to-workspace 2 --create"
+"Mod+Shift+3" = "window-move-to-workspace 3 --create"
+"Mod+Shift+4" = "window-move-to-workspace 4 --create"
+"Mod+Shift+5" = "window-move-to-workspace 5 --create"
+"Mod+Shift+6" = "window-move-to-workspace 6 --create"
+"Mod+Shift+7" = "window-move-to-workspace 7 --create"
+"Mod+Shift+8" = "window-move-to-workspace 8 --create"
+"Mod+Shift+9" = "window-move-to-workspace 9 --create"
+
+"Mod+R" = { action = "submap resize", repeat = false }
+"submap[resize],H" = "window-modify-primary-extent -0.04"
+"submap[resize],J" = "window-modify-secondary-extent +0.04"
+"submap[resize],K" = "window-modify-secondary-extent -0.04"
+"submap[resize],L" = "window-modify-primary-extent +0.04"
+"submap[resize],Return" = "submap reset"
+"submap[resize],Escape" = "submap reset"
+
+"Mod+P" = { action = "submap powermenu", repeat = false }
+"submap[powermenu],L" = { action = "spawn noctalia msg session lock", submap = "reset" }
+"submap[powermenu],P" = { action = "spawn systemctl poweroff", submap = "reset" }
+"submap[powermenu],R" = { action = "spawn systemctl reboot", submap = "reset" }
+"submap[powermenu],S" = { action = "spawn systemctl suspend-then-hibernate", submap = "reset" }
+"submap[powermenu],Return" = "submap reset"
+"submap[powermenu],Escape" = "submap reset"
+"Mod+Escape" = { action = "session-quit", repeat = false }
+
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+"XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }
+"XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+
+[[window_rule]]
+match.app_id = "^[Bb]itwarden$"
+default_floating = true
+default_floating_size_px = { width = 1200, height = 800 }
+
+[[window_rule]]
+match.app_id = "^google-chrome$"
+match.title = "([Ss]ign.?[Ii]n|[Ll]og.?[Ii]n|[Aa]uthori[sz]e|OAuth|SSO|[Aa]ccounts)"
+default_floating = true
+default_floating_size_px = { width = 600, height = 750 }
+
+[[window_rule]]
+match.app_id = "^steam_app_(?!250900$).*"
+default_output = "DP-1"
+default_fullscreen = true
+
+[[window_rule]]
+match.app_id = "^steam_app_250900$"
+default_floating = true

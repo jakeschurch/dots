@@ -1,0 +1,47 @@
+--- a/src/view/view.h
++++ b/src/view/view.h
+@@ -357,4 +357,2 @@
+     uint64_t minimizeSerial() const { return m_minimizeSerial; }
+-    // A tile under the workspace's covering tile in Dwindle or Master. It stays drawn underneath, but IPC reports it
+-    // not visible and overview keyboard navigation skips it.
+     void setLayoutCovered(bool covered);
+@@ -363,3 +361,3 @@
+     // minimized window.
+-    bool presentationSuppressed() const { return m_tiledOpeningDeferred || m_tabHidden || m_minimized; }
++    bool presentationSuppressed() const { return m_tiledOpeningDeferred || m_tabHidden || m_minimized || m_layoutCovered; }
+     // Chrome carried beside the borders, its scene nodes under chromeParent(). Replacing it destroys the previous one.
+--- a/src/view/view.cpp
++++ b/src/view/view.cpp
+@@ -773,2 +773,5 @@
+     m_layoutCovered = covered;
++    if (m_sceneTree != nullptr) {
++      setNodeEnabled(m_mapped && m_onActiveWorkspace);
++    }
+     if (Overview* overview = m_server->overview(); overview != nullptr && overview->active()) {
+--- a/src/workspace/workspace.cpp
++++ b/src/workspace/workspace.cpp
+@@ -2405,3 +2405,14 @@
+     if (view == nullptr || !view->maximizedToEdges()) {
+-      return contentBoxInTile(target, view != nullptr ? view->titleBarHeight() : 0);
++      wlr_box content = contentBoxInTile(target, view != nullptr ? view->titleBarHeight() : 0);
++      const Layout& source = layout != nullptr ? *layout : *m_layout;
++      if (view != nullptr && source.mode() == LayoutMode::Dwindle && source.maximizedView() == view) {
++        const int unit = std::min(content.width / 4, content.height / 3);
++        if (unit > 0) {
++          content.x += (content.width - 4 * unit) / 2;
++          content.y += (content.height - 3 * unit) / 2;
++          content.width = 4 * unit;
++          content.height = 3 * unit;
++        }
++      }
++      return content;
+     }
+@@ -3173,4 +3184,8 @@
+   bool Workspace::toggleFocusedFullWidth() {
++    if (m_focusedView != nullptr && m_focusedView->scheduledFullscreen()) {
++      return toggleFocusedFullscreen();
++    }
+     if (m_focusedView != nullptr && m_focusedView->maximizedToEdges()) {
+       m_focusedView->setMaximizedToEdges(false);
++      return true;
+     }

@@ -30,6 +30,7 @@ let
   # Streaming bypasses Voxtype's modifier-release guard. Suppress compositor
   # shortcuts only during output and leave any other active submap alone.
   typingSubmap = pkgs.writeShellScript "voxtype-typing-submap" ''
+    [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || exit 0
     current="$(${hyprctl} submap)" || exit
     case "$1:$current" in
       enter:default) ${hyprctl} dispatch 'hl.dsp.submap("voxtype_typing")' ;;

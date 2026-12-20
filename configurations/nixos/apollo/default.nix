@@ -7,6 +7,9 @@ let
   inherit (inputs) self;
 in
 {
+  # Enable the session chooser to try Umbriel alongside Hyprland.
+  profiles.apollo.umbriel.enable = false;
+
   imports = [
     ./configuration.nix
     ./disko-config.nix
@@ -17,6 +20,7 @@ in
     ./cluster.nix
     ./disaster-cache.nix
     ./hyprland.nix
+    ./umbriel.nix
     ./greetd.nix
     ./vial.nix
     # ./vpets.nix # bongocat disabled

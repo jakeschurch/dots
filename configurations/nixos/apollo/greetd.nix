@@ -1,6 +1,14 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   restart-session = pkgs.writeShellScriptBin "restart-session" ''
+    if [ -S "''${UMBRIEL_SOCKET:-}" ]; then
+      exec umbriel msg session-quit
+    fi
     exec ${pkgs.uwsm}/bin/uwsm stop
   '';
 in
@@ -63,7 +71,7 @@ in
   services.greetd = {
     enable = true;
     settings = {
-      default_session = {
+      default_session = lib.mkIf (!config.profiles.apollo.umbriel.enable) {
         command = "${pkgs.uwsm}/bin/uwsm start hyprland-uwsm.desktop";
         user = "jake";
       };
