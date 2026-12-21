@@ -7,6 +7,7 @@
   ...
 }:
 let
+  openebsVoter = import ../../../modules/nixos/openebs-voter.nix;
   clusterData = import ../../../modules/data/cluster.nix;
   k3sPkgs = flake.inputs.nixpkgs-k3s.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   self = clusterData.hosts.apollo;
@@ -48,7 +49,33 @@ let
   };
 in
 {
-  imports = [ ../../../modules/nixos/shared/vm-cpu-partitions.nix ];
+  imports = [
+    ../../../modules/nixos/shared/vm-cpu-partitions.nix
+    (openebsVoter {
+      vg = "apollovg";
+      worker = 2;
+      voter = 0;
+      claim = "pvc-d6988ac9-29b4-4668-991c-745de2fc467f";
+      memberId = "df54898d3b4a1323";
+      uuid = "66831590-c6a7-4123-89dd-6ca3e6823ce3";
+    })
+    (openebsVoter {
+      vg = "apollovg";
+      worker = 1;
+      voter = 1;
+      claim = "pvc-fc255ef8-c08b-43da-a575-0f9a6a2672bd";
+      memberId = "6f5be5a5cdec82d9";
+      uuid = "bcc1947d-a91a-46a6-aeac-8dfb257acadd";
+    })
+    (openebsVoter {
+      vg = "apollovg";
+      worker = 1;
+      voter = 2;
+      claim = "pvc-d4152cf6-742f-4fc2-abf9-5575c787b2f0";
+      memberId = "799d284f4d21d454";
+      uuid = "c83f3896-ed0d-4d77-bc12-645c5615b730";
+    })
+  ];
 
   # Keep 32 GiB of the host's measured 125.7 GiB outside the guests.
   # Workers had over 18 GiB available while the desktop was paging.
