@@ -140,6 +140,9 @@
         xauth
       ];
 
+    # Expose just the audit CLI, leaving the Mimir server and admin tools off PATH.
+    file.".local/bin/mimirtool".source = "${pkgs.mimir}/bin/mimirtool";
+
     file."Documents/Templates" = {
       source = ../../../Templates;
       recursive = true;
