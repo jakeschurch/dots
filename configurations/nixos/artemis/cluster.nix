@@ -85,7 +85,10 @@ let
   };
 in
 {
-  imports = [ ../../../modules/nixos/shared/vm-cpu-partitions.nix ];
+  imports = [
+    ../../../modules/nixos/shared/vm-cpu-partitions.nix
+    ./openebs-voter.nix
+  ];
 
   # Keep the 980 PRO and enterprise Samsung multiqueue. Match PCI IDs across
   # enumeration changes and supply the same host CPUs to the initrd and resets.
