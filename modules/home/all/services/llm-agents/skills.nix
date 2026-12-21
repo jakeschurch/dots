@@ -19,6 +19,13 @@ let
     hash = "sha256-QlDk018RSGwHeLbPGQXSvtFpQTSsD+3pEVdaigTb3zQ=";
   };
 
+  impeccable = pkgs.fetchFromGitHub {
+    owner = "pbakaus";
+    repo = "impeccable";
+    rev = "cd6468b3fa292d0c1625ebf275e0221d14858b77";
+    hash = "sha256-iy6tW8aQnPH3kf6N2HbTZXQCH48XHBYx1OlRqG3Pdjk=";
+  };
+
 in
 {
   # Skills live in ../agent-skills/{shared,claude,codex}/<name>/SKILL.md.
@@ -52,6 +59,7 @@ in
           "agent-desktop-${desktopPlatform}" =
             "${agentDesktop}/share/skills/agent-desktop/agent-desktop-${desktopPlatform}";
           "humanizer/SKILL.md" = "${humanizer}/SKILL.md";
+          impeccable = "${impeccable}/${target}/impeccable";
         };
     in
     linkPackagedSkills ".claude/skills"
