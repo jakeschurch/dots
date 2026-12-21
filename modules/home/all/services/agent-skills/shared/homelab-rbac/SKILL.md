@@ -27,7 +27,7 @@ For example, a release verifier reading two Applications needs a Role in `argocd
 
 ## Verify the change
 
-From Homelab, regenerate with `rtk nix run ./vmetal#generate-argocd-apps` when registration or generated inputs change. Review the rendered diff including other sources and generated children. Run focused tests under `vmetal/ci/appprojects/` and the owning repo's checks. Use `rtk python3 -B vmetal/ci/appprojects/check.py --help` for inventory, chart and live comparison options.
+From Homelab, regenerate with `rtk nix run ./vmetal#generate-argocd-apps` when registration or generated inputs change. Review the rendered diff including other sources and generated children. Run focused tests under `vmetal/ci/appprojects/` and the owning repo's checks. Run `rtk nix build --no-link ./vmetal#checks.x86_64-linux.argocd-project-coverage` for offline coverage.
 
 When live inspection is authorized, confirm context and check the feature flag, the Application's actual project and its destination mapping.
 
