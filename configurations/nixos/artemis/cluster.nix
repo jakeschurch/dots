@@ -30,6 +30,7 @@ let
         IOWriteIOPSMax = "${plpNvme} 5000";
       };
     };
+  openebsVoter = import ../../../modules/nixos/openebs-voter.nix;
   clusterData = import ../../../modules/data/cluster.nix;
   k3sPkgs = flake.inputs.nixpkgs-k3s.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   self = clusterData.hosts.artemis;
@@ -87,7 +88,23 @@ in
 {
   imports = [
     ../../../modules/nixos/shared/vm-cpu-partitions.nix
-    ./openebs-voter.nix
+    (openebsVoter {
+      vg = "artemisvg";
+      worker = 5;
+      voter = 3;
+      claim = "pvc-bf7769a0-9039-42c9-8d9a-beea9b130cd9";
+      memberId = "aa05d0d801816c1b";
+      uuid = "e5fc069a-f6d9-4f20-ac27-4a5a31f75ef2";
+    })
+    (openebsVoter {
+      vg = "artemisvg";
+      worker = 6;
+      voter = 4;
+      claim = "pvc-87ba3a76-f656-4fcd-a930-036375a2e50e";
+      memberId = "58a7ab2c28c1a120";
+      uuid = "2ea5dead-34ee-4c34-84b5-80546fa55dc3";
+      legacyParent = true;
+    })
   ];
 
   # Keep the 980 PRO and enterprise Samsung multiqueue. Match PCI IDs across

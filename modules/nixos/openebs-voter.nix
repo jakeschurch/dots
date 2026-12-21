@@ -1,3 +1,13 @@
+# Each member has its own LV, even on a worker hosting multiple voters.
+{
+  vg,
+  worker,
+  voter,
+  claim,
+  memberId,
+  uuid,
+  legacyParent ? false,
+}:
 {
   lib,
   pkgs,
@@ -6,14 +16,15 @@
 }:
 let
   # A thick LV keeps its name and filesystem identity across a later pvmove.
-  device = "/dev/artemisvg/openebs-w6";
+  lv = if legacyParent then "openebs-w6" else "openebs-oe${toString voter}";
+  device = "/dev/${vg}/${lv}";
   deviceUnit = "${utils.escapeSystemdPath device}.device";
-  uuid = "2ea5dead-34ee-4c34-84b5-80546fa55dc3";
-  serial = "oe4-w6";
-  mount = "/var/lib/rancher/openebs/etcd";
-  claim = "pvc-87ba3a76-f656-4fcd-a930-036375a2e50e";
+  serial = "oe${toString voter}-w${toString worker}";
+  # Retain W6's original parent mount. Other workers have neighboring claims.
+  mount = "/var/lib/rancher/openebs/etcd" + lib.optionalString (!legacyParent) "/${claim}";
+  vm = "k3s-worker-${toString worker}";
   hostGuard = pkgs.writeShellApplication {
-    name = "check-openebs-w6-lv";
+    name = "check-${lv}-lv";
     runtimeInputs = [
       pkgs.coreutils
       pkgs.gnugrep
@@ -33,14 +44,14 @@ let
   };
 in
 {
-  disko.devices.lvm_vg.artemisvg.lvs.openebs-w6.size = "16G";
-  systemd.services."microvm@k3s-worker-6" = {
+  disko.devices.lvm_vg.${vg}.lvs.${lv}.size = "16G";
+  systemd.services."microvm@${vm}" = {
     requires = [ deviceUnit ];
     after = [ deviceUnit ];
     serviceConfig.ExecStartPre = [ "+${lib.getExe hostGuard}" ];
   };
 
-  services.k3s-cluster.vms.k3s-worker-6 = {
+  services.k3s-cluster.vms.${vm} = {
     performance.devices.${serial} = 2;
     extraModules = [
       (
@@ -48,7 +59,7 @@ in
         let
           disk = "/dev/disk/by-id/virtio-${serial}";
           guard = pkgs.writeShellApplication {
-            name = "check-openebs-w6-member";
+            name = "check-${lv}-member";
             runtimeInputs = [
               pkgs.coreutils
               pkgs.util-linux
@@ -56,13 +67,13 @@ in
             # An empty local PV can trigger Bitnami's member replacement logic.
             text = ''
               root=${mount}
-              member="$root/${claim}/data/member"
+              member="$root${lib.optionalString legacyParent "/${claim}"}/data/member"
               test -b ${disk}
               test "$(findmnt -rn -M "$root" -o MAJ:MIN)" = "$(lsblk -drn -o MAJ:MIN ${disk})"
               test "$(blkid -p -s UUID -o value ${disk})" = ${uuid}
               test "$(realpath -e "$member")" = "$member"
               # Written only after an offline, checksum-verified copy and sync.
-              test "$(cat "$root/.migrated")" = "${claim} 58a7ab2c28c1a120"
+              test "$(cat "$root/.migrated")" = "${claim} ${memberId}"
               fs="$(stat -c %d "$root")"
               for file in "$member/snap/db" "$member"/wal/*.wal; do
                 test -f "$file"
@@ -74,7 +85,7 @@ in
           };
         in
         {
-          microvm.cloud-hypervisor.extraArgs = lib.mkAfter [
+          microvm.cloud-hypervisor.extraArgs = lib.mkOrder (1500 + voter) [
             "--disk"
             "path=${device},direct=on,readonly=off,image_type=raw,sparse=off,num_queues=2,serial=${serial},id=${serial}"
           ];
