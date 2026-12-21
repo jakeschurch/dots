@@ -22,7 +22,6 @@
     ./terragrunt.nix
     ./tmux.nix
     ./wezterm
-    ./rex.nix
     ./zsh
   ];
 }

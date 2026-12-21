@@ -30,7 +30,7 @@ in
         flake.config.me.username
       ];
     };
-    optimise.automatic = true;
+    optimise.automatic = false;
     gc = {
       automatic = true;
       options = "--delete-older-than 7d";
