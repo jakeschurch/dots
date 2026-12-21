@@ -8,11 +8,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797683097,
-        "narHash": "sha256-P1zh8/r8qFJAfvcup6vj3doScHdMrK2I5JNV2meMqj0=",
+        "lastModified": 1797871042,
+        "narHash": "sha256-YJBabIKgqcOy+G2z8r49+aKlmt7CNRs2d+EFS9EwT+g=",
         "owner": "darksworm",
         "repo": "argonaut",
-        "rev": "6e3359f0ab2122de070dabae7b477cf57b929ec9",
+        "rev": "05f11d7c25ce9fdcc3a7dcf53f46da607a4007d5",
         "type": "github"
       },
       "original": {
@@ -748,11 +748,11 @@
         "systems": "systems_4"
       },
       "locked": {
-        "lastModified": 1797827212,
-        "narHash": "sha256-kH3yOaAsoMD9OuveGpuv0q1bkbr73Rfu18eJtKN04ws=",
+        "lastModified": 1797888046,
+        "narHash": "sha256-PNlb/GYMrsHelp2L3kJBDzzIBh7FyrM2byvwXso8UTk=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "0514d242fe44cc40c30fc344e2084b05e8ec04fc",
+        "rev": "b52a56ebba4f206a360a6fe5c30e07f4a9f01b1a",
         "type": "github"
       },
       "original": {
@@ -887,11 +887,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797638565,
-        "narHash": "sha256-wdMI/NoIWAL1HpnANVq340YNLuHgFk9qZ2KKDzAmNY4=",
+        "lastModified": 1797878492,
+        "narHash": "sha256-WQT+0H356kIcLLCeSy0tPdYu8hN7bjQCt7xHq6ewjqU=",
         "owner": "nix-community",
         "repo": "neovim-nightly-overlay",
-        "rev": "fcd136ab1c40c4730750f6318b07c40407f6c417",
+        "rev": "26f719653833b6f29d270c037fb772ca616c8067",
         "type": "github"
       },
       "original": {
@@ -903,11 +903,11 @@
     "neovim-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797615338,
-        "narHash": "sha256-jIMbx5GlXFAkZm6VZxHkPf6cpVbL3x6/THc99NPd2hs=",
+        "lastModified": 1797781288,
+        "narHash": "sha256-gkQIjELHJ5CVhliqF61XWuCLXANOKrtvoyZGhKSsh6Q=",
         "owner": "neovim",
         "repo": "neovim",
-        "rev": "feaccca8797199199ce4297a538e967578acbe91",
+        "rev": "45a6de49c079f960f5fffda32700ce98f5e1f690",
         "type": "github"
       },
       "original": {
@@ -1364,11 +1364,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797863624,
-        "narHash": "sha256-Q1CnR2UTAqDj20CGjLvJfs/tr71Bz6+xR+uFDo8Dhy8=",
+        "lastModified": 1797887184,
+        "narHash": "sha256-UIvSple3iG/LiZe+K5A96cLfXYLvtPjTuZ2BjX/7HQw=",
         "owner": "nix-community",
         "repo": "NUR",
-        "rev": "5acd201fd20b9193e6989761ab78e9d2057125bf",
+        "rev": "624bd32e9b62a3124495cafd1302a2b3a27dac88",
         "type": "github"
       },
       "original": {
@@ -1811,11 +1811,11 @@
       },
       "locked": {
         "dir": "vmetal",
-        "lastModified": 1797839577,
-        "narHash": "sha256-4SW8AT3fBvz+Japc8J4EFHt222h69/n8oyMdwc4q3xM=",
+        "lastModified": 1797864689,
+        "narHash": "sha256-3GkgLBGjMgYLy76yU2gRQqFQKcCDlG16cINliASOwII=",
         "ref": "v1",
-        "rev": "3d6d3485115212c39086a369befaf8139b1ee944",
-        "revCount": 9521,
+        "rev": "ee18e57733d0f21d169714e11811ee70e4778c3d",
+        "revCount": 9529,
         "type": "git",
         "url": "https://git.jakeschurch.com/jake/homelab"
       },
