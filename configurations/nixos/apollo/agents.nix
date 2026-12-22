@@ -1,6 +1,17 @@
 { lib, pkgs, ... }:
 let
   codex = lib.getExe' pkgs.codex-bin "codex";
+
+  codexDaemon = {
+    Install.WantedBy = [ "default.target" ];
+    Service = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      Slice = "agents.slice";
+      # Bootstrap can replace the daemon serving open terminals.
+      ExecStart = "${codex} app-server daemon start";
+    };
+  };
 in
 {
   # 2026-11-12: only new agent launches enter agents.slice. Existing sessions
@@ -8,16 +19,14 @@ in
   home-manager.users.jake.programs.agent-scope.enable = true;
 
   users.users.jake.linger = true;
-  home-manager.users.jake.systemd.user.services.codex-remote-control = {
-    Unit.Description = "Codex app server with Remote Control";
-    Install.WantedBy = [ "default.target" ];
-    Service = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      Slice = "agents.slice";
-      # An explicit bootstrap can replace the daemon serving open terminals.
-      ExecStartPre = "${codex} app-server daemon enable-remote-control";
-      ExecStart = "${codex} app-server daemon start";
+  home-manager.users.jake.systemd.user.services = {
+    codex-remote-control = lib.recursiveUpdate codexDaemon {
+      Unit.Description = "Codex app server with Remote Control";
+      Service.ExecStartPre = "${codex} app-server daemon enable-remote-control";
+    };
+    codex-alt-daemon = lib.recursiveUpdate codexDaemon {
+      Unit.Description = "Codex alternate app server";
+      Service.Environment = "CODEX_HOME=%h/.codex-alt";
     };
   };
 
