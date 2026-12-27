@@ -31,6 +31,8 @@ end = [
   "github_prs",
   "github_activity",
   "screen_toolkit",
+  "screen_recorder",
+  "ambient_sounds",
   "mx",
   "tray",
   "notifications",
@@ -97,6 +99,12 @@ display_mode = "icon_only"
 [widget.screen_toolkit]
 type = "alexander/screen-toolkit:widget"
 
+[widget.screen_recorder]
+type = "noctalia/screen_recorder:recorder"
+
+[widget.ambient_sounds]
+type = "reaperhound/ambient-sounds:ambient-sounds"
+
 [widget.mx]
 type = "gamaraan/mx-control:mx"
 
@@ -146,6 +154,11 @@ avatar_path = "/home/jake/.face"
 time_format = "{:%-I:%M %p}"
 date_format = "%A, %x"
 
+[shell.panel]
+launcher_placement = "attached"
+open_near_click_launcher = true
+open_near_click_control_center = true
+
 [shell.screen_corners]
 enabled = true
 size = 32
@@ -172,6 +185,8 @@ enabled = [
   "fr4j4/hyprland-minimize",
   "gamaraan/mx-control",
   "alexander/screen-toolkit",
+  "noctalia/screen_recorder",
+  "reaperhound/ambient-sounds",
   "egno/vial_keymap",
 ]
 
@@ -180,7 +195,18 @@ enabled = [
 [plugin_settings."raycursive/github-prs"]
 rules = [ "author:@me", "review-requested:@me" ]
 
+[plugin_settings."reaperhound/ambient-sounds"]
+main_placement = "attached"
+main_position = "auto"
+main_open_near_click = true
+
+[plugin_settings."alexander/screen-toolkit"]
+panel_placement = "attached"
+panel_position = "auto"
+panel_open_near_click = true
+
 [plugin_settings."fr4j4/hyprland-minimize"]
+list_open_near_click = true
 restore_to = "origin"
 
 [plugin_settings."egno/vial_keymap"]
