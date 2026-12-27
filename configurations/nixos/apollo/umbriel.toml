@@ -123,6 +123,10 @@ name = "magic"
 "Mod+XF86MonBrightnessDown" = { action = "spawn umbriel-display-step Temperature -250", allow_when_locked = true }
 
 [[window_rule]]
+match.is_floating = true
+border_width = 0
+
+[[window_rule]]
 match.app_id = '^dev\.noctalia\.luciole$'
 default_floating = true
 default_floating_size_px = { width = 1392, height = 711 }
