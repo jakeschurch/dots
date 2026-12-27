@@ -2,6 +2,17 @@
 let
   codex = lib.getExe' pkgs.codex-bin "codex";
 
+  agentMemory = builtins.fetchGit {
+    url = "https://git.jakeschurch.com/jake/agent-memory.git";
+    ref = "main";
+    rev = "2eb824b53882c1562d9e766299e9dd5c05fecd12";
+  };
+  memorySync = pkgs.writeShellScriptBin "agent-memory-sync" ''
+    exec ${pkgs.python3}/bin/python3 -I ${agentMemory}/agent-memory-sync.py
+  '';
+  memoryContext = pkgs.writeShellScriptBin "agent-memory-context" ''
+    exec ${pkgs.python3}/bin/python3 -I ${agentMemory}/agent-memory-context.py "$@"
+  '';
   codexDaemon = {
     Install.WantedBy = [ "default.target" ];
     Service = {
@@ -18,8 +29,37 @@ in
   # keep their current cgroup until relaunched after Apollo's system/HM switch.
   home-manager.users.jake.programs.agent-scope.enable = true;
 
+  home-manager.users.jake.imports = [
+    ({ lib, ... }: {
+      home.activation.installMemoryHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        run ${memoryContext}/bin/agent-memory-context --install
+      '';
+    })
+  ];
+
+  home-manager.users.jake.home.packages = [
+    memorySync
+    memoryContext
+  ];
+
+  home-manager.users.jake.systemd.user.timers.agent-memory-sync = {
+    Unit.Description = "Refresh the shared agent memory index";
+    Timer = {
+      OnStartupSec = "1m";
+      OnUnitActiveSec = "10m";
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
+
   users.users.jake.linger = true;
   home-manager.users.jake.systemd.user.services = {
+    agent-memory-sync = {
+      Unit.Description = "Index local Codex and Claude memory summaries";
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${memorySync}/bin/agent-memory-sync";
+      };
+    };
     codex-remote-control = lib.recursiveUpdate codexDaemon {
       Unit.Description = "Codex app server with Remote Control";
       Service.ExecStartPre = "${codex} app-server daemon enable-remote-control";
