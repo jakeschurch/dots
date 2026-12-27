@@ -135,6 +135,14 @@
       {
         "hooks": [
           {
+            "command": "if [ \"$(hostname)\" = apollo ]; then \"/etc/profiles/per-user/$USER/bin/agent-memory-context\"; fi",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
             "async": true,
             "command": "agent-deck hook-handler",
             "type": "command"
