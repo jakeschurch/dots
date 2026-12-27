@@ -33,6 +33,7 @@ name = "magic"
 [keybinds]
 "Mod+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 "Mod+Return" = { action = "spawn wezterm", repeat = false }
+"Mod+Shift+Return" = { action = "spawn noctalia msg panel-toggle control-center system", repeat = false }
 "Mod+E" = { action = "spawn luciole", repeat = false }
 "Mod+Q" = { action = "window-close", repeat = false }
 "Mod+Shift+V" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }
@@ -61,7 +62,7 @@ name = "magic"
 
 "Mod+M" = { action = "spawn noctalia msg window-switcher current", repeat = false }
 "Mod+Shift+M" = { action = "window-minimize", repeat = false }
-"Mod+Shift+Return" = { action = "window-restore-minimized", repeat = false }
+"Mod+Alt+M" = { action = "window-restore-minimized", repeat = false }
 
 "Mod+H" = "window-focus-left"
 "Mod+J" = "window-focus-down"

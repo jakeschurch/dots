@@ -12,54 +12,37 @@ margin_edge = 18
 margin_ends = 18
 radius = 12
 thickness = 40
-widget_spacing = 6
+widget_spacing = 10
 font_scale = 1.0
 reserve_space = true
 show_on_workspace_switch = true
-start = [
-  "launcher",
-  "claude_agents",
-  "codex_agents",
-  "cpu",
-  "temp",
-  "ram",
-  "network_rx",
-  "active_window",
-]
-center = [ "workspaces", "minimized", "dictation", "clock", "media" ]
-end = [
-  "github_prs",
-  "github_activity",
-  "screen_toolkit",
-  "screen_recorder",
-  "ambient_sounds",
-  "mx",
-  "tray",
-  "notifications",
-  "network",
-  "bluetooth",
-  "output_volume",
-  "input_volume",
-  "brightness",
-  "battery",
-  "control-center",
-]
+start = [ "workspaces", "minimized", "active_window", "group:development" ]
+center = [ "clock", "media", "dictation" ]
+end = [ "group:capture", "ambient_sounds", "tray", "notifications", "group:controls", "control-center" ]
 
-[widget.cpu]
-type = "sysmon"
-stat = "cpu_usage"
+[[bar.default.capsule_group]]
+id = "development"
+members = [ "claude_agents", "codex_agents", "github_prs" ]
 
-[widget.temp]
-type = "sysmon"
-stat = "cpu_temp"
+[[bar.default.capsule_group]]
+id = "capture"
+members = [ "screen_toolkit", "screen_recorder" ]
 
-[widget.ram]
-type = "sysmon"
-stat = "ram_used"
+[[bar.default.capsule_group]]
+id = "controls"
+members = [ "output_volume", "brightness" ]
 
-[widget.network_rx]
-type = "sysmon"
-stat = "net_rx"
+[widget.tray]
+drawer = true
+
+[widget.notifications]
+hide_when_no_unread = true
+
+[widget.clock.actions]
+right = "panel-toggle alexmnrs/github-activity:calendar"
+
+[widget.control-center.actions]
+right = "panel-toggle gamaraan/mx-control:panel"
 
 [widget.active_window]
 type = "active_window"
@@ -67,7 +50,9 @@ max_length = 145.0
 
 [widget.media]
 type = "media"
-max_length = 500.0
+max_length = 200.0
+hide_when_no_media = true
+hide_when_idle = true
 
 # ── Community-plugin widgets (type = "<author>/<plugin>:<entry>") ──
 
@@ -78,10 +63,12 @@ type = "jakeschurch/voxtype:bar"
 [widget.claude_agents]
 type = "jakeschurch/agents:bar"
 provider = "claude"
+show_limits = false
 
 [widget.codex_agents]
 type = "jakeschurch/agents:bar"
 provider = "codex"
+show_limits = false
 
 [widget.minimized]
 type = "fr4j4/hyprland-minimize:bar"
@@ -92,10 +79,6 @@ hide_when_empty = true
 type = "raycursive/github-prs:bar"
 hide_when_zero = true
 
-[widget.github_activity]
-type = "alexmnrs/github-activity:activity"
-display_mode = "icon_only"
-
 [widget.screen_toolkit]
 type = "alexander/screen-toolkit:widget"
 
@@ -105,16 +88,9 @@ type = "noctalia/screen_recorder:recorder"
 [widget.ambient_sounds]
 type = "reaperhound/ambient-sounds:ambient-sounds"
 
-[widget.mx]
-type = "gamaraan/mx-control:mx"
-
 [widget.output_volume]
 type = "volume"
 device = "output"
-
-[widget.input_volume]
-type = "volume"
-device = "input"
 
 [location]
 auto_locate = true
@@ -156,7 +132,6 @@ date_format = "%A, %x"
 
 [shell.panel]
 launcher_placement = "attached"
-open_near_click_launcher = true
 open_near_click_control_center = true
 
 [shell.screen_corners]
