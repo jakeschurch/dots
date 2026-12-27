@@ -373,7 +373,7 @@ hl.bind(
   mod .. " + space",
   hl.dsp.exec_cmd("noctalia msg panel-toggle launcher")
 )
-hl.bind(mod .. " + E", hl.dsp.exec_cmd("nautilus"))
+hl.bind(mod .. " + E", hl.dsp.exec_cmd("luciole"))
 hl.bind(mod .. " + return", hl.dsp.exec_cmd("wezterm"))
 hl.bind(mod .. " + Q", hl.dsp.window.close())
 hl.bind(mod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist-pick"))

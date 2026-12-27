@@ -47,7 +47,6 @@
       home.packages = with pkgs; [
         obs-studio
         vulkan-tools
-        rofi
         spotify
         docker
         wmctrl

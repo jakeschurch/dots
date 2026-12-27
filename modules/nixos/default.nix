@@ -53,7 +53,7 @@ in
     [
       google-chrome
       chatgpt
-      pcmanfm
+      luciole
     ]
   );
 
