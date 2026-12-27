@@ -117,6 +117,11 @@ name = "magic"
 "XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
 
 [[window_rule]]
+match.app_id = '^dev\.noctalia\.luciole$'
+default_floating = true
+default_floating_size_px = { width = 1392, height = 711 }
+
+[[window_rule]]
 match.app_id = "^[Bb]itwarden$"
 default_floating = true
 default_floating_size_px = { width = 1200, height = 800 }

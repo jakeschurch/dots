@@ -180,7 +180,6 @@ in
       hyprpicker
       cliphist
       wl-clip-persist
-      nautilus
       tuigreet
       inputs.rose-pine-hyprcursor.packages.${pkgs.stdenv.hostPlatform.system}.default
       wallpaper

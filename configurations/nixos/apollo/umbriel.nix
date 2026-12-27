@@ -16,13 +16,6 @@ let
     widget = removeAttrs apollo.widget [ "minimized" ];
     plugin_settings = removeAttrs apollo.plugin_settings [ minimize ];
   };
-  # Browser "Show in folder" requests bypass the directory MIME association.
-  fileManager = pkgs.writeShellScript "apollo-file-manager" ''
-    case "$XDG_CURRENT_DESKTOP" in
-      umbriel|Umbriel) exec ${pkgs.luciole}/bin/luciole --file-manager-service ;;
-      *) exec ${pkgs.nautilus}/bin/nautilus --gapplication-service ;;
-    esac
-  '';
 in
 {
   options.profiles.apollo.umbriel.enable = lib.mkEnableOption "Apollo's Umbriel login session";
@@ -46,22 +39,13 @@ in
 
     # Umbriel's portal policy already prefers Luciole, falling back to GTK.
     xdg.portal.extraPortals = [ pkgs.luciole ];
-    environment.systemPackages = [ pkgs.luciole ];
     systemd.user.services.xremap.partOf = [ "graphical-session.target" ];
 
-    home-manager.users.jake.xdg.dataFile."dbus-1/services/org.freedesktop.FileManager1.service".text =
-      ''
-        [D-BUS Service]
-        Name=org.freedesktop.FileManager1
-        Exec=${fileManager}
-      '';
+    # Browser "Show in folder" requests bypass the directory MIME association.
+    home-manager.users.jake.xdg.dataFile."dbus-1/services/org.freedesktop.FileManager1.service".source =
+      "${pkgs.luciole}/share/dbus-1/services/dev.noctalia.luciole.FileManager1.service";
 
     home-manager.users.jake.xdg.configFile = {
-      "umbriel-mimeapps.list".text = ''
-        [Default Applications]
-        inode/directory=dev.noctalia.luciole.desktop;
-      '';
-
       # Only the shell's config root changes. Both sessions share plugin data and GUI state.
       "umbriel/noctalia/config.toml".source = toml.generate "apollo-noctalia.toml" (
         lib.recursiveUpdate shell {
@@ -80,6 +64,7 @@ in
             builtin_ids = [ "luciole" ];
           };
           wallpaper.fill_color = palette.dark0_hard;
+          wallpaper.directory = "${config.home-manager.users.jake.home.homeDirectory}/Pictures/Wallpapers";
         }
       );
 

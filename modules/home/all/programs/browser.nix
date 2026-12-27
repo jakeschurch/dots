@@ -28,8 +28,7 @@
         "x-scheme-handler/http" = chrome;
         "x-scheme-handler/https" = chrome;
         "application/xhtml+xml" = chrome;
-        # Open directories in PCManFM, not zathura's comic-book handler.
-        "inode/directory" = "pcmanfm.desktop";
+        "inode/directory" = "dev.noctalia.luciole.desktop";
       };
   };
 }
