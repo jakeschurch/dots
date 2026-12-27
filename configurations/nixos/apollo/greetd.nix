@@ -68,6 +68,8 @@ in
 
   environment.variables.HYPRSHOT_DIR = "/home/jake/Pictures/Screenshots";
 
+  services.gnome.gnome-keyring.enable = true;
+
   services.greetd = {
     enable = true;
     settings = {
