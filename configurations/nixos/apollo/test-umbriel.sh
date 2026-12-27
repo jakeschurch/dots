@@ -60,6 +60,18 @@ expect_windows() {
 }
 
 expect_windows 'length == 0'
+# The rendered profile includes the Freefall cursor preset.
+if [[ -n ${1:-} ]]; then
+  coproc POINTER { freefall-wayland --output HEADLESS-1; }
+  worker_pid=$POINTER_PID
+  read -rt 3 state <&"${POINTER[0]}"
+  [[ $state == ready ]]
+  umbriel effects --json | jq -e '.cursor.name == "glow"' >/dev/null
+  fd=${POINTER[1]}
+  exec {fd}>&-
+  wait "$worker_pid"
+  umbriel effects --json | jq -e '.cursor.name == ""' >/dev/null
+fi
 foot sleep 45 >>"$runtime/log" 2>&1 &
 clients+=("$!")
 expect_windows 'length == 1 and .[0].visible and (.[0].floating | not)'

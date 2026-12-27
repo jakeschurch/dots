@@ -21,8 +21,6 @@ in
   options.profiles.apollo.umbriel.enable = lib.mkEnableOption "Apollo's Umbriel login session";
 
   config = lib.mkIf config.profiles.apollo.umbriel.enable {
-    environment.systemPackages = [ pkgs.freefall-skydive ];
-
     programs.umbriel = {
       enable = true;
       # Apollo's dwindle layout needs centered focus with the other tiles hidden.
@@ -56,6 +54,7 @@ in
     };
 
     environment.systemPackages = [
+      pkgs.freefall-skydive
       (pkgs.writeShellApplication {
         name = "umbriel-display-step";
         runtimeInputs = with pkgs; [
@@ -115,6 +114,9 @@ in
       "umbriel/config.toml".source = toml.generate "apollo-umbriel.toml" (
         builtins.fromTOML (builtins.readFile ./umbriel.toml)
         // {
+          include.files = [
+            "${config.programs.umbriel.package}/share/umbriel/effects/cursor/glow/effect.toml"
+          ];
           appearance = {
             prefer_no_csd = true;
             border_width = 3;

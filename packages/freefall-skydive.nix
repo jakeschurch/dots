@@ -4,6 +4,7 @@
   fetchurl,
   autoPatchelfHook,
   makeWrapper,
+  writeShellScript,
   libgbm,
   libopus,
   libxcb,
@@ -54,6 +55,15 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   postFixup = ''
+    # The input worker lives only while Freefall is controlling the desktop.
+    mv "$out/bin/freefall-wayland" "$out/bin/.freefall-wayland"
+    ln -s ${writeShellScript "freefall-wayland" ''
+      if [[ -S "''${UMBRIEL_SOCKET:-}" ]] && umbriel msg effect-cursor-set glow >/dev/null; then
+        trap 'umbriel msg effect-cursor-reset >/dev/null' EXIT
+        umbriel msg cursor-show >/dev/null
+      fi
+      "''${0%/*}/.freefall-wayland" "$@"
+    ''} "$out/bin/freefall-wayland"
     wrapProgram "$out/bin/freefall" \
       --prefix PATH : "$out/bin:${
         lib.makeBinPath [
