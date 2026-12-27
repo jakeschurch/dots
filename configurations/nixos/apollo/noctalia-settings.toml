@@ -16,7 +16,7 @@ widget_spacing = 10
 font_scale = 1.0
 reserve_space = true
 show_on_workspace_switch = true
-start = [ "launcher", "workspaces", "minimized", "active_window", "group:development" ]
+start = [ "workspaces", "minimized", "active_window", "group:development" ]
 center = [ "clock", "media", "dictation" ]
 end = [ "group:capture", "ambient_sounds", "tray", "notifications", "group:controls", "control-center" ]
 
@@ -132,7 +132,6 @@ date_format = "%A, %x"
 
 [shell.panel]
 launcher_placement = "attached"
-open_near_click_launcher = true
 open_near_click_control_center = true
 
 [shell.screen_corners]
