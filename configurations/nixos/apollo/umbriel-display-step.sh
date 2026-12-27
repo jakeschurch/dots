@@ -15,5 +15,7 @@ next=$(LC_ALL=C awk -v value="$value" -v delta="$2" -v low="$low" -v high="$high
   'BEGIN { v = value + delta; print (v < low ? low : v > high ? high : v) }')
 busctl --user set-property "${target[@]}" "$type" "$next"
 if [[ $1 == Brightness ]]; then
-  noctalia msg brightness-osd "$next"
+  # Noctalia interprets integer 1 as 1% and decimal 1.0 as 100%.
+  LC_ALL=C printf -v level "%.1f" "$next"
+  noctalia msg brightness-osd "$level"
 fi

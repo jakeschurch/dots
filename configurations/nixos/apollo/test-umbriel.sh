@@ -27,7 +27,10 @@ cat >"$runtime/bin/busctl" <<'EOF'
 if [[ $2 == get-property ]]; then echo "$CURRENT"; else echo "$7 $8"; fi
 EOF
 chmod +x "$runtime/bin/busctl"
-printf '#!/usr/bin/env bash\nexit 0\n' >"$runtime/bin/noctalia"
+cat >"$runtime/bin/noctalia" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >"$XDG_RUNTIME_DIR/osd"
+EOF
 chmod +x "$runtime/bin/noctalia"
 check_step() {
   CURRENT=$1 PATH="$runtime/bin:$PATH" bash -euo pipefail "$(dirname "$0")/umbriel-display-step.sh" "$2" "$3"
@@ -35,6 +38,8 @@ check_step() {
 [[ $(check_step "q 4000" Temperature -250) == "q 3750" ]]
 [[ $(check_step "q 5000" Temperature +250) == "q 5000" ]]
 [[ $(check_step "d 1" Brightness -0.1) == "d 0.9" ]]
+[[ $(check_step "d 0.9" Brightness +0.1) == "d 1" ]]
+[[ $(<"$runtime/osd") == "msg brightness-osd 1.0" ]]
 [[ $(check_step "d 0.1" Brightness -0.1) == "d 0.1" ]]
 
 WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 umbriel -c "$runtime/config.toml" >"$runtime/log" 2>&1 &
