@@ -79,7 +79,7 @@ wtype -M logo -M shift -k space
 expect_windows '.[0].floating'
 wtype -M logo -M shift -k m
 expect_windows '.[0].minimized'
-wtype -M logo -M shift -k Return
+wtype -M logo -M alt -k m
 expect_windows '.[0].visible and .[0].floating and (.[0].minimized | not)'
 
 wtype -M logo -M shift -k space

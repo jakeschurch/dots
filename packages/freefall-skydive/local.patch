@@ -1,0 +1,348 @@
+--- a/src/bar.rs
++++ b/src/bar.rs
+@@ -1631,5 +1631,7 @@
+             None
+         };
+-        let status_line = if wake_word {
++        let status_line = if opts.local_socket.is_some() {
++            "Local · UI-Mate".into()
++        } else if wake_word {
+             "Starting wake-word listener…".into()
+         } else {
+@@ -2304,4 +2306,5 @@
+
+     pub fn needs_sign_in(&self) -> bool {
++        if self.base_opts.local_socket.is_some() { return false; }
+         self.auth_status.is_signed_out() || self.auth_status.summary().is_some_and(|s| s.expired)
+     }
+@@ -2414,5 +2417,5 @@
+         self.live_overlay = None;
+         self.mic_level = 0.0;
+-        self.status_line = "Connecting to Skydive…".into();
++        self.status_line = if self.base_opts.local_socket.is_some() { "Local · opening display" } else { "Connecting to Skydive…" }.into();
+         self.status_tone = Tone::Info;
+         Some(BarAction::Connect {
+@@ -2542,5 +2545,5 @@
+                         self.live_overlay = None;
+                         self.mic_level = 0.0;
+-                        self.status_line = "Connecting to Skydive…".into();
++                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · opening display" } else { "Connecting to Skydive…" }.into();
+                         self.status_tone = Tone::Info;
+                     }
+@@ -2550,5 +2553,5 @@
+                                 Some(self.session_context.trim().to_owned());
+                         }
+-                        self.status_line = "Connected to Skydive".into();
++                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · UI-Mate" } else { "Connected to Skydive" }.into();
+                         self.status_tone = Tone::Info;
+                     }
+@@ -2580,5 +2583,5 @@
+                 if text.trim().is_empty() {
+                     if self.connection == ConnectionState::Connected {
+-                        self.status_line = "Connected to Skydive".into();
++                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · UI-Mate" } else { "Connected to Skydive" }.into();
+                     }
+                 } else {
+@@ -2613,5 +2616,5 @@
+                         && self.connection == ConnectionState::Connected
+                     {
+-                        self.status_line = "Connected to Skydive".into();
++                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · UI-Mate" } else { "Connected to Skydive" }.into();
+                         self.status_tone = Tone::Info;
+                     }
+@@ -3632,4 +3635,7 @@
+         );
+         let result = match session_opts.transport() {
++            _ if session_opts.local_socket.is_some() => {
++                crate::local::run(&session_opts, backend, ctrl_rx, inner_tx, cancel_child).await
++            }
+             Transport::Rust => {
+                 crate::native::run_controlled(
+@@ -3772,5 +3778,5 @@
+         let mut history = None;
+         let mut auth_probe: Option<tokio::task::JoinHandle<()>> =
+-            Some(spawn_auth_probe(&base_opts.accounts, &events, &repaint));
++            base_opts.local_socket.is_none().then(|| spawn_auth_probe(&base_opts.accounts, &events, &repaint));
+         let mut preview: Option<PreviewOverlay> = None;
+         let mut mirror_preview: Option<MirrorPreview> = None;
+@@ -3877,5 +3883,5 @@
+                                 }
+                                 cancel_auth_probe(&mut auth_probe).await;
+-                                auth_probe = Some(spawn_auth_probe(&base_opts.accounts, &events, &repaint));
++                                auth_probe = base_opts.local_socket.is_none().then(|| spawn_auth_probe(&base_opts.accounts, &events, &repaint));
+                             }
+                             ConnectionState::Connecting => {
+@@ -3994,4 +4000,9 @@
+                         break;
+                     };
++                    if base_opts.local_socket.is_some() && !matches!(action,
++                        BarAction::Connect {..} | BarAction::Disconnect | BarAction::EmergencyStop |
++                        BarAction::Shutdown | BarAction::SendText(_) | BarAction::ConfirmResponse {..} |
++                        BarAction::RefreshMonitors | BarAction::TestOverlay {..} | BarAction::ClearOverlay
++                    ) { continue; }
+                     match action {
+                         BarAction::Connect {
+@@ -4792,5 +4803,5 @@
+                             }
+                             cancel_auth_probe(&mut auth_probe).await;
+-                            auth_probe = Some(spawn_auth_probe(&base_opts.accounts, &events, &repaint));
++                            auth_probe = base_opts.local_socket.is_none().then(|| spawn_auth_probe(&base_opts.accounts, &events, &repaint));
+                         }
+                         BarAction::CheckProfileUsage { id, accounts } => {
+@@ -4849,5 +4860,5 @@
+                                 emit(&events, &repaint, BarEvent::AccountsChanged(Ok(accounts)));
+                                 auth_probe =
+-                                    Some(spawn_auth_probe(&base_opts.accounts, &events, &repaint));
++                                    base_opts.local_socket.is_none().then(|| spawn_auth_probe(&base_opts.accounts, &events, &repaint));
+                             }
+                             if let Some(err) = error {
+@@ -5054,4 +5065,5 @@
+     /// The wrong size the window last had; a different one restarts the retries.
+     refused_size: Vec2,
++    dictation: Option<std::thread::JoinHandle<Option<String>>>,
+     keep_prompt_focus: bool,
+     #[cfg(target_os = "linux")]
+@@ -5119,4 +5131,5 @@
+             resize_retries: 0,
+             refused_size: Vec2::ZERO,
++            dictation: None,
+             keep_prompt_focus: false,
+             #[cfg(target_os = "linux")]
+@@ -5352,41 +5365,43 @@
+         }
+
+-        let expanded = self.state.expanded;
+-        let toggle = round_button(
+-            ui,
+-            p.ghost_tint(),
+-            Lead::Expand {
+-                progress: disclosure_progress(ctx, expanded, ui.style().animation_time),
+-            },
+-            if expanded {
++        if self.state.base_opts.local_socket.is_none() {
++            let expanded = self.state.expanded;
++            let toggle = round_button(
++                ui,
++                p.ghost_tint(),
++                Lead::Expand {
++                    progress: disclosure_progress(ctx, expanded, ui.style().animation_time),
++                },
++                if expanded {
++                    "Hide controls"
++                } else {
++                    "Show controls"
++                },
++            )
++            .on_hover_text(if expanded {
+                 "Hide controls"
+             } else {
+-                "Show controls"
+-            },
+-        )
+-        .on_hover_text(if expanded {
+-            "Hide controls"
+-        } else {
+-            "Show controls and log"
+-        });
+-        // window_controls runs before prompt_field in the same frame, so flag
+-        // prompt_field to skip surrender_focus on the toggle press/click frames.
+-        let keep_on_toggle = toggle.clicked_by(egui::PointerButton::Primary)
+-            || (toggle.is_pointer_button_down_on() && ctx.input(|i| i.pointer.primary_pressed()));
+-        if keep_on_toggle && ctx.memory(|m| m.has_focus(prompt_id())) {
+-            self.keep_prompt_focus = true;
+-        }
+-        if toggle.clicked() {
+-            if expanded {
+-                self.state.history.close();
+-                self.flush_settings(ctx);
+-            }
+-            self.state.expanded = !expanded;
+-            ctx.request_repaint();
+-        }
+-
+-        let (divider, _) = ui.allocate_exact_size(Vec2::new(1.0, 20.0), Sense::hover());
+-        ui.painter().rect_filled(divider, 0.0, p.border);
+-
++                "Show controls and log"
++            });
++            // window_controls runs before prompt_field in the same frame, so flag
++            // prompt_field to skip surrender_focus on the toggle press/click frames.
++            let keep_on_toggle = toggle.clicked_by(egui::PointerButton::Primary)
++                || (toggle.is_pointer_button_down_on() && ctx.input(|i| i.pointer.primary_pressed()));
++            if keep_on_toggle && ctx.memory(|m| m.has_focus(prompt_id())) {
++                self.keep_prompt_focus = true;
++            }
++            if toggle.clicked() {
++                if expanded {
++                    self.state.history.close();
++                    self.flush_settings(ctx);
++                }
++                self.state.expanded = !expanded;
++                ctx.request_repaint();
++            }
++
++            let (divider, _) = ui.allocate_exact_size(Vec2::new(1.0, 20.0), Sense::hover());
++            ui.painter().rect_filled(divider, 0.0, p.border);
++
++        }
+         let session = primary_session_button(ui, &p, &self.state);
+         // A double-click on Stop must not start a new session.
+@@ -5400,4 +5415,30 @@
+         }
+
++        if self.state.base_opts.local_socket.is_some() {
++            if self.dictation.as_ref().is_some_and(|job| job.is_finished()) {
++                if let Some(text) = self.dictation.take().unwrap().join().ok().flatten() {
++                    self.state.prompt_draft.push_str(&text);
++                    ctx.memory_mut(|m| m.request_focus(prompt_id()));
++                } else {
++                    self.state.status_line = "Check microphone and Whisper model".into();
++                    self.state.status_tone = Tone::Error;
++                }
++            }
++            let idle = self.dictation.is_none();
++            let mic = ui.add_enabled(idle && self.state.pending_confirm.is_none(),
++                egui::Button::new(if idle { "Local mic" } else { "Listening…" }))
++                .on_hover_text("Dictate for 8 seconds, then review before sending");
++            if mic.clicked() {
++                let ctx = ctx.clone();
++                self.dictation = Some(std::thread::spawn(move || {
++                    let output = std::process::Command::new("freefall-dictate").output();
++                    ctx.request_repaint_after(Duration::from_millis(100));
++                    let output = output.ok().filter(|out| out.status.success())?;
++                    let text = String::from_utf8(output.stdout).ok()?.trim().to_owned();
++                    (!text.is_empty()).then_some(text)
++                }));
++            }
++            return mic.rect.left();
++        }
+         if self.state.base_opts.transport() == Transport::Chrome {
+             return ui
+@@ -5639,4 +5680,20 @@
+     fn collapsed_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, now: Instant) {
+         let p = self.palette;
++        if self.state.base_opts.local_socket.is_some()
++            && let Some(req) = self.state.pending_confirm.clone()
++        {
++            ui.horizontal(|ui| {
++                ui.set_min_height(ButtonSpec::CLOSE.height);
++                for (label, approved) in [("Deny", false), ("Allow", true)] {
++                    if ui.button(label).clicked()
++                        && let Some(action) = self.state.respond_confirm(approved)
++                    {
++                        self.dispatch(action);
++                    }
++                }
++                ui.add(egui::Label::new(&req.title).truncate()).on_hover_text(&req.title);
++            });
++            return;
++        }
+         ui.horizontal(|ui| {
+             ui.set_min_height(ButtonSpec::CLOSE.height);
+@@ -5685,5 +5742,5 @@
+                 ui.spacing_mut().item_spacing.x = 2.0;
+                 // Reuse the hint so a nudge of the mouse never resizes the bar.
+-                let hint = if self.state.local_input {
++                let hint = if self.state.base_opts.local_socket.is_some() { "Ask UI-Mate…" } else if self.state.local_input {
+                     "Paused for you…"
+                 } else {
+@@ -5925,4 +5982,7 @@
+     fn auth_badge_ui(&mut self, ui: &mut egui::Ui) -> Option<f32> {
+         let p = self.palette;
++        if self.state.base_opts.local_socket.is_some() {
++            return Some(ui.strong("LOCAL").rect.width());
++        }
+         let (label, tint, lead, hint) = match &self.state.auth_status {
+             AuthStatus::SignedIn(summary) if summary.expired => (
+@@ -9050,4 +9110,5 @@
+
+     fn target_bar_width(&self) -> f32 {
++        if self.state.base_opts.local_socket.is_some() { return BAR_WIDTH_COMPACT; }
+         if self.state.expanded {
+             expanded_bar_width(self.state.base_opts.mode)
+@@ -10545,5 +10606,5 @@
+     let initial_position = restored_position.map(|p| BarPosition { x: p.x, y: p.y });
+     let mut viewport = ViewportBuilder::default()
+-        .with_title("freefall")
++        .with_title(if opts.local_socket.is_some() { "Freefall Local" } else { "freefall" })
+         .with_app_id(BAR_APP_ID)
+         .with_icon(icon)
+--- a/src/options.rs
++++ b/src/options.rs
+@@ -286,4 +286,7 @@
+     #[arg(long)]
+     pub bar: bool,
++    /// Send screenshots to a local llama.cpp Unix socket for approved actions.
++    #[arg(long, requires = "bar")]
++    pub local_socket: Option<PathBuf>,
+     /// Color scheme for --bar (defaults to config.toml or light).
+     #[arg(long, value_enum, requires = "bar")]
+@@ -551,4 +554,5 @@
+
+     pub fn planner_enabled(&self) -> bool {
++        if self.local_socket.is_some() { return false; }
+         let enabled = self.planner
+             || self
+@@ -624,4 +628,5 @@
+
+     pub fn mic(&self) -> bool {
++        if self.local_socket.is_some() { return false; }
+         if let Some(enabled) = self.session_mic {
+             return enabled;
+@@ -664,4 +669,5 @@
+
+     pub fn system_audio(&self) -> bool {
++        if self.local_socket.is_some() { return false; }
+         if let Some(enabled) = self.session_system_audio {
+             return enabled;
+@@ -702,4 +708,5 @@
+
+     pub fn auto_connect(&self) -> bool {
++        if self.local_socket.is_some() { return false; }
+         self.auto_connect || self.loaded_config.auto_connect.unwrap_or(false)
+     }
+@@ -817,4 +824,5 @@
+
+     pub fn wake_word_enabled(&self) -> bool {
++        if self.local_socket.is_some() { return false; }
+         if self.no_wake_word {
+             false
+@@ -885,4 +893,5 @@
+
+     pub fn auto_update(&self) -> bool {
++        if self.local_socket.is_some() { return false; }
+         if self.no_auto_update || crate::update::env_disables_auto_update() {
+             false
+@@ -1091,4 +1100,7 @@
+             return Ok(());
+         }
++        if let Some(socket) = &self.local_socket {
++            ensure!(self.mode == Mode::Linux && socket.is_absolute(), "Use --mode linux and an absolute socket path");
++        }
+         self.planner_config().validate()?;
+         if self.planner_prepare {
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -23,4 +23,5 @@
+ #[path = "backend/input_fixture.rs"]
+ mod input_fixture;
++mod local;
+ pub mod mirror;
+ pub mod native;
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -81,5 +81,5 @@
+     opts.load_session_config()?;
+     opts.validate()?;
+-    if !(opts.demo
++    if opts.local_socket.is_none() && !(opts.demo
+         || opts.print_context
+         || opts.install_gnome_extension
+--- a/src/single_instance.rs
++++ b/src/single_instance.rs
+@@ -38,4 +38,5 @@
+ /// activate each other.
+ pub fn bar_instance_key(opts: &Options) -> String {
++    if opts.local_socket.is_some() { return "freefall-local".into(); }
+     let default_dir = default_config_dir();
+     let cwd = std::env::current_dir().ok();

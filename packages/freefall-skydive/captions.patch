@@ -1,0 +1,144 @@
+--- freefall-0.19.0/src/ink/card.rs
++++ patched/src/ink/card.rs
+@@ -23,6 +23,7 @@
+     placement: Transform,
+     above: Vec<Rect>,
+     erasers: Vec<Eraser>,
++    centered: bool,
+     is_reply: bool,
+ }
+
+@@ -41,6 +42,7 @@
+             placement: Transform::identity(),
+             above: Vec::new(),
+             erasers: Vec::new(),
++            centered: false,
+             is_reply: true,
+         }
+     }
+@@ -100,6 +102,13 @@
+         let (left, top, w, h) = (left as f32, top as f32, w as f32, h as f32);
+         let width = self.total_width();
+         let height = self.height(self.lines.len()) + shadow_depth(self.size);
++        if self.centered {
++            let scale = 1.0_f32.min(h / height).min(w / width);
++            let x = left + (w - width * scale) / 2.;
++            let y = top + (h * 0.12).min((h - height * scale).max(0.));
++            self.placement = Transform::from_translate(x, y).pre_scale(scale, scale);
++            return;
++        }
+         let room = if self.lines.len() == 1 {
+             (h - (self.anchor.1 as f32 - top)).max(20.0).min(h)
+         } else {
+@@ -138,11 +147,17 @@
+     fn accepts(&self, other: &Self) -> bool {
+         let bottom = self.placement.ty + self.height(self.lines.len()) * self.placement.sy;
+         let next = self.last_input_y + 1.8 * f64::from(self.line_height());
+-        self.color == other.color
++        self.centered == other.centered
++            && self.color == other.color
+             && self.area == other.area
+             && (self.size - other.size).abs() <= self.size * 0.25
+             && other.anchor.1 > self.last_input_y
+-            && other.anchor.1 <= f64::from(bottom).max(next)
++            && other.anchor.1
++                <= if self.centered {
++                    next
++                } else {
++                    f64::from(bottom).max(next)
++                }
+             && self.placement.tx < other.right()
+             && other.placement.tx < self.right()
+     }
+@@ -464,6 +479,9 @@
+             .min(self.width.min(self.height) as f32 / 2.0)
+             .max(1.0);
+         let mut new = Card::new(anchor, size, padding, color, self.text_area(anchor));
++        new.centered = self.center_replies
++            && !text.starts_with("@label ")
++            && self.label_box(anchor.0 as f32, anchor.1 as f32).is_none();
+         new.shape(text, now.is_some())?;
+         if self.can_stack
+             && let Some(InkItem::Card(card)) = self.items.last_mut()
+@@ -486,6 +504,12 @@
+             if let Some(now) = now {
+                 new.schedule_reveal(0, now);
+             }
++            if new.centered {
++                // Replace the previous caption on this output, preserving spatial annotations.
++                self.items.retain(
++                    |item| !matches!(item, InkItem::Card(c) if c.centered && c.area == new.area),
++                );
++            }
+             for item in &self.items {
+                 if let InkItem::Card(card) = item {
+                     let bottom = card.text_bottom();
+@@ -507,3 +531,29 @@
+         Ok(())
+     }
+ }
++
++#[test]
++fn wayland_replies_follow_their_output_and_replace_old_captions() -> Result<()> {
++    let mut ink = Ink::new(2000, 720);
++    ink.center_replies = true;
++    ink.reset();
++    ink.set_text_areas(&[View {
++        x: 1000.,
++        y: 0.,
++        width: 1000.,
++        height: 720.,
++        status: false,
++    }]);
++    for x in [1010., 1950.] {
++        ink.add_card((x, 640.), 24., Color::parse("cyan"), "Hello", None)?;
++    }
++    let [InkItem::Card(card)] = ink.items.as_slice() else {
++        panic!("expected one caption")
++    };
++    let b = card.bounds();
++    assert!(((b.left() + b.right()) / 2. - 1500.).abs() <= 1.);
++    assert_eq!(b.top(), 86.);
++    ink.add_card((1030., 300.), 24., Color::parse("cyan"), "@label A", None)?;
++    assert!(matches!(ink.items.last(), Some(InkItem::Card(c)) if c.bounds().top() == 300.));
++    Ok(())
++}
+--- freefall-0.19.0/src/ink.rs
++++ patched/src/ink.rs
+@@ -816,6 +816,7 @@
+     // Only compacted cards need separate coverage to distinguish reply erasures from pen erasures.
+     base_replies: Option<Pixmap>,
+     items: Vec<InkItem>,
++    pub(crate) center_replies: bool,
+     can_stack: bool,
+     positions: HashMap<String, Point>,
+     shapes: Vec<Value>,
+@@ -890,6 +891,7 @@
+             base_raster: None,
+             base_replies: None,
+             items: vec![],
++            center_replies: false,
+             can_stack: false,
+             positions: HashMap::new(),
+             shapes: vec![],
+@@ -923,8 +925,10 @@
+
+     pub fn reset(&mut self) {
+         let typewriter = self.typewriter;
++        let center_replies = self.center_replies;
+         let text_areas = std::mem::take(&mut self.text_areas);
+         *self = Self::with_typewriter(self.width as u32, self.height as u32, typewriter);
++        self.center_replies = center_replies;
+         self.text_areas = text_areas;
+     }
+
+--- freefall-0.19.0/src/overlay.rs
++++ patched/src/overlay.rs
+@@ -624,6 +624,7 @@
+                 next_frame: None,
+                 scratch: None,
+             };
++            overlay.ink.center_replies = true;
+             overlay.redraw(visible)?;
+             overlay.queue.roundtrip(&mut overlay.state)?;
+             ensure!(!overlay.state.closed, "Compositor rejected the overlay");
