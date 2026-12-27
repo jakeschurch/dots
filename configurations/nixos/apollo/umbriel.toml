@@ -14,6 +14,8 @@ dwindle.preserve_split = true
 workspaces = "global"
 
 [output.HDMI-A-1]
+hdr = "auto"
+vrr = "fullscreen"
 workspaces = "global"
 
 [input]
