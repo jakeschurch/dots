@@ -31,6 +31,8 @@ end = [
   "github_prs",
   "github_activity",
   "screen_toolkit",
+  "screen_recorder",
+  "ambient_sounds",
   "mx",
   "tray",
   "notifications",
@@ -96,6 +98,12 @@ display_mode = "icon_only"
 
 [widget.screen_toolkit]
 type = "alexander/screen-toolkit:widget"
+
+[widget.screen_recorder]
+type = "noctalia/screen_recorder:recorder"
+
+[widget.ambient_sounds]
+type = "reaperhound/ambient-sounds:ambient-sounds"
 
 [widget.mx]
 type = "gamaraan/mx-control:mx"
@@ -172,6 +180,8 @@ enabled = [
   "fr4j4/hyprland-minimize",
   "gamaraan/mx-control",
   "alexander/screen-toolkit",
+  "noctalia/screen_recorder",
+  "reaperhound/ambient-sounds",
   "egno/vial_keymap",
 ]
 
