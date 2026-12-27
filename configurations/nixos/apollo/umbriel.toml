@@ -141,3 +141,10 @@ default_fullscreen = true
 [[window_rule]]
 match.app_id = "^steam_app_250900$"
 default_floating = true
+
+[[window_rule]]
+match.app_id = "^freefall-bar$"
+default_floating = true
+title_bar = "off"
+border_width = 0
+shadow = false
