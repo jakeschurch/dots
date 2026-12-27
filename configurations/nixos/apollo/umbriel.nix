@@ -106,13 +106,7 @@ in
             };
           };
           plugins.enabled = lib.remove minimize apollo.plugins.enabled;
-          bar.default.start = map (
-            item: if item == "minimized" then "taskbar" else item
-          ) apollo.bar.default.start;
-          widget.taskbar = {
-            type = "taskbar";
-            taskbar_max_width = 240;
-          };
+          bar.default.start = lib.remove "minimized" apollo.bar.default.start;
           theme.templates = {
             enable_builtin_templates = true;
             builtin_ids = [ "luciole" ];
