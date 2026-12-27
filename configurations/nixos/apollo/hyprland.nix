@@ -170,6 +170,7 @@ in
       xdotool
 
       # noctalia community-plugin runtime deps (spawned from noctalia's PATH)
+      mpv # ambient-sounds: loop selected tracks
       socat # hyprland-minimize: reads Hyprland's event socket
       zbar # screen-toolkit: QR decode
       qrencode # screen-toolkit: QR encode
