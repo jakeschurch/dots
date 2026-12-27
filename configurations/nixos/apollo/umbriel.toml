@@ -38,6 +38,7 @@ name = "magic"
 "Mod+I" = { action = "spawn noctalia msg panel-toggle jakeschurch/agents:panel", repeat = false }
 "Mod+G" = { action = "spawn noctalia msg panel-toggle alexander/screen-toolkit:panel", repeat = false }
 "Mod+Slash" = { action = "spawn noctalia msg panel-toggle egno/vial_keymap:keymap", repeat = false }
+"Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
 "Mod+Y" = { action = "spawn confetti", repeat = false }
 
 # xremap maps Super+S to Save. Alt provides a capture chord without that conflict.
