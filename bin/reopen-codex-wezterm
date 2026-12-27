@@ -55,7 +55,7 @@ def start_window(group):
     env.pop('WEZTERM_PANE', None)
     process = subprocess.Popen(
         ['wezterm', 'start', '--always-new-process', '--cwd', cwd, '--',
-         'codex', 'resume', '--no-daemon', '-C', cwd, session_id],
+         'codex', 'resume', '-C', cwd, session_id],
         env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL, start_new_session=True,
     )
@@ -79,7 +79,7 @@ def start_window(group):
     first = str(panes[0]['pane_id'])
     for session_id, cwd in group[1:]:
         cli(sock, 'spawn', '--pane-id', first, '--cwd', cwd, '--',
-            'codex', 'resume', '--no-daemon', '-C', cwd, session_id)
+            'codex', 'resume', '-C', cwd, session_id)
     print(f'Opened {len(group)} session(s) in WezTerm PID {process.pid}', flush=True)
 
 

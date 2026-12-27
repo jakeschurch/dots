@@ -53,7 +53,7 @@ let
 
   codex-alt = pkgs.writeShellScriptBin "codex-alt" ''
     export CODEX_HOME="$HOME/.codex-alt"
-    exec ${lib.getExe' codex "codex"} --no-daemon -c tui.vim_mode_default=true "$@"
+    exec ${lib.getExe' codex "codex"} -c tui.vim_mode_default=true "$@"
   '';
 
   activatePlugins = pkgs.callPackage ./plugins.nix {
