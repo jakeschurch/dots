@@ -1,5 +1,6 @@
 {
   config,
+  flake,
   lib,
   pkgs,
   ...
@@ -72,6 +73,17 @@ in
     home-manager.users.jake.xdg.dataFile."dbus-1/services/org.freedesktop.FileManager1.service".source =
       "${pkgs.luciole}/share/dbus-1/services/dev.noctalia.luciole.FileManager1.service";
 
+    # Keep idle providers accessible through Mod+I without occupying bar space.
+    home-manager.users.jake.programs.noctalia-agents.package =
+      flake.inputs.noctalia-agents.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
+        {
+          postPatch = ''
+            substituteInPlace bar.luau \
+              --replace-fail '  local vertical = barWidget.isVertical()' \
+              $'  barWidget.setVisible(busy + waiting > 0)\n  local vertical = barWidget.isVertical()'
+          '';
+        };
+
     home-manager.users.jake.xdg.configFile = {
       # Only the shell's config root changes. Both sessions share plugin data and GUI state.
       "umbriel/noctalia/config.toml".source = toml.generate "apollo-noctalia.toml" (
@@ -94,9 +106,9 @@ in
             };
           };
           plugins.enabled = lib.remove minimize apollo.plugins.enabled;
-          bar.default.center = map (
+          bar.default.start = map (
             item: if item == "minimized" then "taskbar" else item
-          ) apollo.bar.default.center;
+          ) apollo.bar.default.start;
           widget.taskbar = {
             type = "taskbar";
             taskbar_max_width = 240;
