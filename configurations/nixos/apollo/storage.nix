@@ -72,6 +72,18 @@ in
     fileSystems = [ "/" ];
   };
 
+  # Git runs this before the first Mix build in a linked Foundrybox checkout.
+  home-manager.users.jake.imports = [
+    ({ lib, ... }: {
+      home.activation.foundryBuildHook = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        hook="$HOME/Projects/foundrybox/.git/hooks/post-checkout"
+        if [[ -d "$(dirname "$hook")" && ! -e "$hook" && ! -L "$hook" ]]; then
+          run ln -s "$HOME/.dots/configurations/nixos/apollo/foundry-post-checkout.sh" "$hook"
+        fi
+      '';
+    })
+  ];
+
   # btrbk = fast LOCAL rollback snapshots on nvme only.
   # Cross-disk backup is handled by restic → /mnt/snapshots-backup (see below).
   services.btrbk = {
