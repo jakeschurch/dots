@@ -114,8 +114,10 @@ name = "magic"
 "XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
 "XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }
 "XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
-"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
-"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn umbriel-display-step Brightness +0.1", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn umbriel-display-step Brightness -0.1", allow_when_locked = true }
+"Mod+XF86MonBrightnessUp" = { action = "spawn umbriel-display-step Temperature +250", allow_when_locked = true }
+"Mod+XF86MonBrightnessDown" = { action = "spawn umbriel-display-step Temperature -250", allow_when_locked = true }
 
 [[window_rule]]
 match.app_id = '^dev\.noctalia\.luciole$'

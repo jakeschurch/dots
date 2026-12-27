@@ -20,6 +20,23 @@ sed '/^autostart = /d' "${1:-$(dirname "$0")/umbriel.toml}" >"$runtime/config.to
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET DBUS_SESSION_BUS_ADDRESS UMBRIEL_SOCKET
 export HOME="$runtime" XDG_RUNTIME_DIR="$runtime" XDG_STATE_HOME="$runtime/state"
 export XDG_CONFIG_HOME="$runtime/config" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$runtime/no-bus"
+# Headless outputs lack gamma ramps. Check encoder steps without touching the live display.
+mkdir "$runtime/bin"
+cat >"$runtime/bin/busctl" <<'EOF'
+#!/usr/bin/env bash
+if [[ $2 == get-property ]]; then echo "$CURRENT"; else echo "$7 $8"; fi
+EOF
+chmod +x "$runtime/bin/busctl"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$runtime/bin/noctalia"
+chmod +x "$runtime/bin/noctalia"
+check_step() {
+  CURRENT=$1 PATH="$runtime/bin:$PATH" bash -euo pipefail "$(dirname "$0")/umbriel-display-step.sh" "$2" "$3"
+}
+[[ $(check_step "q 4000" Temperature -250) == "q 3750" ]]
+[[ $(check_step "q 5000" Temperature +250) == "q 5000" ]]
+[[ $(check_step "d 1" Brightness -0.1) == "d 0.9" ]]
+[[ $(check_step "d 0.1" Brightness -0.1) == "d 0.1" ]]
+
 WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 umbriel -c "$runtime/config.toml" >"$runtime/log" 2>&1 &
 server=$!
 export WAYLAND_DISPLAY=wayland-0 UMBRIEL_SOCKET="$runtime/umbriel-wayland-0.sock"
