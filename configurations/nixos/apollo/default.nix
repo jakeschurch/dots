@@ -8,7 +8,7 @@ let
 in
 {
   # Enable the session chooser to try Umbriel alongside Hyprland.
-  profiles.apollo.umbriel.enable = false;
+  profiles.apollo.umbriel.enable = true;
 
   imports = [
     ./configuration.nix
