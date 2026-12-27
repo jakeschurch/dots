@@ -154,6 +154,11 @@ avatar_path = "/home/jake/.face"
 time_format = "{:%-I:%M %p}"
 date_format = "%A, %x"
 
+[shell.panel]
+launcher_placement = "attached"
+open_near_click_launcher = true
+open_near_click_control_center = true
+
 [shell.screen_corners]
 enabled = true
 size = 32
@@ -190,7 +195,18 @@ enabled = [
 [plugin_settings."raycursive/github-prs"]
 rules = [ "author:@me", "review-requested:@me" ]
 
+[plugin_settings."reaperhound/ambient-sounds"]
+main_placement = "attached"
+main_position = "auto"
+main_open_near_click = true
+
+[plugin_settings."alexander/screen-toolkit"]
+panel_placement = "attached"
+panel_position = "auto"
+panel_open_near_click = true
+
 [plugin_settings."fr4j4/hyprland-minimize"]
+list_open_near_click = true
 restore_to = "origin"
 
 [plugin_settings."egno/vial_keymap"]
