@@ -41,6 +41,33 @@ in
 
     # Umbriel's portal policy already prefers Luciole, falling back to GTK.
     xdg.portal.extraPortals = [ pkgs.luciole ];
+    systemd.user.services.umbriel-gamma = {
+      description = "Warm desktop and software brightness for Umbriel";
+      wantedBy = [ "umbriel-session.target" ];
+      partOf = [ "umbriel-session.target" ];
+      after = [ "umbriel.service" ];
+      serviceConfig = {
+        Type = "dbus";
+        BusName = "rs.wl-gammarelay";
+        ExecStart = "${pkgs.wl-gammarelay-rs}/bin/wl-gammarelay-rs run";
+        ExecStartPost = "${pkgs.systemd}/bin/busctl --user set-property rs.wl-gammarelay / rs.wl.gammarelay Temperature q 4000";
+        Restart = "on-failure";
+      };
+    };
+
+    environment.systemPackages = [
+      (pkgs.writeShellApplication {
+        name = "umbriel-display-step";
+        runtimeInputs = with pkgs; [
+          systemd
+          util-linux
+          gawk
+          noctalia
+        ];
+        text = builtins.readFile ./umbriel-display-step.sh;
+      })
+    ];
+
     systemd.user.services.xremap.partOf = [ "graphical-session.target" ];
 
     # Browser "Show in folder" requests bypass the directory MIME association.
@@ -53,6 +80,21 @@ in
         lib.recursiveUpdate shell {
           include.files = [ "~/.config/noctalia/window-colors.toml" ];
           shell.polkit_agent = true;
+          # One gamma client per output. The LG has no working DDC brightness control.
+          nightlight.enabled = false;
+          nightlight.force = false;
+          idle.behavior = {
+            lock = {
+              enabled = true;
+              action = "lock";
+              timeout = 300;
+            };
+            screen-off = {
+              enabled = true;
+              action = "screen_off";
+              timeout = 600;
+            };
+          };
           plugins.enabled = lib.remove minimize apollo.plugins.enabled;
           bar.default.center = map (
             item: if item == "minimized" then "taskbar" else item
