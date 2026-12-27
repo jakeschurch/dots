@@ -69,6 +69,7 @@ in
   environment.variables.HYPRSHOT_DIR = "/home/jake/Pictures/Screenshots";
 
   services.gnome.gnome-keyring.enable = true;
+  services.gnome.gcr-ssh-agent.enable = false; # Bitwarden owns SSH_AUTH_SOCK.
 
   services.greetd = {
     enable = true;
