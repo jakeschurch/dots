@@ -144,6 +144,8 @@ default_floating = true
 
 [[window_rule]]
 match.app_id = "^freefall-bar$"
+default_pinned = true
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
 default_floating = true
 title_bar = "off"
 border_width = 0
