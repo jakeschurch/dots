@@ -1,0 +1,106 @@
+--- a/docs/user/actions.md
++++ b/docs/user/actions.md
+@@ -106,2 +106,3 @@ Sizing rules per layout live in [Window sizing and states](window-states.md#exte
+ | `column-move-to-output-up`                                                                     | Move the focused column to the output above                 |
++| `layout-equalize`                                                                              | Give dwindle tiles equal area                               |
+ | `layout-master-count-decrease`                                                                 | Demote the last master window to the stack                  |
+--- a/src/config/keybind_parse.cpp
++++ b/src/config/keybind_parse.cpp
+@@ -447,2 +447,3 @@ namespace umbriel {
+          KeybindAction::KeyboardLayoutNext},
++        {"layout-equalize", "", "Give dwindle tiles equal area", KeybindAction::LayoutEqualize},
+         {"layout-master-count-decrease", "", "Demote the last master window to the stack",
+--- a/src/config/keybind_parse.h
++++ b/src/config/keybind_parse.h
+@@ -229,2 +229,3 @@ namespace umbriel {
+     WorkspaceReturnHome,
++    LayoutEqualize,
+     SpawnFloating,
+--- a/src/layout/dwindle.cpp
++++ b/src/layout/dwindle.cpp
+@@ -234,3 +234,3 @@ namespace umbriel {
+     const int gap = m_config->totalGap;
+-    const double ratio = std::clamp(node->ratio, 0.1, 0.9);
++    const double ratio = node->ratio;
+
+@@ -489,2 +489,37 @@ namespace umbriel {
+
++  void DwindleLayout::equalize() {
++    if (!m_root || m_root->type == Node::Leaf) {
++      return;
++    }
++    const wlr_box area{m_root->areaX, m_root->areaY, m_root->areaW, m_root->areaH};
++    struct Weight {
++      int tiles;
++      double gaps;
++    };
++    // Start with leaf counts, then refine using the space consumed by nested gaps.
++    for (int pass = 0; pass < 4; ++pass) {
++      const double gap = pass == 0 ? 0 : m_config->totalGap;
++      const auto balance = [&](auto& self, Node* node) -> Weight {
++        if (node->type == Node::Leaf) {
++          return {1, 0};
++        }
++        const auto left = self(self, node->left.get());
++        const auto right = self(self, node->right.get());
++        const int tiles = left.tiles + right.tiles;
++        const double divider = gap * (node->type == Node::HSplit ? node->areaH : node->areaW);
++        const double gaps = left.gaps + right.gaps + divider;
++        const double pixels = static_cast<double>(node->areaW) * node->areaH;
++        const double share = static_cast<double>(left.tiles) / tiles;
++        node->ratio = pixels > gaps ? ((pixels - gaps) * share + left.gaps + divider / 2) / pixels : share;
++        return {tiles, gaps};
++      };
++      balance(balance, m_root.get());
++      if (m_config->totalGap == 0 || area.width <= 0 || area.height <= 0) {
++        break;
++      }
++      m_targets.clear();
++      arrangeNode(m_root.get(), area);
++    }
++  }
++
+   bool DwindleLayout::toggleSplit(View* view) {
+@@ -842,3 +877,4 @@ namespace umbriel {
+     }
+-    parent->ratio = std::clamp(ratio, 0.05, 0.95);
++    // Limit manual drags here so equalizing a large tree can use smaller shares.
++    parent->ratio = std::clamp(ratio, 0.1, 0.9);
+     return true;
+--- a/src/layout/dwindle.h
++++ b/src/layout/dwindle.h
+@@ -63,2 +63,3 @@ namespace umbriel {
+     bool toggleSplit(View* view);
++    void equalize();
+     bool swapViews(View* a, View* b) override;
+--- a/src/scene/cheatsheet_rows.cpp
++++ b/src/scene/cheatsheet_rows.cpp
+@@ -491,2 +491,3 @@ namespace {
+     case A::LayoutMasterCountDecrease:
++    case A::LayoutEqualize:
+     case A::LayoutToggleSplit:
+--- a/src/server/actions.cpp
++++ b/src/server/actions.cpp
+@@ -7,2 +7,3 @@
+ #include "input/seat.h"
++#include "layout/dwindle.h"
+ #include "layout/layout.h"
+@@ -1555,2 +1556,14 @@ namespace umbriel {
+
++    bool actionLayoutEqualize(Server& server, const Keybind&, std::string* error) {
++      if (Workspace* workspace = windowActionWorkspace(server)) {
++        auto* layout = workspace->dwindleLayout();
++        if (layout == nullptr) {
++          return reject(error, "layout-equalize requires the dwindle layout");
++        }
++        layout->equalize();
++        workspace->markArrange();
++      }
++      return true;
++    }
++
+     bool actionLayoutToggleSplit(Server& server, const Keybind& /*bind*/, std::string* error) {
+@@ -2663,2 +2676,3 @@ namespace umbriel {
+         &actionWorkspaceReturnHome,
++        &actionLayoutEqualize,
+         &actionSpawn,

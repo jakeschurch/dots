@@ -26,7 +26,10 @@ in
       enable = true;
       # Apollo's dwindle layout needs centered focus with the other tiles hidden.
       package = pkgs.umbriel.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [ ./umbriel-focus.patch ];
+        patches = (old.patches or [ ]) ++ [
+          ./umbriel-focus.patch
+          ./umbriel-equalize.patch
+        ];
       });
     };
     services.displayManager.noctalia-greeter = {
