@@ -1,5 +1,6 @@
 {
   lib,
+  python3,
   stdenvNoCC,
   fetchurl,
 }:
@@ -34,6 +35,20 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   installPhase = ''
     install -Dm755 "$src" "$out/bin/expert"
   '';
+
+  passthru.updateScript = [
+    "${python3}/bin/python3"
+    "${../lib/update-release.py}"
+    "expert"
+    "expert-lsp/expert"
+    "v"
+    (builtins.toJSON (
+      lib.mapAttrsToList (_: a: [
+        a.hash
+        "${a.name}"
+      ]) binaries
+    ))
+  ];
 
   meta = {
     description = "Elixir language server";

@@ -1,25 +1,17 @@
 {
   perSystem =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
       inherit (pkgs) lib;
 
-      # Custom packages live one-per-file under packages/; the overlay exposes
-      # each as pkgs.<basename>. Auto-discover them so no target list is kept by
-      # hand here.
-      names = map (lib.removeSuffix ".nix") (
-        builtins.attrNames (
-          lib.filterAttrs (n: t: t == "regular" && lib.hasSuffix ".nix" n) (builtins.readDir ../../packages)
-        )
-      );
-
-      # Packages opt in with an updateScript for their supported platforms.
-      updatable = builtins.filter (
-        n:
-        (pkgs.${n} or null) != null
-        && pkgs.${n} ? updateScript
-        && lib.meta.availableOn pkgs.stdenv.hostPlatform pkgs.${n}
-      ) names;
+      # Use the auto-wired package set, including packages/<name>/default.nix.
+      packages = removeAttrs config.packages [ "update-packages" ];
+      fetched = lib.filterAttrs (
+        _: p: lib.meta.availableOn pkgs.stdenv.hostPlatform p && p ? src.outputHash
+      ) packages;
+      hasUpdater = p: (p.updateScript or null) != null && p.updateScript != [ ];
+      missing = builtins.attrNames (lib.filterAttrs (_: p: !hasUpdater p) fetched);
+      updatable = builtins.attrNames (lib.filterAttrs (_: hasUpdater) fetched);
 
       # nix-update's prefetched flake needs a second getFlake copy for reevaluation.
       nixUpdate = pkgs.nix-update.overrideAttrs (old: {
@@ -34,7 +26,7 @@
       invocation =
         n:
         let
-          script = pkgs.${n}.updateScript;
+          script = packages.${n}.updateScript;
           command = lib.toList (script.command or script);
         in
         lib.escapeShellArgs (
@@ -53,12 +45,18 @@
       usesNixUpdate =
         n:
         let
-          script = pkgs.${n}.updateScript;
+          script = packages.${n}.updateScript;
           command = lib.toList (script.command or script);
         in
         builtins.baseNameOf (builtins.head command) == "nix-update";
     in
     {
+      checks.package-updaters =
+        assert lib.assertMsg (
+          missing == [ ]
+        ) "Missing passthru.updateScript for fetched packages: ${lib.concatStringsSep ", " missing}";
+        pkgs.runCommand "package-updaters" { } "touch $out";
+
       # `nix run .#update-packages` — bump every custom package under packages/
       # using its updateScript, including vendorHash for Go modules. The targets
       # and their args are derived from the package set at eval time, so adding a
@@ -77,14 +75,14 @@
 
           warm() {
             local path
-            path=$(nix flake metadata --json | jq -r .path)
+            path=$(nix flake prefetch --json . | jq -er .storePath)
             nix eval --impure --expr "builtins.getFlake \"$path\"" --apply 'f: f.narHash' > /dev/null
           }
 
           fail=0
           ${lib.concatMapStringsSep "\n" (n: ''
             warm
-            echo ">>> ${invocation n}"
+            echo ">>> Updating ${n}"
             if ! ${invocation n}; then
               ${lib.optionalString (usesNixUpdate n) ''
                 echo ">>> retrying ${n} with dependency hashes refreshed"
