@@ -22,4 +22,4 @@ Try these requests.
 - How many PRs are open? (Show the PR list first.)
 - Click the second field and type Apollo
 
-Freefall executes up to six planned actions per request. It supports workspace numbers 1–9, next and previous, Chrome launches, explicit HTTPS destinations, clicks, and literal text. A cyan circle briefly marks each click. Stop interrupts the session but cannot reverse completed actions. The model can misread controls and background speech. Avoid sensitive forms and terminals.
+Freefall chooses one tool at a time and checks the result before choosing another. The 20-step limit includes inspections, rejected calls and proposed answers. The model reviews each answer against the original request and current evidence. A plan alone does not count as completion. It supports workspace numbers 1–9, next, previous and switching to a named app on a unique numbered workspace, Chrome launches, explicit HTTPS destinations, clicks, and literal text. A cyan circle briefly marks each click. Stop interrupts the session but cannot reverse completed actions. The model can misread controls and background speech. Avoid sensitive forms and terminals.
