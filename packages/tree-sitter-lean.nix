@@ -6,13 +6,13 @@
 }:
 tree-sitter.buildGrammar {
   language = "lean";
-  version = "0.2.0+unstable-2026-12-01";
+  version = "0-unstable-2026-12-23";
 
   src = fetchFromGitHub {
     owner = "Julian";
     repo = "tree-sitter-lean";
-    rev = "eb87b4b1387e7962652075f5d1506119a8dfdea4";
-    hash = "sha256-A0TfvO3C6X/9iqrONhIEFC2UFbDMKwlf4GQWNvHvdXs=";
+    rev = "c7642ea8d749a4b03c836afeb339601426c9ab0b";
+    hash = "sha256-t/JfHojWcLUqnsAyVqQ/vZdML4naB7OVRk/1RU9GZ08=";
   };
 
   passthru.updateScript = nix-update-script { extraArgs = [ "--version=branch" ]; };

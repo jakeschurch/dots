@@ -8,25 +8,25 @@
 }:
 
 let
-  version = "5.23.0";
+  version = "6.0.0";
 
   # Hashes come from the release's checksums.txt (hex -> SRI).
   sources = {
     "x86_64-linux" = {
       plat = "linux-x64";
-      hash = "sha256-34LLYeadkZ5VRvZydd7DrU6JcoivnpmRsjovTGNDlMQ=";
+      hash = "sha256-+YDzAgPTTSl2v0QfFj+tpXZcvfRmf+Y/zkGa60XwC4g=";
     };
     "aarch64-linux" = {
       plat = "linux-arm64";
-      hash = "sha256-7X/eSgWdllMhFaY4zl+a1XQNkcGlhNAWQpXGCiufsR4=";
+      hash = "sha256-0wDNjnGnkCJACrJIGsw7Etc53aN7PmvbR9iu3+aiaW4=";
     };
     "x86_64-darwin" = {
       plat = "darwin-x64";
-      hash = "sha256-26ikzDHIz9/fO7MM7UWvBfAq27+iWOjkiqYs0QKsEi4=";
+      hash = "sha256-mEd8hJ9OxoT0uWwbRiZdyfv4/ZVyIWYLSqNdFxuW9QU=";
     };
     "aarch64-darwin" = {
       plat = "darwin-arm64";
-      hash = "sha256-D7DtRGrSGlu8bNx7TA/Un2dxo4NYQdXXwak/R0P/EOs=";
+      hash = "sha256-eYsgi6rr3H8y0BO+HYzGNaIzMYXpoQFEHfOonkMfyto=";
     };
   };
 

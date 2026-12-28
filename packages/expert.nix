@@ -8,22 +8,22 @@ let
   binaries = {
     aarch64-darwin = {
       name = "expert_darwin_arm64";
-      hash = "sha256-3yS+ptto+u5XsEm/iBMAqUgUcLXwATTCg4KizvRwft0=";
+      hash = "sha256-L61SUfD5xCnGgzpUG0lcsrxZKrtzxvhckocfkXUnEIU=";
     };
     aarch64-linux = {
       name = "expert_linux_arm64";
-      hash = "sha256-hiqJ02C7sVjQ5EVPHEbKlUls5YalS1PurjE4JrsqX28=";
+      hash = "sha256-5EtLqI5q6hwETD++4JXOzwIZ9Xm1tfgvTcXuNBx31GI=";
     };
     x86_64-linux = {
       name = "expert_linux_amd64";
-      hash = "sha256-4GwMS0glghUEdUE8wr0KG7Py8ex7mhnN2lYNezX15Vk=";
+      hash = "sha256-Z+CvbO6mIJBVU42yS5Nsbo3BiyHMgXVqxAO71chwjXA=";
     };
   };
   binary = binaries.${stdenvNoCC.hostPlatform.system};
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "expert";
-  version = "0.2.6";
+  version = "0.2.7";
 
   src = fetchurl {
     url = "https://github.com/expert-lsp/expert/releases/download/v${finalAttrs.version}/${binary.name}";
