@@ -6,7 +6,9 @@ views:
       - READY
       - STATUS
       - CPU
+      - CPU/RL|S
       - MEM
+      - MEM/RL|S
       - "%CPU/R"
       - "%MEM/R"
       - NAMESPACE|H
