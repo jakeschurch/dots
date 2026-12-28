@@ -54,7 +54,7 @@ name = "magic"
 "Mod+Shift+R" = { action = "spawn umbriel msg config-reload && noctalia msg wallpaper-next", repeat = false }
 "Mod+Shift+N" = { action = "spawn noctalia msg config-reload", repeat = false }
 
-"Mod+F" = { action = "window-toggle-maximize", repeat = false }
+"Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+Shift+F" = { action = "window-toggle-maximize-to-edges", repeat = false }
 "Mod+Equal" = "spawn umbriel msg window-set-primary-extent 0.5 && umbriel msg window-set-secondary-extent 0.5"
 "Mod+Shift+Space" = { action = "window-toggle-floating", repeat = false }
