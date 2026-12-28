@@ -9,9 +9,10 @@ views:
       - MEM
       - "%CPU/R"
       - "%MEM/R"
-      - NAMESPACE
-      - IP
-      - NODE
+      - NAMESPACE|H
+      - IP|H
+      - NODE|H
+      - PF|H
   v1/nodes:
     columns:
       - NAME
