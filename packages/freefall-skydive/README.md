@@ -23,3 +23,7 @@ Try these requests.
 - Click the second field and type Apollo
 
 Freefall chooses one tool at a time and checks the result before choosing another. The 20-step limit includes inspections, rejected calls and proposed answers. The model reviews each answer against the original request and current evidence. A plan alone does not count as completion. It supports workspace numbers 1–9, next, previous and switching to a named app on a unique numbered workspace, Chrome launches, explicit HTTPS destinations, clicks, and literal text. A cyan circle briefly marks each click. Stop interrupts the session but cannot reverse completed actions. The model can misread controls and background speech. Avoid sensitive forms and terminals.
+
+Local replies and idle microphone captions clear after ten seconds. The session keeps its history. After two inspections without a verified action, the model gets the current screen and the other tools. A third identical choice without progress triggers a final answer or clarification attempt with tools disabled. The adapter still reviews that response.
+
+Look for `[local]` on standard error for the route, model token counts, step number, tool name, repeat count and review outcome. These diagnostics omit prompts, tool arguments, screenshots and answers.
