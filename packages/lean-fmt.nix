@@ -7,14 +7,19 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "lean-fmt";
-  version = "4.35.0";
+  version = "4.37.0";
 
   src = fetchFromGitHub {
     owner = "jcreinhold";
     repo = "lean-fmt";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-jIgeAE5km36uFre/EPymroFNSt2ixM7v7qrM13QBD7g=";
+    hash = "sha256-XSHSAO2KCoTBTbBeOpsUCiPnY8m9ZnkGpSNqeUsx9LA=";
   };
+
+  # shortcut: rebuild the 4.37.0 sources with Lean 4.37.1 until a matching release exists.
+  postPatch = lib.optionalString (finalAttrs.version == "4.37.0" && lean4.version == "4.37.1") ''
+    substituteInPlace lean-toolchain --replace-fail '4.37.0' '4.37.1'
+  '';
 
   nativeBuildInputs = [ lean4 ];
   buildPhase = ''
@@ -31,7 +36,11 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   passthru.updateScript = nix-update-script {
-    extraArgs = [ "--version-regex=^v(${lib.escapeRegex lean4.version}(?:-fmt\\.[0-9]+)?)$" ];
+    extraArgs = [
+      "--version-regex=^v(${
+        lib.optionalString (lean4.version == "4.37.1") "4\\.37\\.0|"
+      }${lib.escapeRegex lean4.version}(?:-fmt\\.[0-9]+)?)$"
+    ];
   };
 
   meta = {

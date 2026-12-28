@@ -1,9 +1,9 @@
-# apollo-specific boot: plymouth splash, NVIDIA early KMS, VFIO passthrough, EAC.
-# Shared core (loader, zen kernel, vm.dirty sysctls, common kernelParams) lives in
-# modules/nixos/boot.nix.
+# Apollo overrides the Zen default from modules/nixos/boot.nix.
 { pkgs, ... }:
 {
   boot = {
+    kernelPackages = pkgs.linuxPackages_latest;
+
     # Cache desktop swap in at most ~3.8 GiB of RAM. Guest RAM cannot swap.
     zswap = {
       enable = true;

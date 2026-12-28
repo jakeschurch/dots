@@ -9,7 +9,8 @@ Either profile includes the shared apps and device services. Plasma alone uses
 SDDM. With both enabled, Noctalia Greeter preselects Umbriel and offers Plasma.
 This host enables only Noctalia on Umbriel. It imports the module directly to run
 without the personal default module, Home Manager backup policy or Jake's toolchain.
-No new inputs, overlays, Flatpak or RPM apps, Sunshine or unattended updates.
+One overlay selects Flit 3 for Solaar’s hid-parser dependency.
+No new inputs, Flatpak or RPM apps, Sunshine or unattended updates.
 The build plan still contains Flatpak as a dependency of desktop components
 including the XDG portal. There is no Flatpak application provisioning.
 

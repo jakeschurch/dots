@@ -65,6 +65,7 @@
 
   nixpkgs.hostPlatform = "x86_64-linux";
   nixpkgs.config.allowUnfree = true;
+  nixpkgs.overlays = [ flake.self.overlays.flit-3 ];
   networking.hostName = "beebs-dream-pc";
   time.timeZone = "America/New_York";
   system.stateVersion = "26.11";
