@@ -93,6 +93,7 @@ in
         lib.recursiveUpdate shell {
           include.files = [ "~/.config/noctalia/window-colors.toml" ];
           shell.polkit_agent = true;
+          dock.reserve_space = false;
           # One gamma client per output. The LG has no working DDC brightness control.
           nightlight.enabled = false;
           nightlight.force = false;
