@@ -1,5 +1,6 @@
 {
   lib,
+  python3,
   stdenv,
   stdenvNoCC,
   fetchurl,
@@ -56,6 +57,20 @@ stdenvNoCC.mkDerivation {
     install -Dm755 $src $out/bin/datadog-ci
     runHook postInstall
   '';
+
+  passthru.updateScript = [
+    "${python3}/bin/python3"
+    "${../lib/update-release.py}"
+    "datadog-ci"
+    "DataDog/datadog-ci"
+    "v"
+    (builtins.toJSON (
+      lib.mapAttrsToList (_: a: [
+        a.hash
+        "datadog-ci_${a.plat}"
+      ]) sources
+    ))
+  ];
 
   meta = {
     description = "Datadog CI/CD integration CLI";
