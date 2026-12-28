@@ -5,7 +5,7 @@
          };
 -        let status_line = if wake_word {
 +        let status_line = if opts.local_socket.is_some() {
-+            "Local · UI-Mate".into()
++            "Local · connected".into()
 +        } else if wake_word {
              "Starting wake-word listener…".into()
          } else {
@@ -33,23 +33,30 @@
                                  Some(self.session_context.trim().to_owned());
                          }
 -                        self.status_line = "Connected to Skydive".into();
-+                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · UI-Mate" } else { "Connected to Skydive" }.into();
++                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · connected" } else { "Connected to Skydive" }.into();
                          self.status_tone = Tone::Info;
                      }
 @@ -2580,5 +2583,5 @@
                  if text.trim().is_empty() {
                      if self.connection == ConnectionState::Connected {
 -                        self.status_line = "Connected to Skydive".into();
-+                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · UI-Mate" } else { "Connected to Skydive" }.into();
++                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · connected" } else { "Connected to Skydive" }.into();
                      }
                  } else {
 @@ -2613,5 +2616,5 @@
                          && self.connection == ConnectionState::Connected
                      {
 -                        self.status_line = "Connected to Skydive".into();
-+                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · UI-Mate" } else { "Connected to Skydive" }.into();
++                        self.status_line = if self.base_opts.local_socket.is_some() { "Local · connected" } else { "Connected to Skydive" }.into();
                          self.status_tone = Tone::Info;
                      }
+@@ -3569,5 +3572,5 @@
+     }
+
+-    let has_mic = session_opts.mic();
++    let has_mic = session_opts.mic() || (session_opts.local_socket.is_some() && session_opts.prompt().trim().is_empty());
+     let (ctrl_tx, ctrl_rx) = mpsc::channel(32);
+     let cancel = CancellationToken::new();
 @@ -3632,4 +3635,7 @@
          );
          let result = match session_opts.transport() {
@@ -77,7 +84,7 @@
                      };
 +                    if base_opts.local_socket.is_some() && !matches!(action,
 +                        BarAction::Connect {..} | BarAction::Disconnect | BarAction::EmergencyStop |
-+                        BarAction::Shutdown | BarAction::SendText(_) | BarAction::ConfirmResponse {..} |
++                        BarAction::Shutdown | BarAction::SendText(_) |
 +                        BarAction::RefreshMonitors | BarAction::TestOverlay {..} | BarAction::ClearOverlay
 +                    ) { continue; }
                      match action {
@@ -96,19 +103,7 @@
 +                                    base_opts.local_socket.is_none().then(|| spawn_auth_probe(&base_opts.accounts, &events, &repaint));
                              }
                              if let Some(err) = error {
-@@ -5054,4 +5065,5 @@
-     /// The wrong size the window last had; a different one restarts the retries.
-     refused_size: Vec2,
-+    dictation: Option<std::thread::JoinHandle<Option<String>>>,
-     keep_prompt_focus: bool,
-     #[cfg(target_os = "linux")]
-@@ -5119,4 +5131,5 @@
-             resize_retries: 0,
-             refused_size: Vec2::ZERO,
-+            dictation: None,
-             keep_prompt_focus: false,
-             #[cfg(target_os = "linux")]
-@@ -5352,41 +5365,43 @@
+@@ -5352,41 +5363,43 @@
          }
 
 -        let expanded = self.state.expanded;
@@ -187,66 +182,48 @@
 +        }
          let session = primary_session_button(ui, &p, &self.state);
          // A double-click on Stop must not start a new session.
-@@ -5400,4 +5415,30 @@
+@@ -5400,4 +5413,13 @@
          }
 
 +        if self.state.base_opts.local_socket.is_some() {
-+            if self.dictation.as_ref().is_some_and(|job| job.is_finished()) {
-+                if let Some(text) = self.dictation.take().unwrap().join().ok().flatten() {
-+                    self.state.prompt_draft.push_str(&text);
-+                    ctx.memory_mut(|m| m.request_focus(prompt_id()));
-+                } else {
-+                    self.state.status_line = "Check microphone and Whisper model".into();
-+                    self.state.status_tone = Tone::Error;
-+                }
++            if !self.state.prompt_draft.trim().is_empty() {
++                if self.state.live_mic == Some(true) { ui.label("Mic on"); }
++                let send = ui.button("Send");
++                if send.clicked() && let Some(action)=self.state.submit_prompt(){self.dispatch(action);}
++                return send.rect.left();
 +            }
-+            let idle = self.dictation.is_none();
-+            let mic = ui.add_enabled(idle && self.state.pending_confirm.is_none(),
-+                egui::Button::new(if idle { "Local mic" } else { "Listening…" }))
-+                .on_hover_text("Dictate for 8 seconds, then review before sending");
-+            if mic.clicked() {
-+                let ctx = ctx.clone();
-+                self.dictation = Some(std::thread::spawn(move || {
-+                    let output = std::process::Command::new("freefall-dictate").output();
-+                    ctx.request_repaint_after(Duration::from_millis(100));
-+                    let output = output.ok().filter(|out| out.status.success())?;
-+                    let text = String::from_utf8(output.stdout).ok()?.trim().to_owned();
-+                    (!text.is_empty()).then_some(text)
-+                }));
-+            }
-+            return mic.rect.left();
++            return ui.label(if self.state.live_mic == Some(true) {"Mic on"} else if self.state.is_active() {"Local"} else {"Play for mic"}).rect.left();
 +        }
          if self.state.base_opts.transport() == Transport::Chrome {
              return ui
-@@ -5639,4 +5680,20 @@
-     fn collapsed_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, now: Instant) {
-         let p = self.palette;
-+        if self.state.base_opts.local_socket.is_some()
-+            && let Some(req) = self.state.pending_confirm.clone()
-+        {
-+            ui.horizontal(|ui| {
-+                ui.set_min_height(ButtonSpec::CLOSE.height);
-+                for (label, approved) in [("Deny", false), ("Allow", true)] {
-+                    if ui.button(label).clicked()
-+                        && let Some(action) = self.state.respond_confirm(approved)
-+                    {
-+                        self.dispatch(action);
-+                    }
-+                }
-+                ui.add(egui::Label::new(&req.title).truncate()).on_hover_text(&req.title);
-+            });
-+            return;
-+        }
-         ui.horizontal(|ui| {
-             ui.set_min_height(ButtonSpec::CLOSE.height);
-@@ -5685,5 +5742,5 @@
+@@ -5460,4 +5482,5 @@
+             })
+         });
++        let local_enter = self.state.base_opts.local_socket.is_some() && ui.memory(|m|m.has_focus(prompt_id())) && ui.input(|i|i.key_pressed(Key::Enter));
+         let draft = &mut self.state.prompt_draft;
+         let input = ui.add_sized(
+@@ -5480,5 +5503,5 @@
+         }
+         let enter_pressed = input.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+-        if (enter_pressed || send_clicked)
++        if (local_enter || enter_pressed || send_clicked)
+             && let Some(action) = self.state.submit_prompt()
+         {
+@@ -5675,5 +5698,5 @@
+             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                 self.window_controls(ui, ctx);
+-                if let Some(visible) = self.state.live_overlay {
++                if self.state.base_opts.local_socket.is_none() && let Some(visible) = self.state.live_overlay {
+                     let eye = overlay_eye_button(ui, &self.palette, visible);
+                     if eye.clicked()
+@@ -5685,5 +5708,5 @@
                  ui.spacing_mut().item_spacing.x = 2.0;
                  // Reuse the hint so a nudge of the mouse never resizes the bar.
 -                let hint = if self.state.local_input {
-+                let hint = if self.state.base_opts.local_socket.is_some() { "Ask UI-Mate…" } else if self.state.local_input {
++                let hint = if self.state.base_opts.local_socket.is_some() { "Ask Freefall…" } else if self.state.local_input {
                      "Paused for you…"
                  } else {
-@@ -5925,4 +5982,7 @@
+@@ -5925,4 +5948,7 @@
      fn auth_badge_ui(&mut self, ui: &mut egui::Ui) -> Option<f32> {
          let p = self.palette;
 +        if self.state.base_opts.local_socket.is_some() {
@@ -254,13 +231,13 @@
 +        }
          let (label, tint, lead, hint) = match &self.state.auth_status {
              AuthStatus::SignedIn(summary) if summary.expired => (
-@@ -9050,4 +9110,5 @@
+@@ -9050,4 +9076,5 @@
 
      fn target_bar_width(&self) -> f32 {
 +        if self.state.base_opts.local_socket.is_some() { return BAR_WIDTH_COMPACT; }
          if self.state.expanded {
              expanded_bar_width(self.state.base_opts.mode)
-@@ -10545,5 +10606,5 @@
+@@ -10545,5 +10572,5 @@
      let initial_position = restored_position.map(|p| BarPosition { x: p.x, y: p.y });
      let mut viewport = ViewportBuilder::default()
 -        .with_title("freefall")
@@ -272,7 +249,7 @@
 @@ -286,4 +286,7 @@
      #[arg(long)]
      pub bar: bool,
-+    /// Send screenshots to a local llama.cpp Unix socket for approved actions.
++    /// Use a local llama.cpp Unix socket. Play listens and runs requests without confirmation.
 +    #[arg(long, requires = "bar")]
 +    pub local_socket: Option<PathBuf>,
      /// Color scheme for --bar (defaults to config.toml or light).
@@ -346,3 +323,11 @@
 +    if opts.local_socket.is_some() { return "freefall-local".into(); }
      let default_dir = default_config_dir();
      let cwd = std::env::current_dir().ok();
+--- a/src/wake/mod.rs
++++ b/src/wake/mod.rs
+@@ -1,4 +1,4 @@
+ //! Local always-listening wake-word and stop-word controller for hands-free control.
+-mod audio;
++pub(crate) mod audio;
+ mod bpe;
+ mod fbank;

@@ -25,7 +25,6 @@
   fuzzel,
   pulseaudio,
   espeak-ng,
-  ffmpeg,
   whisper-cpp,
   coreutils,
   curl,
@@ -85,16 +84,6 @@ rustPlatform.buildRustPackage (finalAttrs: {
       }:$PATH"
       ${builtins.readFile ./local.sh}
     ''} "$out/bin/freefall-local"
-    ln -s ${writeShellScript "freefall-dictate" ''
-      export PATH="${
-        lib.makeBinPath [
-          coreutils
-          ffmpeg
-          whisper-cpp
-        ]
-      }:$PATH"
-      ${builtins.readFile ./dictate.sh}
-    ''} "$out/bin/freefall-dictate"
     # The input worker lives only while Freefall is controlling the desktop.
     mv "$out/bin/freefall-wayland" "$out/bin/.freefall-wayland"
     ln -s ${writeShellScript "freefall-wayland" ''
@@ -124,6 +113,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
           wtype
           fuzzel
           pulseaudio
+          whisper-cpp
           espeak-ng
         ]
       }"
