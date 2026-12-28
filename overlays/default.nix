@@ -58,6 +58,9 @@ in
     pkgs = super;
   };
 
+  # shortcut: remove when nixpkgs checks the distribution built from gitlint-core.
+  gitlint = super.gitlint.overrideAttrs { pname = "gitlint-core"; };
+
   # shortcut: stale time 1.14/Cabal-syntax 3.14 bounds; remove when nixpkgs fixes hadolint's dependencies.
   hadolint = super.hadolint.override {
     language-docker = super.haskell.lib.doJailbreak super.haskellPackages.language-docker;
