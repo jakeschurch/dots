@@ -67,7 +67,7 @@ wtype -M logo -M shift -k space
 expect_windows '.[0].floating'
 wtype -M logo -M shift -k m
 expect_windows '.[0].minimized'
-wtype -M logo -M shift -k Return
+wtype -M logo -M alt -k m
 expect_windows '.[0].visible and .[0].floating and (.[0].minimized | not)'
 
 wtype -M logo -M shift -k space
@@ -91,11 +91,32 @@ umbriel settle
 geometry='sort_by(.id) | map([.id, .x, .y, .w, .h])'
 original=$(umbriel windows --json | jq -c "$geometry")
 width=$(umbriel outputs --json | jq '.[0].usable_area.width')
-wtype -M logo -k f
+umbriel msg window-toggle-maximize
 expect_windows "[.[] | select(.visible)] | length == 1 and (.[0] | .maximized and .w * 3 == .h * 4 and (2 * .x + .w - $width | fabs) <= 1)"
-wtype -M logo -k f
+umbriel msg window-toggle-maximize
 expect_windows "($geometry) == $original"
-wtype -M logo -M shift -k f
+umbriel msg window-toggle-maximize-to-edges
 expect_windows "any(.[]; .maximized_to_edges and (.fullscreen | not) and .w == $width)"
-wtype -M logo -M shift -k f
+umbriel msg window-toggle-maximize-to-edges
 expect_windows "($geometry) == $original"
+
+# Preserve tile order on both axes while balancing an asymmetric split tree.
+order='[sort_by(.x, .y)[].id], [sort_by(.y, .x)[].id], (.[] | select(.focused).id)'
+# IPC reports client height, while the tile includes the compositor's title bar.
+bar=$(sed -n '/^\[appearance.title_bar\]$/,/^\[/{s/^height = //p;}' "$runtime/config.toml")
+areas="map(.w * (.h + (if .title_bar then ${bar:-0} else 0 end))) | max / min"
+for count in 3 4; do
+  foot sleep 45 >>"$runtime/log" 2>&1 &
+  clients+=("$!")
+  expect_windows "length == $count and all(.[]; .visible and (.floating | not))"
+  umbriel settle
+  expect_windows "($areas) > 1.2"
+  before=$(umbriel windows --json | jq -c "[$order]")
+  wtype -M logo -k equal
+  umbriel settle
+  expect_windows "[$order] == $before and ($areas) < 1.01"
+  balanced=$(umbriel windows --json | jq -c "$geometry")
+  wtype -M logo -k equal
+  umbriel settle
+  expect_windows "($geometry) == $balanced"
+done

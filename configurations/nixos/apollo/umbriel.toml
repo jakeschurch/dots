@@ -56,7 +56,7 @@ name = "magic"
 
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+Shift+F" = { action = "window-toggle-maximize-to-edges", repeat = false }
-"Mod+Equal" = "spawn umbriel msg window-set-primary-extent 0.5 && umbriel msg window-set-secondary-extent 0.5"
+"Mod+Equal" = "layout-equalize"
 "Mod+Shift+Space" = { action = "window-toggle-floating", repeat = false }
 "Mod+Minus" = "scratchpad-toggle magic"
 "Mod+Shift+Minus" = { action = "window-toggle-scratchpad magic", repeat = false }
