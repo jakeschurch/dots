@@ -1,5 +1,6 @@
 {
   lib,
+  python3,
   stdenvNoCC,
   fetchurl,
   installShellFiles,
@@ -56,6 +57,20 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   doInstallCheck = canExecute;
   nativeInstallCheckInputs = [ versionCheckHook ];
+
+  passthru.updateScript = [
+    "${python3}/bin/python3"
+    "${../lib/update-release.py}"
+    "codex-bin"
+    "openai/codex"
+    "rust-v"
+    (builtins.toJSON (
+      lib.mapAttrsToList (_: a: [
+        a.hash
+        "codex-package-${a.target}.tar.gz"
+      ]) archives
+    ))
+  ];
 
   meta = {
     description = "OpenAI Codex CLI";
