@@ -13,13 +13,16 @@
       missing = builtins.attrNames (lib.filterAttrs (_: p: !hasUpdater p) fetched);
       updatable = builtins.attrNames (lib.filterAttrs (_: hasUpdater) fetched);
 
-      # nix-update's prefetched flake needs a second getFlake copy for reevaluation.
+      # nix-instantiate needs the second getFlake copy after each source or hash edit.
       nixUpdate = pkgs.nix-update.overrideAttrs (old: {
         postPatch = (old.postPatch or "") + ''
           substituteInPlace nix_update/options.py \
             --replace-fail 'return get_flake_store_path(self.import_path)' \
             'path = get_flake_store_path(self.import_path)
-                  return f"path:{path}" if path is not None else None'
+                  if path is None:
+                      return None
+                  subprocess.run(["nix", "store", "add-path", path], check=True, stdout=subprocess.DEVNULL)
+                  return f"path:{path}"'
         '';
       });
 
@@ -68,20 +71,12 @@
           nixUpdate
           nix
           git
-          jq
         ];
         text = ''
           export NIX_CONFIG="eval-cache = false"
 
-          warm() {
-            local path
-            path=$(nix flake prefetch --json . | jq -er .storePath)
-            nix eval --impure --expr "builtins.getFlake \"$path\"" --apply 'f: f.narHash' > /dev/null
-          }
-
           fail=0
           ${lib.concatMapStringsSep "\n" (n: ''
-            warm
             echo ">>> Updating ${n}"
             if ! ${invocation n}; then
               ${lib.optionalString (usesNixUpdate n) ''
