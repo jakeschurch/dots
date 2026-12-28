@@ -104,7 +104,7 @@ in
               timeout = 300;
             };
             screen-off = {
-              enabled = true;
+              enabled = false;
               action = "screen_off";
               timeout = 600;
             };
