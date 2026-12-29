@@ -25,9 +25,9 @@ This skill owns orchestration and acceptance. Other review skills provide focuse
 
 ### 2. Launch independent exploration
 
-Keep the current session as orchestrator and final adjudicator. Launch three fresh, read-only reviewers in parallel. Use native subagents for correctness and conventions. Ask the other model family for contracts and boundaries.
+Keep the current session as orchestrator and final adjudicator. Launch two fresh, read-only native reviewers in parallel for correctness and conventions. When the other model family’s CLI is available, run it alongside them as the third reviewer for contracts and boundaries.
 
-| Host | Two native reviewers | One independent CLI reviewer |
+| Host | Two native reviewers | Optional CLI reviewer |
 | --- | --- | --- |
 | Claude Code | Fresh `Agent` calls, `general-purpose`, `model: "opus"` | Codex via `codex exec -s read-only --ephemeral -C <repo> -o <report> -` |
 | Codex | Native subagents with `fork_turns="none"` | Claude via `claude -p --model opus --permission-mode plan` |
@@ -36,10 +36,10 @@ Use the configured Codex model and the Claude `opus` alias unless the user speci
 
 ### If the other CLI is unavailable
 
-- If Claude Code cannot use Codex, use a fresh Claude subagent. If Codex cannot use Claude, use a fresh Codex subagent. Do this automatically without asking. Honor explicit user restrictions on model choice.
-- Skip a missing CLI or one already known to be unavailable in this session. Check the exit status and report when you do launch it. Fall back immediately on login, subscription, quota or permission errors. Retry a transient network error once before falling back.
-- Give the replacement the same brief and keep completed reviews. Use native reviewers for the rest of the session until access changes or the user requests a retry.
-- Report which models actually completed reviews. Only call the review multi-model if both families delivered usable reports. Disclose any incomplete reviews.
+- Skip the third review and continue with the two native reviewers. Do not launch a replacement. Honor explicit user restrictions on model choice.
+- Skip a missing CLI or one already known to be unavailable in this session until access changes or the user requests a retry.
+- Check the exit status and report. Skip immediately on login, subscription, quota or permission errors. Retry a transient network error once. If the CLI fails or returns no usable report, disclose the coverage gap.
+- Report which models actually completed reviews. Only call the review multi-model if both families delivered usable reports. Disclose skipped or incomplete reviews.
 
 ### Reviewer briefs
 
