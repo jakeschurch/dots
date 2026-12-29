@@ -213,7 +213,10 @@ The allowlist covers selected sections in ~/.config/{kdeglobals,kwinrc},
 ~/.local/state/noctalia/settings.toml and ~/.config/luciole/settings.toml.
 Noctalia corner switches, delay, reviewed dock and taskbar app IDs and enabled
 plugin IDs from `modules/nixos/mouse-desktop/noctalia.toml` can round-trip.
-This includes Cursor. Plugin settings and the selected cursor theme stay local.
+The snapshot also saves reviewed right-side bar widgets, the Cursor widget,
+brightness display options, scheduled brightness levels, night light temperatures
+and the moon's temperature settings and toggle shortcuts. The monitor's live
+hardware brightness stays on the monitor. Plugin settings and the selected cursor theme stay local.
 The timer only exports. Restore reads the snapshot on a fresh profile.
 Keep custom commands, wallpaper paths, accent palettes, other pins, monitor IDs,
 per-folder views, Plasma layout and icon positions in encrypted backup.
