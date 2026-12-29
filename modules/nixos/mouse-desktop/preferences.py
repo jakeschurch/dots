@@ -11,7 +11,9 @@ from pathlib import Path
 schemes = {"BreezeLight", "BreezeDark", "BreezeClassic"}
 actions = {"None", "ShowDesktop", "ApplicationLauncher", "KRunner"}
 with Path(__file__).with_name("noctalia.toml").open("rb") as defaults:
-    plugins = set(tomllib.load(defaults)["plugins"]["enabled"])
+    noctalia = tomllib.load(defaults)
+plugins = set(noctalia["plugins"]["enabled"])
+bar_end = set(noctalia["bar"]["default"]["end"]) | {"caffeine", "widget"}
 apps = {
     "dev.noctalia.luciole",
     "google-chrome",
@@ -30,7 +32,26 @@ apps = {
 allowed = {
     "noctalia": {
         "theme": {"mode": {"light", "dark", "auto"}},
-        "bar.default": {"position": {"top", "bottom", "left", "right"}},
+        "bar.default": {"position": {"top", "bottom", "left", "right"}, "end": list},
+        "widget.widget": {"type": {"vn1k/cursor:widget"}},
+        "widget.brightness": {"peek": bool, "show_when_unavailable": bool},
+        "widget.nightlight": {"type": {"nightlight"}},
+        "widget.nightlight.actions": {
+            "left": {"settings-open location", "nightlight-toggle"},
+            "middle": {"nightlight-toggle"},
+        },
+        "nightlight": {
+            "enabled": bool,
+            "force": bool,
+            "temperature_day": range(1000, 25001),
+            "temperature_night": range(1000, 25001),
+        },
+        "brightness": {
+            "enable_scheduled_brightness": bool,
+            "scheduled_day_brightness": float,
+            "scheduled_night_brightness": float,
+            "minimum_brightness": float,
+        },
         "hot_corners": {"enabled": bool, "delay_ms": range(2001)},
         "plugins": {"enabled": list},
         "dock": {"pinned": list},
@@ -82,16 +103,21 @@ def select(data):
                             raise ValueError("Invalid preference list")
                         if section == "plugins":
                             value = [v for v in value if v in plugins]
+                        elif section == "bar.default":
+                            value = [v for v in value if v in bar_end]
                         else:
                             value = [
                                 v for v in value if v.removesuffix(".desktop") in apps
                             ]
+                    elif choices is float:
+                        if type(value) not in (int, float) or not 0 <= value <= 1:
+                            raise ValueError("Invalid brightness")
                     elif choices is bool:
                         if not isinstance(value, bool):
                             raise ValueError("Invalid switch")
                     elif isinstance(choices, range):
                         if type(value) is not int or value not in choices:
-                            raise ValueError("Invalid delay")
+                            raise ValueError("Invalid integer preference")
                     elif value not in choices:
                         raise ValueError(
                             f"Unreviewed setting in {name}/{section}/{key}"
