@@ -9,8 +9,10 @@ views:
       - CPU/RL|S
       - MEM
       - MEM/RL|S
-      - "%CPU/R"
-      - "%MEM/R"
+      - "%CPU/R|H"
+      - "%MEM/R|H"
+      - "%CPU/L|H"
+      - "%MEM/L|H"
       - NAMESPACE|H
       - IP|H
       - NODE|H
