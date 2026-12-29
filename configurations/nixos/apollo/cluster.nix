@@ -11,7 +11,7 @@ let
   clusterData = import ../../../modules/data/cluster.nix;
   k3sPkgs = flake.inputs.nixpkgs-k3s.legacyPackages.${pkgs.stdenv.hostPlatform.system};
   self = clusterData.hosts.apollo;
-  # Keep both SMT siblings together. Host cores 0-3 and 14-15 include
+  # Keep both SMT siblings together. Host cores 0-4 and 13-15 include
   # core 15, where a worker vCPU previously stalled SATA completions.
   cores = first: last: lib.range first last ++ lib.range (first + 16) (last + 16);
   mayastorPlpDevice = "/dev/apollovg/mayastor-plp";
@@ -77,9 +77,7 @@ in
     })
   ];
 
-  # Keep 32 GiB of the host's measured 125.7 GiB outside the guests.
-  # Workers had over 18 GiB available while the desktop was paging.
-  # Reserve another 4 GiB per worker on the host without ballooning.
+  # Keep at least 32 GiB of the host's measured 125.7 GiB outside the guests.
   assertions = [
     {
       assertion =
@@ -233,14 +231,15 @@ in
     # (apollovg/mayastor-w1), w2 = nvme tail LV (nvmevg/mayastor-w2, see
     # disko-config.nix). repl=2 spans exactly these two nodes. VM system imgs
     # live on the dedicated xfs partition, also off btrfs.
+    # Size both workers to leave CPU and memory for local development on Apollo.
     vms.k3s-worker-1 = {
       role = "agent";
       ip = "192.168.100.20";
       mac = "02:00:00:00:00:20";
       vsockCid = 20;
-      vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
-      cpuSet = cores 4 7;
-      mem = 31592;
+      vcpu = 6;
+      cpuSet = cores 5 7;
+      mem = 20480;
       disk = 100;
       extraLabels = [
         "workload=storage"
@@ -265,9 +264,9 @@ in
       ip = "192.168.100.21";
       mac = "02:00:00:00:00:21";
       vsockCid = 21;
-      vcpu = 8; # 2-worker layout: 8 vcpu each (was 6/4/6 across 3 workers)
-      cpuSet = cores 10 13;
-      mem = 31592;
+      vcpu = 6;
+      cpuSet = cores 10 12;
+      mem = 20480;
       disk = 100;
       dataDisk = 250;
       extraLabels = [
