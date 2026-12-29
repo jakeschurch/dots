@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   flake,
@@ -57,6 +58,22 @@ in
 
   # Fallback when location-based time zone (timezone.auto below) is unavailable.
   time.timeZone = "America/New_York";
+
+  # A reconnected keyboard can lose its active mapping while hidutil still reports it.
+  launchd.user.agents.keyboard-mapping = lib.mkIf config.system.keyboard.enableKeyMapping {
+    serviceConfig = {
+      ProgramArguments = [
+        "/usr/bin/hidutil"
+        "property"
+        "--matching"
+        "keyboard"
+        "--set"
+        (builtins.toJSON { UserKeyMapping = config.system.keyboard.userKeyMapping; })
+      ];
+      RunAtLoad = true;
+      StartInterval = 30;
+    };
+  };
 
   system = {
     keyboard = {

@@ -204,8 +204,19 @@ in
       ];
       text = ''
         nh search packages --json --limit 100 "$@" \
-          | jq -r '.results[] | [.package_attr_name, .package_pversion, .package_description] | @tsv' \
-          | fzf --prompt='Nix package> ' --delimiter='\t' --accept-nth=1
+          | jq -r '
+              def name_column:
+                if length > 42 then .[:41] + "…" else . + (" " * (42 - length)) end;
+              .results[] | [
+                .package_attr_name,
+                ((.package_attr_name | name_column) + "  " + (.package_pversion // "—")),
+                ((.package_description // "No description available.") | gsub("\\s+"; " "))
+              ] | @tsv
+            ' \
+          | fzf --prompt='Nix package › ' --layout=reverse --border=rounded \
+              --header="$(printf '%-42s  %s' PACKAGE VERSION)" \
+              --delimiter='\t' --with-nth=2 --accept-nth=1 \
+              --preview='printf "%s\n\n%s\n" {1} {3}' --preview-window='down,5,wrap'
       '';
     })
     parse-aws-config
