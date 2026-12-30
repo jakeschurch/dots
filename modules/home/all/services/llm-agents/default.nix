@@ -71,7 +71,6 @@ let
 in
 {
   imports = [
-    ./agent-mail.nix
     ./claude.nix
     ./skills.nix
     {
