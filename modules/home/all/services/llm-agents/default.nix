@@ -71,6 +71,7 @@ let
 in
 {
   imports = [
+    ./agent-mail.nix
     ./claude.nix
     ./skills.nix
     {
@@ -99,6 +100,7 @@ in
 
   home.packages = [
     agent-deck
+    pkgs.agentmaster
     llmAgents.agent-desktop
     activatePlugins
     (scopedAgent "claude" llmAgents.claude-code)
