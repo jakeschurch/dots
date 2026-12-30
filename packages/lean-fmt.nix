@@ -13,7 +13,7 @@ stdenv.mkDerivation (finalAttrs: {
     owner = "jcreinhold";
     repo = "lean-fmt";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-XSHSAO2KCoTBTbBeOpsUCiPnY8m9ZnkGpSNqeUsx9LA=";
+    hash = "sha256-/b+Z33Xo6B3gPB8sJZslgnPXIDpGegTEOpt0NRMv3hM=";
   };
 
   # shortcut: rebuild the 4.37.0 sources with Lean 4.37.1 until a matching release exists.
