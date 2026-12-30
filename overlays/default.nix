@@ -61,6 +61,16 @@ in
   # shortcut: remove when nixpkgs checks the distribution built from gitlint-core.
   gitlint = super.gitlint.overrideAttrs { pname = "gitlint-core"; };
 
+  # IOSurfaceRef is already a pointer. gfxstream 0.1.2 adds a second level of indirection.
+  gfxstream = super.gfxstream.overrideAttrs (old: {
+    postPatch =
+      (old.postPatch or "")
+      + super.lib.optionalString super.stdenv.hostPlatform.isDarwin ''
+        substituteInPlace host/gl/glestranslator/EGL/MacNative.m \
+          --replace-fail 'IOSurfaceRef* surface = (IOSurfaceRef*)iosurface;' 'IOSurfaceRef surface = iosurface;'
+      '';
+  });
+
   # shortcut: stale time 1.14/Cabal-syntax 3.14 bounds; remove when nixpkgs fixes hadolint's dependencies.
   hadolint = super.hadolint.override {
     language-docker = super.haskell.lib.doJailbreak super.haskellPackages.language-docker;
