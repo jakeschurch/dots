@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  fetchFromGitHub,
+  fetchurl,
   lean4,
   nix-update-script,
 }:
@@ -9,11 +9,10 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "lean-fmt";
   version = "4.37.0";
 
-  src = fetchFromGitHub {
-    owner = "jcreinhold";
-    repo = "lean-fmt";
-    rev = "v${finalAttrs.version}";
-    hash = "sha256-/b+Z33Xo6B3gPB8sJZslgnPXIDpGegTEOpt0NRMv3hM=";
+  # Hash the archive before extraction. tests/Lsp and tests/lsp merge on case-insensitive filesystems.
+  src = fetchurl {
+    url = "https://github.com/jcreinhold/lean-fmt/archive/refs/tags/v${finalAttrs.version}.tar.gz";
+    hash = "sha256-6kAgrP9vmwKpf6/PXGKZE2i8ch1WAyXnUB4WSr0Yx0Y=";
   };
 
   # shortcut: rebuild the 4.37.0 sources with Lean 4.37.1 until a matching release exists.
