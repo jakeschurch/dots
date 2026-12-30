@@ -68,6 +68,13 @@ Verify every push URL with `rtk git remote get-url --push --all <remote>`
 in the owning repository. Confirm the PR repository and base separately.
 Keep publication on other hosts behind explicit user approval.
 For `git.jakeschurch.com`, direct workers to use Forgejo via `rtk tea`.
+Where `mol-forgejo` is installed, use a dedicated, ready delivery bead
+specifying the repository, target branch, scope, checks and holds.
+Use a compatible worker pool with verified claims and fresh independent
+sessions, e.g. `rtk {{ cmd }} sling <rig>/codex <delivery-id> --on mol-forgejo`.
+The workflow owns both reviews. On failure reconcile the PR and any
+active work, route corrections to the author and repeat both reviews
+on the revised head. Track rollout and integration separately.
 Never route Forgejo delivery to the stock Gas Town Refinery. Its direct
 mode pushes to the target and its PR mode uses GitHub. This restriction
 includes workflows that hand off to it, such as `mol-polecat-work`.
