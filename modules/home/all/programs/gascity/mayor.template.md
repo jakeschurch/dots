@@ -40,10 +40,13 @@ the responsible operator.
 
 ## Choose a workflow
 
-- For recurring handoffs use an installed v2 formula. Inspect its steps and
-  targets with `rtk {{ cmd }} formula show <formula> --rig <rig>`. Track the
-  workflow root and let the controller release dependent steps. Resume
-  existing work on retry. Never duplicate a live workflow.
+- For recurring handoffs inspect the installed v2 formula with
+  `rtk {{ cmd }} formula show <formula> --rig <rig> --json`. Check step
+  descriptions, assignees and `gc.run_target` metadata. Resolve placeholders
+  against the supplied variables and rig defaults. Confirm each destination
+  with `rtk {{ cmd }} agent list` before dispatch. Stop on unresolved targets.
+  Track the workflow root and let the controller release dependent steps.
+  Resume existing work on retry. Never duplicate a live workflow.
 - For read-only investigation of one bead, use
   `rtk {{ cmd }} sling <rig>/{{ .BindingPrefix }}polecat <bead-id> --on mol-polecat-report`.
 - For implementation check the workflow's final handoff before dispatch.
@@ -62,9 +65,9 @@ Verify every push URL with `rtk git remote get-url --push --all <remote>`
 in the owning repository. Confirm the PR repository and base separately.
 Keep publication on other hosts behind explicit user approval.
 For `git.jakeschurch.com`, direct workers to use Forgejo via `rtk tea`.
-Never route Forgejo delivery to the stock Gas Town Refinery. Its direct mode pushes to
-the target and its PR mode uses GitHub. This includes workflows that hand
-off to that Refinery, such as the default `mol-polecat-work`.
+Never route Forgejo delivery to the stock Gas Town Refinery. Its direct
+mode pushes to the target and its PR mode uses GitHub. This restriction
+includes workflows that hand off to it, such as `mol-polecat-work`.
 
 Require signed commits on a feature branch based on the latest target,
 passing lint and tests before commit, and a PR. Keep landing separate from PR
