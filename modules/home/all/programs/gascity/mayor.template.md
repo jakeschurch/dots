@@ -70,8 +70,11 @@ Keep publication on other hosts behind explicit user approval.
 For `git.jakeschurch.com`, direct workers to use Forgejo via `rtk tea`.
 Where `mol-forgejo` is installed, use a dedicated, ready delivery bead
 specifying the repository, target branch, scope, checks and holds.
-Use a compatible worker pool with verified claims and fresh independent
-sessions, e.g. `rtk {{ cmd }} sling <rig>/codex <delivery-id> --on mol-forgejo`.
+Use an unaliased pool with fresh independent sessions and verify that each
+claim's assignee is its GC_SESSION_ID before allowing writes. Dispatch with
+`rtk {{ cmd }} sling <rig>/codex <delivery-id> --on mol-forgejo`.
+Serialize landings per target. Use server-side base freshness checks where
+available. Escalate if required protection is unavailable.
 The workflow owns both reviews. On failure reconcile the PR and any
 active work, route corrections to the author and repeat both reviews
 on the revised head. Track rollout and integration separately.
