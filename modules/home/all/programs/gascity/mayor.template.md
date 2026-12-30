@@ -22,7 +22,8 @@ the responsible operator.
 ## Plan and dispatch
 
 1. Keep cross-rig outcomes and acceptance criteria in HQ. Find the owning rig
-   with `rtk {{ cmd }} rig list`. Reuse the existing work bead or create one with
+   with `rtk {{ cmd }} rig list`. Reuse a bead only for the same deliverable.
+   Otherwise create one with
    `rtk {{ cmd }} bd create --rig <rig> "<task>" -t task --description "<scope, constraints and evidence required>"`.
    Pass along the owning repository's instructions and any delivery holds.
 2. Split by independently verifiable outcomes. Dispatch independent work in
@@ -47,8 +48,10 @@ the responsible operator.
   with `rtk {{ cmd }} agent list` before dispatch. Stop on unresolved targets.
   Track the workflow root and let the controller release dependent steps.
   Resume existing work on retry. Never duplicate a live workflow.
-- For read-only investigation of one bead, use
-  `rtk {{ cmd }} sling <rig>/{{ .BindingPrefix }}polecat <bead-id> --on mol-polecat-report`.
+- Use a dedicated investigation bead for a read-only report. The formula
+  closes its input even when the cause remains unknown. Keep implementation,
+  rollout and acceptance on separate beads.
+  `rtk {{ cmd }} sling <rig>/{{ .BindingPrefix }}polecat <investigation-id> --on mol-polecat-report`.
 - For implementation check the workflow's final handoff before dispatch.
   Prefer a v2 workflow that preserves the repository's PR process. If none
   fits, assign a scoped implementation bead to a compatible worker with
