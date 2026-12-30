@@ -1,6 +1,7 @@
 { lib, pkgs, ... }:
 let
   codex = lib.getExe' pkgs.codex-bin "codex";
+  policyPython = pkgs.python3.withPackages (ps: [ ps.tomlkit ]);
 
   agentMemory = builtins.fetchGit {
     url = "https://git.jakeschurch.com/jake/agent-memory.git";
@@ -31,6 +32,12 @@ in
 
   home-manager.users.jake.imports = [
     ({ lib, ... }: {
+      home.activation.codexShellPolicy =
+        lib.hm.dag.entryBetween [ "activateAgentPlugins" ] [ "linkGeneration" ]
+          ''
+            run ${policyPython}/bin/python3 -I ${./codex-shell-policy.py}
+          '';
+
       home.activation.installMemoryHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         run ${memoryContext}/bin/agent-memory-context --install
       '';
