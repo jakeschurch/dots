@@ -102,6 +102,8 @@ in
     agent-deck
     pkgs.agentmaster
     llmAgents.agent-desktop
+    # Gas City 1.5.3 rejects the bundled Beads 1.5.0.
+    (llmAgents.gascity.override { inherit (pkgs) beads dolt; })
     activatePlugins
     (scopedAgent "claude" llmAgents.claude-code)
     (scopedAgent "codex" codex)
