@@ -9,6 +9,7 @@
     ./dictation.nix
     ./fd.nix
     ./fish
+    ./gascity
     ./git
     ./hyprland
     ./k9s
