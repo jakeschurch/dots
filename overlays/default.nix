@@ -83,6 +83,13 @@ in
   # shrink. Upstream: https://github.com/wezterm/wezterm/issues/7765
   wezterm = super.wezterm.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./wezterm-resize-hang.patch ];
+    # Bundled Cairo passes these cache slots to an atomic helper that takes void **.
+    postPatch =
+      (old.postPatch or "")
+      + super.lib.optionalString super.stdenv.hostPlatform.isDarwin ''
+        substituteInPlace deps/cairo/cairo/src/cairo-image-source.c \
+          --replace-fail 'static pixman_image_t *__pixman_' 'static void *__pixman_'
+      '';
   });
 
   # Pin claude-code ahead of nixpkgs. Version and checksums live in
