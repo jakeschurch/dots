@@ -1,0 +1,152 @@
+formula = "mol-forgejo"
+description = "Deliver one change to git.jakeschurch.com through a signed branch, two independent reviews and a verified PR merge."
+
+[requires]
+formula_compiler = ">=2.0.0"
+
+[[steps]]
+id = "delivery"
+title = "Forgejo delivery"
+needs = ["publish", "correctness", "quality", "land"]
+metadata = { "gc.kind" = "scope", "gc.scope_name" = "delivery", "gc.scope_role" = "body" }
+
+[[steps]]
+id = "publish"
+title = "Implement and publish one Forgejo PR"
+metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description = """
+Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
+verify your claim is in_progress under your nonempty GC_SESSION_ID, without
+an alias. Stop and escalate a mismatch. Read the single tracked delivery bead
+from `rtk gc convoy status {{convoy_id}} --json` and the owning AGENTS.md.
+Stop on ambiguity, missing worker identity, conflicting owners or a hold.
+Verify every fetch and push URL (rtk git remote get-url --push --all <remote>),
+the authenticated tea login, actual repository and requested target branch
+on git.jakeschurch.com. Never publish elsewhere or push to the target.
+
+Use an isolated worktree. Recover the existing branch and PR for this bead
+before creating anything. Record the proposed branch and worktree on the
+delivery bead before use so a replacement can recover them. Never overwrite
+another owner's changes. Verify your claim and holds before each write.
+Fetch the target before starting and before commit, push and PR creation.
+Include its latest tip, preserve signatures and rerun required lint and tests
+after changes. Sign through Bitwarden with rtk git commit -S. On Apollo use
+SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock". Stop if signing fails.
+Push only the reviewed destination's feature branch. Reuse or create one PR
+with rtk tea pr create --login <login> --repo <owner/repo> --base <target>
+--head <branch>. After a lost reply reconcile remote refs and PRs first.
+
+Read the PR back with tea api. Verify open state, same repository, branches,
+base and head against the fetched tip and tested commit. Record your session
+ID, work bead ID, repo, PR URL and number, branches, full base and head SHAs,
+merge base, file list and check evidence in this step's notes. Never merge.
+Before closing record gc.work_outcome=shipped, gc.work_commit and gc.work_branch
+for verified publication, or gc.work_outcome=blocked for failure.
+Close only your claimed step. Set RESULT to pass on verified publication
+or fail with evidence otherwise. Leave the delivery bead open.
+`rtk gc bd update <step> --if-status in_progress --if-assignee <session-id> --set-metadata gc.outcome=$RESULT --status closed`
+"""
+
+[[steps]]
+id = "correctness"
+title = "Review correctness and recovery independently"
+needs = ["publish"]
+metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description = """
+Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
+verify your claim is in_progress under your nonempty GC_SESSION_ID, without
+an alias. Stop and escalate a mismatch. In a fresh session independent of the
+author and peer, read the unique closed, passing publication and referenced
+delivery bead. Use the gc.root_bead_id of your claimed step:
+`rtk gc bd list --all --include-ephemeral --limit 0 --metadata-field gc.root_bead_id=<root> --metadata-field gc.step_ref=mol-forgejo.publish --json`
+Follow the repository review guide and work in a clean, isolated checkout.
+Verify the Forgejo PR still matches the recorded base and head. Review
+that exact diff read-only for correctness, isolation, failure and recovery.
+Do not delegate, edit code, publish, merge or consult the other review.
+Record session ID, PR, both SHAs, findings, coverage, gaps and verdict on
+your own claimed step. Only a complete approval passes. Fail on stale or
+missing evidence, conflicting identity, defects or uncertainty. Close only
+this step with RESULT set to pass or fail. First record gc.work_outcome=no-op
+for completed read-only work or gc.work_outcome=blocked if blocked.
+`rtk gc bd update <step> --if-status in_progress --if-assignee <session-id> --set-metadata gc.outcome=$RESULT --status closed`
+"""
+
+[[steps]]
+id = "quality"
+title = "Review quality and service boundaries independently"
+needs = ["publish"]
+metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description = """
+Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
+verify your claim is in_progress under your nonempty GC_SESSION_ID, without
+an alias. Stop and escalate a mismatch. In a fresh session independent of the
+author and peer, read the unique closed, passing publication and referenced
+delivery bead. Use the gc.root_bead_id of your claimed step:
+`rtk gc bd list --all --include-ephemeral --limit 0 --metadata-field gc.root_bead_id=<root> --metadata-field gc.step_ref=mol-forgejo.publish --json`
+Follow the repository review guide and work in a clean, isolated checkout.
+Verify the Forgejo PR still matches the recorded base and head. Review
+that exact diff read-only for contracts, maintainability, tests and the
+highest-risk correctness claim. Do not delegate, edit code, publish, merge
+or consult the other review. Record session ID, PR, both SHAs, findings,
+coverage, gaps and verdict on your own claimed step. Only a complete
+approval passes. Fail on stale or missing evidence, conflicting identity,
+defects or uncertainty. Close only this step with RESULT set to pass or fail.
+First record gc.work_outcome=no-op for completed read-only work or
+gc.work_outcome=blocked if blocked.
+`rtk gc bd update <step> --if-status in_progress --if-assignee <session-id> --set-metadata gc.outcome=$RESULT --status closed`
+"""
+
+[[steps]]
+id = "land"
+title = "Verify approvals, merge through Forgejo and confirm the landed revision"
+needs = ["correctness", "quality"]
+metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
+description = """
+Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
+verify your claim is in_progress under your nonempty GC_SESSION_ID, without
+an alias. Stop and escalate a mismatch. Read AGENTS.md and the single
+delivery bead in `rtk gc convoy status {{convoy_id}} --json`. Check its ID
+matches the publication. Read the publish, correctness and quality steps
+from your claimed step's gc.root_bead_id only:
+`rtk gc bd list --all --include-ephemeral --limit 0 --metadata-field gc.root_bead_id=<root> --json`
+Require exactly one of each, closed with gc.outcome=pass.
+Verify both reports and resolve findings against the code. Require explicit
+approvals from two distinct fresh reviewer sessions independent of the author,
+for the same repository, PR, base SHA and head SHA. Fail closed on missing,
+skipped, conflicting or stale evidence. Never edit the branch or self-approve.
+
+Verify your claim, the tea login, repository, remotes and target on git.jakeschurch.com.
+Re-read the PR and fetch the target. If already merged, verify the result
+below instead of retrying. Otherwise require the approved open PR, exact
+branches and SHAs, signed changes, current base included in head, passing
+required checks and approvals, no unresolved holds, conflicts or rejection.
+Respect branch protections and merge queues. Wait for pending checks or queue
+completion without resubmitting. If blocked, report to the Mayor. On drift
+stop for a fresh run and two new reviews. Never push the target or bypass gates.
+
+Serialize landing on this target. Use the normal queue where required.
+Require queue entries to preserve both approved revisions. Use Forgejo's
+outdated-branch protection when available. If policy requires atomic base
+freshness and the server cannot enforce it, stop and escalate. The API pins
+only the head. Recheck gates, ownership and both refs immediately before
+submission. For a permitted non-queued merge commit use
+`rtk tea api --login <login> -X POST repos/<owner>/<repo>/pulls/<number>/merge -f Do=merge -f head_commit_id=<approved-head>`.
+Reconcile any lost reply before retrying. Even on recovery, verify Forgejo
+reports this exact PR merged at the approved head into the requested branch.
+Fetch again. Require the reported merge commit on the target's first-parent
+history. Compare `rtk git show -s --format='%P %T' <merge-sha>` with exactly
+the approved base SHA, approved head SHA and the approved head's tree SHA
+from `rtk git rev-parse '<approved-head>^{tree}'`, in that order.
+On drift or unverifiable history, report the actual merge to the Mayor,
+fail the step and leave delivery open. Never retry or revert that merge.
+Record PR, approvals, checks, merge SHA and verification on the delivery
+bead and your step. Before successful closure set gc.work_outcome=shipped,
+gc.work_commit to the merge SHA and gc.work_branch to the target on both.
+Only after verified landing close the dedicated delivery bead and confirm
+its closure. If already closed, verify matching evidence. Leave unrelated
+and rollout beads untouched. Set RESULT to pass only on verified success.
+Otherwise record the blocker and gc.work_outcome=blocked on your step,
+leave the delivery open and set RESULT to fail.
+Close your own step and let the controller finalize the workflow:
+`rtk gc bd update <step> --if-status in_progress --if-assignee <session-id> --set-metadata gc.outcome=$RESULT --status closed`
+"""
