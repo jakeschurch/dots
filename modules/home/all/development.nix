@@ -37,7 +37,6 @@
           ps: with ps; [
             requests
             pip
-            debugpy
             proselint
             poetry-core
             toolz
