@@ -15,7 +15,7 @@ let
   scopeEnabled = config.programs.agent-scope.enable;
 
   # 2026-11-12: executable wrappers also cover noninteractive fish/zsh and
-  # agent-deck/editor launches. Absolute package paths avoid wrapper recursion.
+  # editor launches. Absolute package paths avoid wrapper recursion.
   scopedAgent =
     name: package:
     if scopeEnabled then
@@ -30,27 +30,6 @@ let
       }
     else
       package;
-
-  # agent-deck's TestRuntimeHealthHeadlessWebStartup binds a TCP socket, which
-  # the darwin sandbox denies ("bind: operation not permitted"); linux passes
-  # because its sandbox netns has loopback up. Normally harmless: numtide
-  # prebuilds agent-deck and we substitute it, so the test never runs here.
-  #
-  # Flip this to true only when numtide has not yet published the version we
-  # pin. It skips the test so the build succeeds -- but overrideAttrs changes
-  # the output hash, so it also guarantees a cache miss and a ~6min local
-  # build on every bump. Flip back once cache.numtide.com catches up.
-  skipSandboxUnsafeAgentDeckTests = false;
-
-  agent-deck =
-    if skipSandboxUnsafeAgentDeckTests && pkgs.stdenv.hostPlatform.isDarwin then
-      llmAgents.agent-deck.overrideAttrs (old: {
-        checkFlags = (old.checkFlags or [ ]) ++ [
-          "-skip=TestRuntimeHealthHeadlessWebStartup"
-        ];
-      })
-    else
-      llmAgents.agent-deck;
 
   codex = pkgs.codex-bin;
 
@@ -101,7 +80,6 @@ in
   };
 
   home.packages = [
-    agent-deck
     pkgs.agentmaster
     llmAgents.agent-desktop
     # Apollo's Codex shell passes the public wake epoch and filters private tokens.

@@ -15,7 +15,6 @@
   "editorMode": "vim",
   "effortLevel": "high",
   "enabledPlugins": {
-    "agent-deck@agent-deck": true,
     "caveman@caveman": true,
     "codex@openai-codex": false,
     "gopls-lsp@claude-plugins-official": true,
@@ -31,12 +30,6 @@
     "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
   },
   "extraKnownMarketplaces": {
-    "agent-deck": {
-      "source": {
-        "repo": "asheshgoplani/agent-deck",
-        "source": "github"
-      }
-    },
     "caveman": {
       "source": {
         "repo": "JuliusBrussee/caveman",
@@ -69,37 +62,7 @@
     }
   },
   "hooks": {
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "async": true,
-            "command": "agent-deck hook-handler",
-            "type": "command"
-          }
-        ],
-        "matcher": "permission_prompt|elicitation_dialog"
-      }
-    ],
-    "PermissionRequest": [
-      {
-        "hooks": [
-          {
-            "command": "agent-deck hook-handler",
-            "type": "command"
-          }
-        ]
-      }
-    ],
     "PreCompact": [
-      {
-        "hooks": [
-          {
-            "command": "agent-deck hook-handler",
-            "type": "command"
-          }
-        ]
-      },
       {
         "hooks": [
           {
@@ -120,17 +83,6 @@
         "matcher": "Bash"
       }
     ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "async": true,
-            "command": "agent-deck hook-handler",
-            "type": "command"
-          }
-        ]
-      }
-    ],
     "SessionStart": [
       {
         "hooks": [
@@ -143,37 +95,7 @@
       {
         "hooks": [
           {
-            "async": true,
-            "command": "agent-deck hook-handler",
-            "type": "command"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
             "command": "bd prime",
-            "type": "command"
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "command": "agent-deck hook-handler",
-            "type": "command"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "async": true,
-            "command": "agent-deck hook-handler",
             "type": "command"
           }
         ]
