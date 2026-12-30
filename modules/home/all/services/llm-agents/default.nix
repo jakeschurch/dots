@@ -104,6 +104,7 @@ in
     llmAgents.agent-desktop
     # Gas City 1.5.3 rejects the bundled Beads 1.5.0.
     (llmAgents.gascity.override { inherit (pkgs) beads dolt; })
+    pkgs.dolt # gc init requires an author set with dolt config.
     activatePlugins
     (scopedAgent "claude" llmAgents.claude-code)
     (scopedAgent "codex" codex)
