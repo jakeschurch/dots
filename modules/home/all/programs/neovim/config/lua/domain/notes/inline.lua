@@ -170,13 +170,16 @@ local function decorate(buf, row, line, spans)
         and not inside(spans, first)
         and not inside(concealed, first)
       then
-        mark(buf, row, first, last, {
-          conceal = "",
-          virt_text = {
-            { rule.label(unpack(found, 3)), LABEL_HL },
-          },
-          virt_text_pos = "inline",
-        })
+        -- Virtual text stays visible when Neovim reveals the URL for editing.
+        -- Conceal accepts one character per mark. The last hides the URL tail.
+        local label = vim.fn.split(rule.label(unpack(found, 3)), [[\zs]])
+        for i, char in ipairs(label) do
+          local pos = first + i - 1
+          mark(buf, row, pos, i == #label and last or pos, {
+            conceal = char,
+            hl_group = LABEL_HL,
+          })
+        end
         concealed[#concealed + 1] = { first, last }
       end
       from = last + 1

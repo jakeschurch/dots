@@ -30,12 +30,9 @@ require("render-markdown").setup({
     icons = { "●", "○", "◆", "◇" },
   },
   latex = { enabled = false },
-  -- render-markdown owns these and restores its captured default whenever it
-  -- is not rendering, so setting conceallevel in the ftplugin gets clobbered.
-  -- 2 rather than 0 keeps the shortened story links hidden with rendering off;
-  -- an empty concealcursor reveals the raw URL on the cursor's own line.
+  -- Level 2 shows link replacement characters. Level 3 hides them too.
   win_options = {
-    conceallevel = { default = 2, rendered = 3 },
+    conceallevel = { default = 2, rendered = 2 },
     concealcursor = { default = "", rendered = "" },
   },
   -- Only applies to real link nodes — `<url>` and `[text](url)`. A bare pasted
