@@ -30,11 +30,11 @@ allowed = [
 ]
 
 path = Path.home() / ".codex" / "config.toml"
+if path.parent.is_symlink() or path.is_symlink():
+    raise SystemExit(f"Refusing to manage {path} through a symlink")
 path.parent.mkdir(mode=0o700, exist_ok=True)
-if path.is_symlink():
-    raise SystemExit(f"Refusing to replace symlink {path}")
 original = path.read_bytes() if path.exists() else None
-doc = tomlkit.parse(original or b"")
+doc = tomlkit.parse((original or b"").decode("utf-8"))
 policy = doc.setdefault("shell_environment_policy", tomlkit.table())
 if policy.get("inherit") == "all" and policy.get("include_only") == allowed:
     raise SystemExit(0)
@@ -44,6 +44,11 @@ policy["include_only"] = tomlkit.item(allowed).multiline(True)
 with NamedTemporaryFile(dir=path.parent, delete_on_close=False) as tmp:
     tmp.write(tomlkit.dumps(doc).encode())
     tmp.close()
-    if path.is_symlink() or (path.read_bytes() if path.exists() else None) != original:
+    # Detect intervening saves. Other writers can still race the final rename.
+    if (
+        path.parent.is_symlink()
+        or path.is_symlink()
+        or (path.read_bytes() if path.exists() else None) != original
+    ):
         raise SystemExit(f"{path} changed during activation, please retry")
     Path(tmp.name).replace(path)
