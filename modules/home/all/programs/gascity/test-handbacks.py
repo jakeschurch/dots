@@ -19,6 +19,7 @@ for pin in ("", "/example/pinned bd"):
 rows = [
     {"id": "feed0001-abcd", "issue_id": "demo-23", "status": "open"},
     {"id": 42, "issue_id": "demo-1.5", "status": "blocked"},
+    {"id": 44, "issue_id": "demo-hook", "status": "hooked"},
     {"id": 43, "issue_id": "demo-closed", "status": "closed"},
 ]
 with (
@@ -39,12 +40,14 @@ with (
     send.return_value.stdout = b'{"ok":true,"notified":true}'
     order.check("mayor", state)
     rows[-1]["status"] = "open"
+    rows[-2]["status"] = "in_progress"
     order.check("mayor", state)
     send.assert_called_once()
     args = send.call_args.args[0]
     assert "mayor" in args and "--notify" in args and "--dedup" in args
     assert args[args.index("--from") + 1] == "controller" and "--json" in args
     assert "demo-23/feed0001, demo-1.5/42" in args[-1] and "demo-closed" not in args[-1]
+    assert "demo-hook/44" in args[-1]
 
     # Mail creation can succeed without a wake. Retry the nudge even if
     # the next mail send is suppressed as a duplicate.

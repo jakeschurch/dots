@@ -69,7 +69,12 @@ def check(mayor, state):
         current = {str(row["id"]): row for row in recent()}
         pending = {}
         for key, row in current.items():
-            if key in seen or row["status"] not in ("open", "in_progress", "blocked"):
+            if key in seen or row["status"] not in (
+                "open",
+                "hooked",
+                "in_progress",
+                "blocked",
+            ):
                 continue
             bead = row["issue_id"]
             if not re.fullmatch(r"[a-fA-F0-9-]{1,64}", key) or not re.fullmatch(
