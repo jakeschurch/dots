@@ -8,6 +8,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+# At most 266 ASCII bytes per reference. Keep the mail and fallback nudge
+# below 54 KiB per argument and leave any overflow for later patrols.
+MAX_REFS = 200
+
 # Allow two hours of missed patrols. Keep the same bound on deduplication state.
 QUERY = """
 SELECT c.issue_id, c.id, i.status
@@ -68,6 +72,7 @@ def check(mayor, state):
         seen = set(state.read_text().split()) if state.exists() else set()
         current = {str(row["id"]): row for row in recent()}
         pending = {}
+        overflow = set()
         for key, row in current.items():
             if key in seen or row["status"] not in (
                 "open",
@@ -82,12 +87,16 @@ def check(mayor, state):
             ):
                 print("Skipping malformed HQ reference", file=sys.stderr)
                 continue
-            pending[key] = bead
+            if len(pending) < MAX_REFS:
+                pending[key] = bead
+            else:
+                overflow.add(key)
         if pending:
             notify(mayor, pending)
-        if seen != current.keys():
+        recorded = current.keys() - overflow
+        if seen != recorded:
             tmp = state.with_suffix(".tmp")
-            tmp.write_text("".join(key + "\n" for key in current))
+            tmp.write_text("".join(key + "\n" for key in sorted(recorded)))
             tmp.replace(state)
 
 

@@ -67,3 +67,18 @@ with (
     assert other.exists()
     for call in send.call_args_list[2::2]:
         assert call.args[0][3:6] == ["session", "nudge", "gastown.mayor"]
+
+    # A burst must drain in bounded batches without skipping the overflow.
+    rows[:] = [
+        {"id": i, "issue_id": "a" * 255, "status": "open"}
+        for i in range(order.MAX_REFS + 1)
+    ]
+    send.reset_mock(side_effect=True)
+    backlog = Path(tmp) / "burst.seen"
+    order.check("mayor", backlog)
+    assert len(backlog.read_text().splitlines()) == order.MAX_REFS
+    order.check("mayor", backlog)
+    order.check("mayor", backlog)
+    assert len(backlog.read_text().splitlines()) == len(rows)
+    assert send.call_count == 2
+    assert all(len(call.args[0][-1]) < 54 * 1024 for call in send.call_args_list)
