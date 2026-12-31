@@ -1,0 +1,15 @@
+# Include from Nix Foundry's city.toml. Gas City replaces the entire daemon table.
+[daemon]
+# Coalesce worker wakeups so slow cross-rig scans can finish between patrols.
+patrol_interval = "2m"
+tick_debounce = "75s"
+nudge_dispatcher = "supervisor"
+max_restarts = 5
+restart_window = "1h"
+shutdown_timeout = "5s"
+
+# The Nix launcher supplies .gc-wrapped as GC_BIN. Keep argv[0] visible to tmux liveness checks.
+[[patches.agent]]
+rig = "*"
+name = "core.control-dispatcher"
+start_command = "bash -c 'export GC_WORKFLOW_TRACE=\"${GC_WORKFLOW_TRACE:-${GC_CONTROL_DISPATCHER_TRACE_DEFAULT:-${GC_CITY}/.gc/runtime/control-dispatcher-trace.log}}\"; trace_dir=\"${GC_WORKFLOW_TRACE%/*}\"; if [ \"$trace_dir\" = \"$GC_WORKFLOW_TRACE\" ]; then trace_dir=\".\"; elif [ -z \"$trace_dir\" ]; then trace_dir=\"/\"; fi; mkdir -p \"$trace_dir\"; exec -a gc \"${GC_BIN:-gc}\" convoy control --serve --follow {{.Agent}}'"
