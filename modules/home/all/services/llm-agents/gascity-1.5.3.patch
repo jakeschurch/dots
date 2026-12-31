@@ -20,7 +20,7 @@
 -	// suspension and config checks below.
 +	// identity from the environment. Filtered pool shells use the generation
 +	// committed by preWakeCommit, without passing a capability to the shell.
-+	var recheck func() (int, bool)
++	var guard hookGenerationGuard
  	if opts.Claim {
  		// F-A, at the earliest point that can answer it. tryHookClaim carries the
  		// same fence over the same predicate — it is the seam every ops-level
@@ -37,13 +37,13 @@
 +			os.Getenv("GC_SESSION_ORIGIN") == "ephemeral" && os.Getenv("GC_ALIAS") == "" &&
 +			strings.TrimSpace(os.Getenv("GC_TEMPLATE")) != "" {
 +			epoch := os.Getenv("GC_RUNTIME_EPOCH")
-+			recheck = func() (int, bool) {
++			guard = newHookGenerationGuard(cityPath, id, stderr, func() (int, bool) {
 +				return fencePoolGeneration(cityPath, cfg, id, epoch,
 +					hookClaimOptions{JSON: opts.JSON, DrainAck: opts.DrainAck},
 +					hookClaimOps{DrainAck: hookRuntimeDrainAck}, stdout, stderr)
-+			}
-+			if code, stop := recheck(); stop {
-+				return code
++			})
++			if result := guard.run(nil); result.terminal {
++				return result.code
 +			}
  		}
  	}
@@ -52,14 +52,42 @@
  	routeTargets := hookClaimRouteTargets(hookClaimPrimaryRouteTarget(&a), resolvedAgentName, strings.TrimSpace(overrides["GC_TEMPLATE"]))
  	if opts.Claim {
  		claimOpts := hookClaimOptions{
-+			recheck:            recheck,
++			guard:              guard,
  			Assignee:           assignee,
  			SessionID:          sessionID,
  			IdentityCandidates: identityCandidates,
-@@ -592,6 +605,37 @@
+@@ -592,6 +605,73 @@
  	return hookClaimSessionEligibility(info, instanceToken)
  }
 
++type hookGenerationGuard func(func() hookClaimResult) hookClaimResult
++
++func (g hookGenerationGuard) run(action func() hookClaimResult) hookClaimResult {
++	if g == nil {
++		return action()
++	}
++	return g(action)
++}
++
++func newHookGenerationGuard(cityPath, id string, stderr io.Writer, check func() (int, bool)) hookGenerationGuard {
++	return func(action func() hookClaimResult) hookClaimResult {
++		var result hookClaimResult
++		err := withGenerationLock(cityPath, id, func() error {
++			if code, stop := check(); stop {
++				result = hookClaimResult{terminal: true, code: code}
++			} else if action != nil {
++				result = action()
++			}
++			return nil
++		})
++		if err != nil {
++			fmt.Fprintf(stderr, "gc hook --claim: locking pool generation: %v\n", err)
++			return hookClaimResult{terminal: true, code: 1}
++		}
++		return result
++	}
++}
++
 +// fencePoolGeneration detects a superseded launch, not a forged identity.
 +// Never acknowledge a drain for a replacement sharing the same session ID.
 +func fencePoolGeneration(cityPath string, cfg *config.City, id, epoch string, opts hookClaimOptions, ops hookClaimOps, stdout, stderr io.Writer) (int, bool) {
@@ -84,6 +112,14 @@
 +			return writeHookClaimDrainPending(hookClaimLabel, id, opts, ops, stdout, stderr), true
 +		}
 +		if verdict, _ := hookClaimSessionState(info); verdict == hookClaimSessionEligible {
++			// A skipped SessionStart leaves no way to resume this conversation.
++			if sessionProviderFamily(info) == "codex" {
++				thread := strings.TrimSpace(os.Getenv("CODEX_THREAD_ID"))
++				if thread == "" || thread != info.SessionKey {
++					fmt.Fprintln(stderr, "gc hook --claim: Codex resume unavailable. Review the Gas City SessionStart hook and restart this worker before claiming work.")
++					return 1, true
++				}
++			}
 +			return 0, false
 +		}
 +	}
@@ -94,7 +130,7 @@
  // classifyHookClaimSessionLookupError maps a session Store.Get error to a fence
  // verdict. session.Store.Get reports a CONFIRMED-absent id as the store not-found
  // error wrapped around beads.ErrNotFound, and a present-but-non-session id (the
-@@ -634,6 +678,10 @@
+@@ -634,6 +714,10 @@
  	if storedToken == "" || storedToken != strings.TrimSpace(instanceToken) {
  		return hookClaimSessionStale, "runtime instance token does not match the session bead"
  	}
@@ -105,53 +141,54 @@
  	switch state := session.State(strings.TrimSpace(info.MetadataState)); state {
  	case session.StateNone, session.StateActive, session.StateAwake, session.StateCreating, session.StateStartPending:
  		return hookClaimSessionEligible, ""
-@@ -732,6 +780,13 @@
- 		if isZeroHookStore(claimStore) {
- 			break // selected store emptied and no later store has ready work
+@@ -743,7 +827,11 @@
  		}
-+		// A slow work query can span a controller wake. Check again before
-+		// adopting existing work or attempting a new claim.
-+		if claimOpts.recheck != nil {
-+			if code, stop := claimOpts.recheck(); stop {
-+				return code
-+			}
-+		}
- 		storeOpts := claimOpts
- 		storeOpts.Env = queryEnv
- 		if len(claimStore.env) > 0 {
-@@ -757,6 +812,11 @@
- 		// store is not stranded behind it; claimsErrored carries any write-failure
+ 		storeOps := ops
+ 		storeOps.Runner = func(string, string) (string, error) { return claimOutput, nil }
+-		res := tryHookClaim(workQuery, storeDir, &storeOpts, &storeOps, stdout, stderr)
++		// Discovery may span a wake. Keep its cached result outside the lock
++		// until we can validate this launch and apply the result together.
++		res := claimOpts.guard.run(func() hookClaimResult {
++			return tryHookClaim(workQuery, storeDir, &storeOpts, &storeOps, stdout, stderr)
++		})
+ 		if res.terminal {
+ 			return res.code
+ 		}
+@@ -758,7 +846,9 @@
  		// signal to the shared drain.
  		remaining = removeHookStore(remaining, claimStore)
-+	}
-+	if claimOpts.recheck != nil {
-+		if code, stop := claimOpts.recheck(); stop {
-+			return code
-+		}
  	}
- 	return writeHookClaimNoWork(claimOpts, ops, claimsErrored, workDir, stdout, stderr)
+-	return writeHookClaimNoWork(claimOpts, ops, claimsErrored, workDir, stdout, stderr)
++	return claimOpts.guard.run(func() hookClaimResult {
++		return hookClaimResult{terminal: true, code: writeHookClaimNoWork(claimOpts, ops, claimsErrored, workDir, stdout, stderr)}
++	}).code
  }
+
+ // Claim-read retry pacing. A work-query ERROR is a failed read, and the failures
 --- a/cmd/gc/cmd_hook_claim.go
 +++ b/cmd/gc/cmd_hook_claim.go
 @@ -148,6 +148,7 @@
  }
 
  type hookClaimOptions struct {
-+	recheck  func() (int, bool)
++	guard    hookGenerationGuard
  	Assignee string
  	// SessionID is this session's durable bead ID. Assignee is deliberately the
  	// alias/agent form that read paths query through GC_AGENT, but a continuation
 --- a/cmd/gc/cmd_hook_claim_session_fence_test.go
 +++ b/cmd/gc/cmd_hook_claim_session_fence_test.go
-@@ -12,6 +12,7 @@
+@@ -10,8 +10,10 @@
+ 	"path/filepath"
+ 	"strings"
  	"testing"
++	"time"
 
  	"github.com/gastownhall/gascity/internal/beads"
 +	"github.com/gastownhall/gascity/internal/clock"
  	"github.com/gastownhall/gascity/internal/session"
  )
 
-@@ -251,6 +252,96 @@
+@@ -251,6 +253,117 @@
  	}
  }
 
@@ -210,6 +247,27 @@
 +		t.Fatal("refused worker reached work query")
 +	}
 +	t.Setenv("GC_RUNTIME_EPOCH", next)
++	if err := front.ApplyPatch(id, session.MetadataPatch{"provider": "codex"}); err != nil {
++		t.Fatal(err)
++	}
++	for _, tc := range []struct{ saved, current string }{
++		{"", "this-thread"}, {"other-thread", "this-thread"}, {"this-thread", ""},
++	} {
++		if err := front.ApplyPatch(id, session.MetadataPatch{"session_key": tc.saved}); err != nil {
++			t.Fatal(err)
++		}
++		t.Setenv("CODEX_THREAD_ID", tc.current)
++		stdout.Reset()
++		stderr.Reset()
++		code := cmdHookWithOptions(nil, opts, &stdout, &stderr)
++		if code != 1 || stdout.Len() != 0 || !strings.Contains(stderr.String(), "SessionStart") {
++			t.Fatalf("missing resume check: %d %s %s", code, stdout.String(), stderr.String())
++		}
++		if _, err := os.Stat(marker); !os.IsNotExist(err) {
++			t.Fatal("unresumable worker reached work query")
++		}
++	}
++	t.Setenv("CODEX_THREAD_ID", "this-thread")
 +	stdout.Reset()
 +	stderr.Reset()
 +	opts.DrainAck = false
@@ -248,9 +306,63 @@
  // TestHookCommandClaimAbsentSessionBeadDrainsStale proves a runtime whose session
  // bead is confirmed absent — GC_SESSION_ID names no bead in the store — is refused
  // as stale before the work query, not failed open into the claim path. A vanished
+@@ -861,3 +974,53 @@
+ 		t.Fatalf("result = %+v, want action=drain reason=no_work (probe returns no work)", result)
+ 	}
+ }
++
++// A wake must wait until all claim effects finish, including adoption and ACK.
++func TestPoolGenerationSerializesWake(t *testing.T) {
++	city := t.TempDir()
++	const id = "test-wisp-1"
++	var diag bytes.Buffer
++	attempted := make(chan struct{})
++	committed := make(chan error, 1)
++	check := func() (int, bool) {
++		go func() {
++			close(attempted)
++			committed <- withWakeCommitLock(city, id, func() error { return nil })
++		}()
++		<-attempted
++		return 0, false
++	}
++	guard := newHookGenerationGuard(city, id, &diag, check)
++	result := guard.run(func() hookClaimResult {
++		// Independent sessions must still make progress.
++		if err := withWakeCommitLock(city, "test-wisp-2", func() error { return nil }); err != nil {
++			t.Fatal(err)
++		}
++		select {
++		case err := <-committed:
++			t.Fatalf("wake crossed the guarded claim: %v", err)
++		case <-time.After(100 * time.Millisecond):
++		}
++		return hookClaimResult{terminal: true}
++	})
++	if !result.terminal || result.code != 0 {
++		t.Fatal(diag.String())
++	}
++	select {
++	case err := <-committed:
++		if err != nil {
++			t.Fatal(err)
++		}
++	case <-time.After(5 * time.Second):
++		t.Fatal("wake still blocked after claim")
++	}
++	badCity := filepath.Join(city, "file")
++	if err := os.WriteFile(badCity, nil, 0600); err != nil {
++		t.Fatal(err)
++	}
++	blocked := newHookGenerationGuard(badCity, id, &diag, func() (int, bool) { t.Fatal("unchecked read"); return 0, false })
++	denied := blocked.run(func() hookClaimResult { t.Fatal("unchecked write"); return hookClaimResult{} })
++	if !denied.terminal || denied.code == 0 {
++		t.Fatal("lock error did not stop claim")
++	}
++}
 --- /dev/null
 +++ b/cmd/gc/nfacceptance_test.go
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,174 @@
 +//go:build nfacceptance
 +
 +package main
@@ -323,7 +435,7 @@
 +	if err := f.Close(); err != nil {
 +		t.Fatal(err)
 +	}
-+	id := run("bd", "create", "--silent", "--type=session", "--title=canary-1", `--metadata={"session_name":"canary-1","template":"canary","state":"active","session_origin":"ephemeral"}`)
++	id := run("bd", "create", "--silent", "--type=session", "--title=canary-1", `--metadata={"session_name":"canary-1","template":"canary","provider":"codex","session_key":"fixture-thread","state":"active","session_origin":"ephemeral"}`)
 +	task := run("bd", "create", "--silent", "--type=task", "--title=only-work", `--metadata={"gc.routed_to":"canary"}`)
 +	if !strings.HasPrefix(id, "nfcheck-") || !strings.HasPrefix(task, "nfcheck-") {
 +		t.Fatal("unexpected fixture ids")
@@ -342,15 +454,18 @@
 +	front := sessionFrontDoor(store)
 +	wake := func() map[string]string {
 +		t.Helper()
++		var gen int
++		if err := withWakeCommitLock(city, id, func() error {
++			info, err := front.Get(id)
++			if err != nil {
++				return err
++			}
++			gen, _, _, err = preWakeCommit(info, front, clock.Real{})
++			return err
++		}); err != nil {
++			t.Fatal(err)
++		}
 +		info, err := front.Get(id)
-+		if err != nil {
-+			t.Fatal(err)
-+		}
-+		gen, _, _, err := preWakeCommit(info, front, clock.Real{})
-+		if err != nil {
-+			t.Fatal(err)
-+		}
-+		info, err = front.Get(id)
 +		if err != nil {
 +			t.Fatal(err)
 +		}
@@ -360,6 +475,7 @@
 +		}
 +		return env
 +	}
++	t.Setenv("CODEX_THREAD_ID", "fixture-thread")
 +	old := wake()
 +	if !strings.Contains(run("bd", "ready", "--json"), task) {
 +		t.Fatal("canary not ready")
@@ -383,7 +499,7 @@
 +		}
 +		return run("bd", "show", task, "--json"), nil
 +	}
-+	opts := hookClaimOptions{Assignee: id, SessionID: id, IdentityCandidates: []string{id}, RouteTargets: []string{"canary"}, JSON: true, DrainAck: true, recheck: check}
++	opts := hookClaimOptions{Assignee: id, SessionID: id, IdentityCandidates: []string{id}, RouteTargets: []string{"canary"}, JSON: true, DrainAck: true, guard: newHookGenerationGuard(city, id, &diag, check)}
 +	code := claimHookWorkWithRunner("ready", city, base, []hookStore{{dir: city, env: base}}, opts, hookClaimOps{}, query, func(_ string, err error) { t.Fatalf("work query: %v", err) }, &out, &diag)
 +	var result hookClaimJSONResult
 +	if replacement == nil || old["GC_RUNTIME_EPOCH"] == replacement["GC_RUNTIME_EPOCH"] || code != 1 || json.Unmarshal(out.Bytes(), &result) != nil || result.Reason != "stale_session" || result.DrainAcknowledged {
@@ -395,6 +511,7 @@
 +		t.Helper()
 +		cmd := exec.Command(filepath.Join(filepath.Dir(os.Args[0]), "gc"), "hook", "--claim", "--drain-ack", "--json")
 +		cmd.Env = append([]string{}, base...)
++		cmd.Env = append(cmd.Env, "CODEX_THREAD_ID=fixture-thread")
 +		for _, k := range []string{"GC_AGENT", "GC_SESSION_ID", "GC_SESSION_NAME", "GC_TEMPLATE", "GC_SESSION_ORIGIN", "GC_RUNTIME_EPOCH"} {
 +			cmd.Env = append(cmd.Env, k+"="+env[k])
 +		}
@@ -420,3 +537,33 @@
 +	work("in_progress", id)
 +	t.Logf("PASS replacement claimed %s; durable owner %s", task, id)
 +}
+--- a/cmd/gc/session_lifecycle_parallel.go
++++ b/cmd/gc/session_lifecycle_parallel.go
+@@ -901,6 +901,18 @@
+ 	return prepareStartCandidateForCity(candidate, "", "", cfg, nil, store, clk, io.Discard, nil)
+ }
+
++// A hook runs in a separate process. Serialize the wake's read and commit
++// with the hook's final check and mutation on the same city filesystem.
++func withGenerationLock(cityPath, id string, fn func() error) error {
++	return sessionpkg.WithCitySessionNameLock(cityPath, "generation:"+id, fn)
++}
++
++func withWakeCommitLock(cityPath, id string, fn func() error) error {
++	return sessionpkg.WithSessionMutationLock(id, func() error {
++		return withGenerationLock(cityPath, id, fn)
++	})
++}
++
+ func prepareStartCandidateForCity(
+ 	candidate startCandidate,
+ 	cityPath string,
+@@ -913,7 +925,7 @@
+ 	workDirResolver taskWorkDirResolver,
+ ) (*preparedStart, error) {
+ 	if id := strings.TrimSpace(candidate.info.ID); id != "" && store != nil {
+-		if err := sessionpkg.WithSessionMutationLock(id, func() error {
++		if err := withWakeCommitLock(cityPath, id, func() error {
+ 			sessFront := sessionFrontDoor(store)
+ 			// GENUINE store re-Get (WI-6 R4): the whole bead is reloaded through the
+ 			// session front door AS Info (template_overrides can change out of band,
