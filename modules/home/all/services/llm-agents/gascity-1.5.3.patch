@@ -56,7 +56,7 @@
  			Assignee:           assignee,
  			SessionID:          sessionID,
  			IdentityCandidates: identityCandidates,
-@@ -592,6 +605,73 @@
+@@ -592,6 +605,78 @@
  	return hookClaimSessionEligibility(info, instanceToken)
  }
 
@@ -113,8 +113,13 @@
 +		}
 +		if verdict, _ := hookClaimSessionState(info); verdict == hookClaimSessionEligible {
 +			// A skipped SessionStart leaves no way to resume this conversation.
-+			if sessionProviderFamily(info) == "codex" {
-+				thread := strings.TrimSpace(os.Getenv("CODEX_THREAD_ID"))
++			family := sessionProviderFamily(info)
++			if family == "" {
++				fmt.Fprintln(stderr, "gc hook --claim: cannot verify pool worker provider. Wait for session metadata sync before retrying.")
++				return 1, true
++			}
++			thread := strings.TrimSpace(os.Getenv("CODEX_THREAD_ID"))
++			if family == "codex" || thread != "" {
 +				if thread == "" || thread != info.SessionKey {
 +					fmt.Fprintln(stderr, "gc hook --claim: Codex resume unavailable. Review the Gas City SessionStart hook and restart this worker before claiming work.")
 +					return 1, true
@@ -130,7 +135,7 @@
  // classifyHookClaimSessionLookupError maps a session Store.Get error to a fence
  // verdict. session.Store.Get reports a CONFIRMED-absent id as the store not-found
  // error wrapped around beads.ErrNotFound, and a present-but-non-session id (the
-@@ -634,6 +714,10 @@
+@@ -634,6 +719,10 @@
  	if storedToken == "" || storedToken != strings.TrimSpace(instanceToken) {
  		return hookClaimSessionStale, "runtime instance token does not match the session bead"
  	}
@@ -141,7 +146,7 @@
  	switch state := session.State(strings.TrimSpace(info.MetadataState)); state {
  	case session.StateNone, session.StateActive, session.StateAwake, session.StateCreating, session.StateStartPending:
  		return hookClaimSessionEligible, ""
-@@ -743,7 +827,11 @@
+@@ -743,7 +832,11 @@
  		}
  		storeOps := ops
  		storeOps.Runner = func(string, string) (string, error) { return claimOutput, nil }
@@ -154,7 +159,7 @@
  		if res.terminal {
  			return res.code
  		}
-@@ -758,7 +846,9 @@
+@@ -758,7 +851,9 @@
  		// signal to the shared drain.
  		remaining = removeHookStore(remaining, claimStore)
  	}
@@ -188,7 +193,7 @@
  	"github.com/gastownhall/gascity/internal/session"
  )
 
-@@ -251,6 +253,117 @@
+@@ -251,6 +253,127 @@
  	}
  }
 
@@ -247,6 +252,16 @@
 +		t.Fatal("refused worker reached work query")
 +	}
 +	t.Setenv("GC_RUNTIME_EPOCH", next)
++	// Provider backfill can fail before the first SessionStart.
++	t.Setenv("CODEX_THREAD_ID", "this-thread")
++	stdout.Reset()
++	stderr.Reset()
++	if code := cmdHookWithOptions(nil, opts, &stdout, &stderr); code != 1 || stdout.Len() != 0 || !strings.Contains(stderr.String(), "provider") {
++		t.Fatalf("missing provider check: %d %s %s", code, stdout.String(), stderr.String())
++	}
++	if _, err := os.Stat(marker); !os.IsNotExist(err) {
++		t.Fatal("unidentified worker reached work query")
++	}
 +	if err := front.ApplyPatch(id, session.MetadataPatch{"provider": "codex"}); err != nil {
 +		t.Fatal(err)
 +	}
@@ -306,7 +321,7 @@
  // TestHookCommandClaimAbsentSessionBeadDrainsStale proves a runtime whose session
  // bead is confirmed absent — GC_SESSION_ID names no bead in the store — is refused
  // as stale before the work query, not failed open into the claim path. A vanished
-@@ -861,3 +974,53 @@
+@@ -861,3 +984,53 @@
  		t.Fatalf("result = %+v, want action=drain reason=no_work (probe returns no work)", result)
  	}
  }
