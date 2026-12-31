@@ -1,5 +1,4 @@
 {
-  gascity,
   gruvbox,
   lib,
   pkgs,
@@ -31,27 +30,8 @@ let
     set -g fish_pager_color_description ${colors.gray}
     set -g fish_pager_color_prefix brwhite --bold
   '';
-
-  fish-completions = import ./fish-completions.nix {
-    inherit pkgs lib;
-    packages = [
-      pkgs.colima
-      gascity
-    ];
-  };
-
-  homeFileReferences = builtins.listToAttrs (
-    map (completion: {
-      name = ".config/fish/completions/${completion.pname}.fish";
-      value = {
-        source = "${completion}/${completion.pname}.fish";
-      };
-    }) fish-completions
-  );
 in
 {
-  home.file = homeFileReferences;
-
   programs.direnv = {
     enable = true;
     enableFishIntegration = true;

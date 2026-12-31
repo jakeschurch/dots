@@ -6,6 +6,7 @@
 
   imports = [
     ./browser.nix
+    ./completions.nix
     ./dictation.nix
     ./fd.nix
     ./fish

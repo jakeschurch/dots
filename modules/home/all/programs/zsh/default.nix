@@ -4,35 +4,10 @@
   pkgs,
   ...
 }:
-let
-  zsh-completions = import ./zsh-completions.nix {
-    inherit pkgs lib;
-    packages = with pkgs; [
-      colima
-    ];
-  };
-
-  homeFileReferences =
-    builtins.listToAttrs (
-      map (completion: {
-        name = ".cache/zsh/completions/_${completion.pname}";
-        value = {
-          source = "${completion}/_${completion.pname}";
-        };
-      }) zsh-completions
-    )
-    // {
-      ".cache/zsh/completions/_command-not-found" = {
-        source = "${pkgs.nix-index}/etc/profile.d/command-not-found.sh";
-      };
-    };
-in
 {
-  home.file = homeFileReferences;
-
-  home.activation.rebuildZcompdump = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    rm -f ~/.zcompdump
-    zsh -c 'autoload -Uz compinit && compinit -i' 2>/dev/null || true
+  # Let the next interactive shell rebuild the cache with its full fpath.
+  home.activation.invalidateZcompdump = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run rm -f "$HOME/.zcompdump"
   '';
 
   programs.direnv = {
