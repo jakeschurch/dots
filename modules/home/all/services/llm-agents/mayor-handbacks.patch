@@ -1,0 +1,22 @@
+--- a/cmd/gc/cmd_init_prompts.go
++++ b/cmd/gc/cmd_init_prompts.go
+@@ -6,2 +6,5 @@
+ var defaultPrompts embed.FS
++
++//go:embed mayor-handbacks.toml
++var mayorHandbacks []byte
+
+--- a/cmd/gc/cmd_init.go
++++ b/cmd/gc/cmd_init.go
+@@ -1445 +1445,10 @@
++	// Existing workspaces opt in independently of their custom prompts.
++	if wiz.configName == "gascity" && !preserveExisting && rawBeadsProvider(cityPath) == "bd" && beadsBackend(cityPath) == "dolt" {
++		path := filepath.Join(citylayout.OrdersPath(cityPath), "mayor-handbacks.toml")
++		if _, err := writeInitFile(fs, path, mayorHandbacks, true); err != nil {
++			fmt.Fprintf(stderr, "gc init: writing mayor-handbacks: %v\n", err)
++			return 1
++		}
++	}
++
+-	formulasDir := filepath.Join(cityPath, citylayout.FormulasRoot)
++	formulasDir := filepath.Join(cityPath, citylayout.FormulasRoot)

@@ -11,7 +11,9 @@ with TemporaryDirectory() as tmp:
     env = {"PATH": os.environ["PATH"], "HOME": tmp, "GC_BEADS": "file"}
 
     def gc(*args):
-        return subprocess.check_output(["gc", *args], cwd=home, env=env, text=True)
+        return subprocess.check_output(
+            ["gc", *args], cwd=home, env=env, text=True, stderr=subprocess.PIPE
+        )
 
     def init(city, *args):
         gc(
@@ -31,6 +33,8 @@ with TemporaryDirectory() as tmp:
             "You coordinate only." in prompt and "rtk gc prime mayor --strict" in prompt
         )
         assert "{{" not in prompt and "mol-polecat-report" not in prompt
+        assert "session wait mayor" in prompt and "mail send mayor --notify" in prompt
+        assert not (home / city / "orders/mayor-handbacks.toml").exists()
         formulas = json.loads(gc("--city", city, "formula", "list", "--json"))
         names = {f["name"] for f in formulas["formulas"]}
         assert "review" in names and "mol-forgejo" not in names
@@ -40,3 +44,30 @@ with TemporaryDirectory() as tmp:
     custom.parent.mkdir(parents=True)
     custom.write_text("Keep my Mayor")
     assert "Keep my Mayor" in init("custom", "--preserve-existing")
+
+    # Only the stock Gas City template with a Dolt-backed HQ gets the order.
+    # Stop after scaffolding, before GC would initialize a database. The
+    # temporary HOME intentionally has no Dolt author configured.
+    def scaffold(city, *args):
+        try:
+            init(city, *args)
+        except subprocess.CalledProcessError as error:
+            if (
+                "city created, but startup is blocked by Dolt author identity"
+                not in error.stderr
+            ):
+                raise
+
+    env["GC_BEADS"] = "bd"
+    scaffold("dolt")
+    order = Path("orders/mayor-handbacks.toml")
+    assert (home / "dolt" / order).read_bytes() == Path(__file__).with_name(
+        order.name
+    ).read_bytes()
+    scaffold("bare", "--template", "minimal")
+    assert not (home / "bare" / order).exists()
+    existing = home / "preserved" / order
+    existing.parent.mkdir(parents=True)
+    existing.write_text('[order]\ntrigger = "manual"\nexec = "true"\n')
+    scaffold("preserved", "--preserve-existing")
+    assert 'exec = "true"' in existing.read_text()

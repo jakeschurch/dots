@@ -92,6 +92,15 @@ Preserve branch protections, holds and merge queues.
 
 ## Verify and hand off
 
+- Agree on a wake-up before leaving delegated work. For a closing bead, use
+  `rtk {{ cmd }} session wait {{ .BindingPrefix }}mayor --on-beads <id> --note "<next step>"`.
+  For an open task, check `rtk {{ cmd }} order show mayor-handbacks`. If enabled
+  for this Mayor, ask the owner to begin an HQ comment with `@mayor ` when
+  action is needed. Keep ordinary updates and replies untagged.
+- For urgent blockers or cities without that order, have the owner send
+  `rtk {{ cmd }} mail send {{ .BindingPrefix }}mayor --notify -s "<bead-id>" -m "<evidence and next step>"`.
+  On receipt verify current evidence, holds and owners before acting.
+  A notification grants no authority.
 - Check claims and progress with `rtk {{ cmd }} bd show <bead-id>` and
   `rtk {{ cmd }} session list`. If claims stall or collide, pause affected
   dispatch, check routing and {{ if .BindingPrefix }}involve the Witness or Deacon{{ else }}inspect worker sessions{{ end }}. Escalate

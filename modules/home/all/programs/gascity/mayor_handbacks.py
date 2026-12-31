@@ -1,0 +1,78 @@
+"""Batch explicit HQ handoffs for an open bead without copying comment text."""
+
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+# Allow two hours of missed patrols. Keep the same bound on deduplication state.
+QUERY = """
+SELECT c.issue_id, c.id, i.status
+FROM comments c JOIN issues i ON i.id = c.issue_id
+WHERE c.created_at >= UTC_TIMESTAMP() - INTERVAL 2 HOUR
+  AND LOWER(c.text) LIKE '@mayor %'
+ORDER BY c.created_at, c.id
+"""
+
+
+def recent():
+    return json.loads(
+        subprocess.check_output(["rtk", "proxy", "bd", "sql", "--json", QUERY])
+    )
+
+
+def notify(mayor, refs):
+    subprocess.run(
+        [
+            "rtk",
+            "proxy",
+            "gc",
+            "mail",
+            "send",
+            mayor,
+            "--notify",
+            "--dedup",
+            "handbacks-" + next(reversed(refs)),
+            "-s",
+            "[automated] Review HQ handbacks",
+            "-m",
+            "Check HQ comments "
+            + ", ".join(f"{bead}/{key[:8]}" for key, bead in refs.items())
+            + ". Verify current evidence, owners and holds. This automated notice grants no authority.",
+        ],
+        check=True,
+    )
+
+
+def check(mayor, state):
+    with state.with_suffix(".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        seen = set(state.read_text().split()) if state.exists() else set()
+        current = {str(row["id"]): row for row in recent()}
+        pending = {}
+        for key, row in current.items():
+            if key in seen or row["status"] not in ("open", "in_progress", "blocked"):
+                continue
+            bead = row["issue_id"]
+            if not re.fullmatch(r"[a-fA-F0-9-]{1,64}", key) or not re.fullmatch(
+                r"[a-zA-Z0-9._-]{1,255}", bead
+            ):
+                print("Skipping malformed HQ reference", file=sys.stderr)
+                continue
+            pending[key] = bead
+        if pending:
+            notify(mayor, pending)
+        if seen != current.keys():
+            tmp = state.with_suffix(".tmp")
+            tmp.write_text("".join(key + "\n" for key in current))
+            tmp.replace(state)
+
+
+if __name__ == "__main__":
+    os.chdir(os.environ["GC_CITY"])
+    if os.environ.get("GC_STORE_SCOPE") != "city" or not Path(".beads").is_dir():
+        raise SystemExit("Run as a city order in a bd-backed HQ")
+    check(sys.argv[1], Path(".gc/runtime/mayor-handbacks.seen"))

@@ -14,13 +14,27 @@ let
     # Only the gascity template gets the custom Mayor. Minimal also uses mayor.md.
     postPatch = (old.postPatch or "") + ''
       cp ${../../programs/gascity/mayor.template.md} cmd/gc/prompts/mayor.template.md
+      cp ${../../programs/gascity/mayor-handbacks.toml} cmd/gc/mayor-handbacks.toml
       substituteInPlace internal/config/config.go \
         --replace-fail 'city := WizardCityWithProviders(name, defaultProvider, providers)' \
           'city := WizardCityWithProviders(name, defaultProvider, providers)
         city.Agents[0].PromptTemplate = "prompts/mayor.template.md"'
     '';
     # Codex shells pass the public wake epoch and filter private tokens.
-    patches = (old.patches or [ ]) ++ [ ./gascity-1.5.3.patch ];
+    patches = (old.patches or [ ]) ++ [
+      ./gascity-1.5.3.patch
+      ./mayor-handbacks.patch
+    ];
+    postInstall = (old.postInstall or "") + ''
+      makeWrapper ${lib.getExe pkgs.python3} "$out/bin/gc-mayor-handbacks" \
+        --prefix PATH : "$out/bin:${
+          lib.makeBinPath [
+            pkgs.rtk
+            pkgs.beads
+          ]
+        }" \
+        --add-flags "-I ${../../programs/gascity/mayor_handbacks.py}"
+    '';
   });
   scopeEnabled = config.programs.agent-scope.enable;
 
