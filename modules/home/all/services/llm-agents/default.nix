@@ -2,7 +2,6 @@
   config,
   flake,
   lib,
-  osConfig ? { },
   pkgs,
   ...
 }:
@@ -20,10 +19,8 @@ let
           'city := WizardCityWithProviders(name, defaultProvider, providers)
         city.Agents[0].PromptTemplate = "prompts/mayor.template.md"'
     '';
-    # Apollo's Codex shell passes the public wake epoch and filters private tokens.
-    patches =
-      (old.patches or [ ])
-      ++ lib.optional ((osConfig.networking.hostName or null) == "apollo") ./gascity-1.5.3.patch;
+    # Codex shells pass the public wake epoch and filter private tokens.
+    patches = (old.patches or [ ]) ++ [ ./gascity-1.5.3.patch ];
   });
   scopeEnabled = config.programs.agent-scope.enable;
 
@@ -65,6 +62,8 @@ let
 
 in
 {
+  _module.args.gascity = gascity;
+
   imports = [
     ./claude.nix
     ./skills.nix

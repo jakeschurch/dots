@@ -1,4 +1,5 @@
 {
+  gascity,
   gruvbox,
   lib,
   pkgs,
@@ -33,8 +34,9 @@ let
 
   fish-completions = import ./fish-completions.nix {
     inherit pkgs lib;
-    packages = with pkgs; [
-      colima
+    packages = [
+      pkgs.colima
+      gascity
     ];
   };
 

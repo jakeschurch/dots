@@ -10,8 +10,8 @@ let
   mkFishCompletion =
     package:
     stdenv.mkDerivation rec {
-      name = package.pname;
-      pname = "${package.pname}-fish-completions";
+      name = "${package.pname}-fish-completions";
+      pname = package.meta.mainProgram or package.pname;
       inherit (package) version;
 
       nativeBuildInputs = [ package ];
@@ -19,7 +19,7 @@ let
 
       buildPhase = ''
         mkdir -p $out
-        ${package}/bin/${package.pname} completion fish > $out/${pname}.fish
+        ${lib.getExe package} completion fish > $out/${pname}.fish
       '';
 
       patchPhase = false;
