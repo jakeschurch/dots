@@ -1,6 +1,6 @@
 --- a/cmd/gc/cmd_hook.go
 +++ b/cmd/gc/cmd_hook.go
-@@ -9,6 +9,7 @@
+@@ -9,9 +9,11 @@
  	"io"
  	"os"
  	"os/exec"
@@ -8,7 +8,19 @@
  	"strings"
  	"time"
 
-@@ -304,12 +305,9 @@
++	"github.com/google/uuid"
+ 	"github.com/spf13/cobra"
+
+ 	"github.com/gastownhall/gascity/internal/agentutil"
+@@ -20,6 +22,7 @@
+ 	"github.com/gastownhall/gascity/internal/config"
+ 	"github.com/gastownhall/gascity/internal/fsys"
+ 	"github.com/gastownhall/gascity/internal/session"
++	"github.com/gastownhall/gascity/internal/sessionlog"
+ )
+
+ func newHookCmd(stdout, stderr io.Writer) *cobra.Command {
+@@ -304,12 +307,9 @@
  	// suspended, would otherwise hit one of those bare `return 1` paths, and its
  	// startup wrapper would keep retrying the plain failure instead of seeing
  	// the terminal drain result and exiting. The fence reads the runtime's own
@@ -24,7 +36,7 @@
  	if opts.Claim {
  		// F-A, at the earliest point that can answer it. tryHookClaim carries the
  		// same fence over the same predicate — it is the seam every ops-level
-@@ -322,8 +320,22 @@
+@@ -322,8 +322,22 @@
  		if marker := hookClaimNonTurnMarker(os.Environ()); marker != "" {
  			return writeHookClaimNonTurnDrain(marker, hookClaimOptions{JSON: opts.JSON}, stdout, stderr)
  		}
@@ -48,7 +60,7 @@
  		}
  	}
 
-@@ -472,6 +484,7 @@
+@@ -472,6 +486,7 @@
  	routeTargets := hookClaimRouteTargets(hookClaimPrimaryRouteTarget(&a), resolvedAgentName, strings.TrimSpace(overrides["GC_TEMPLATE"]))
  	if opts.Claim {
  		claimOpts := hookClaimOptions{
@@ -56,7 +68,7 @@
  			Assignee:           assignee,
  			SessionID:          sessionID,
  			IdentityCandidates: identityCandidates,
-@@ -592,6 +605,78 @@
+@@ -592,6 +607,125 @@
  	return hookClaimSessionEligibility(info, instanceToken)
  }
 
@@ -88,6 +100,41 @@
 +	}
 +}
 +
++// Only adopt the CLI's exact new rollout. Never guess by cwd or recency.
++func verifiedPoolRollout(info session.Info, thread string) bool {
++	id, err := uuid.Parse(thread)
++	if err != nil || id.Version() != 7 || id.String() != thread || info.WorkDir == "" {
++		return false
++	}
++	woke, err := time.Parse(time.RFC3339Nano, info.LastWokeAt)
++	now := time.Now()
++	if err != nil || woke.IsZero() || woke.After(now) {
++		return false
++	}
++	path := sessionlog.FindCodexSessionFileByID(nil, info.WorkDir, thread, woke, now)
++	if path == "" {
++		return false
++	}
++	f, err := os.Open(path)
++	if err != nil {
++		return false
++	}
++	defer f.Close() //nolint:errcheck // read-only
++	var header struct {
++		Type    string
++		Payload struct {
++			ID, CWD, Source string
++			Timestamp       time.Time
++		}
++	}
++	if json.NewDecoder(io.LimitReader(f, 1<<20)).Decode(&header) != nil {
++		return false
++	}
++	m := header.Payload
++	return header.Type == "session_meta" && m.Source == "cli" && m.ID == thread && m.CWD == info.WorkDir &&
++		!m.Timestamp.Before(woke) && !m.Timestamp.After(now)
++}
++
 +// fencePoolGeneration detects a superseded launch, not a forged identity.
 +// Never acknowledge a drain for a replacement sharing the same session ID.
 +func fencePoolGeneration(cityPath string, cfg *config.City, id, epoch string, opts hookClaimOptions, ops hookClaimOps, stdout, stderr io.Writer) (int, bool) {
@@ -101,7 +148,8 @@
 +		fmt.Fprintf(stderr, "gc hook --claim: opening session store: %v\n", err)
 +		return 1, true
 +	}
-+	info, err := cliSessionFrontDoor(store, cfg, cityPath).Get(id)
++	front := cliSessionFrontDoor(store, cfg, cityPath)
++	info, err := front.Get(id)
 +	if err != nil {
 +		if verdict, reason := classifyHookClaimSessionLookupError(err); verdict != hookClaimSessionStale {
 +			fmt.Fprintf(stderr, "gc hook --claim: cannot verify pool worker: %s\n", reason)
@@ -112,7 +160,7 @@
 +			return writeHookClaimDrainPending(hookClaimLabel, id, opts, ops, stdout, stderr), true
 +		}
 +		if verdict, _ := hookClaimSessionState(info); verdict == hookClaimSessionEligible {
-+			// A skipped SessionStart leaves no way to resume this conversation.
++			// A skipped SessionStart requires independent rollout evidence.
 +			family := sessionProviderFamily(info)
 +			if family == "" {
 +				fmt.Fprintln(stderr, "gc hook --claim: cannot verify pool worker provider. Wait for session metadata sync before retrying.")
@@ -120,6 +168,17 @@
 +			}
 +			thread := strings.TrimSpace(os.Getenv("CODEX_THREAD_ID"))
 +			if family == "codex" || thread != "" {
++				if family == "codex" && info.SessionKey == "" && verifiedPoolRollout(info, thread) {
++					if err := front.SetMarker(id, "session_key", thread); err != nil {
++						fmt.Fprintln(stderr, "gc hook --claim: cannot save Codex resume reference")
++						return 1, true
++					}
++					info, err = front.Get(id)
++					if current, _ := hookClaimSessionState(info); err != nil || info.Closed || info.Generation != epoch || current != hookClaimSessionEligible {
++						fmt.Fprintln(stderr, "gc hook --claim: cannot confirm pool worker after saving resume reference")
++						return 1, true
++					}
++				}
 +				if thread == "" || thread != info.SessionKey {
 +					fmt.Fprintln(stderr, "gc hook --claim: Codex resume unavailable. Review the Gas City SessionStart hook and restart this worker before claiming work.")
 +					return 1, true
@@ -135,7 +194,7 @@
  // classifyHookClaimSessionLookupError maps a session Store.Get error to a fence
  // verdict. session.Store.Get reports a CONFIRMED-absent id as the store not-found
  // error wrapped around beads.ErrNotFound, and a present-but-non-session id (the
-@@ -634,6 +719,10 @@
+@@ -634,6 +768,10 @@
  	if storedToken == "" || storedToken != strings.TrimSpace(instanceToken) {
  		return hookClaimSessionStale, "runtime instance token does not match the session bead"
  	}
@@ -146,7 +205,7 @@
  	switch state := session.State(strings.TrimSpace(info.MetadataState)); state {
  	case session.StateNone, session.StateActive, session.StateAwake, session.StateCreating, session.StateStartPending:
  		return hookClaimSessionEligible, ""
-@@ -743,7 +832,11 @@
+@@ -743,7 +881,11 @@
  		}
  		storeOps := ops
  		storeOps.Runner = func(string, string) (string, error) { return claimOutput, nil }
@@ -159,7 +218,7 @@
  		if res.terminal {
  			return res.code
  		}
-@@ -758,7 +851,9 @@
+@@ -758,7 +900,9 @@
  		// signal to the shared drain.
  		remaining = removeHookStore(remaining, claimStore)
  	}
@@ -193,7 +252,7 @@
  	"github.com/gastownhall/gascity/internal/session"
  )
 
-@@ -251,6 +253,127 @@
+@@ -251,6 +253,196 @@
  	}
  }
 
@@ -318,10 +377,79 @@
 +	}
 +}
 +
++func TestHookCommandClaimCodexRolloutFallback(t *testing.T) {
++	clearGCEnv(t)
++	disableManagedDoltRecoveryForTest(t)
++	t.Setenv("GC_BEADS", "file")
++	home := t.TempDir()
++	t.Setenv("HOME", home)
++	city := writeFenceTestCity(t)
++	id := newFenceSessionBead(t, city, session.StateActive, "")
++	store, err := openCityStoreAt(city)
++	if err != nil {
++		t.Fatal(err)
++	}
++	front := sessionFrontDoor(store)
++	now := time.Now().Add(-time.Second)
++	const thread = "019cfabc-fa66-7189-8492-000000000001"
++	if err := front.ApplyPatch(id, session.MetadataPatch{
++		"provider": "codex", "generation": "2", "work_dir": city, "last_woke_at": now.Add(-time.Second).Format(time.RFC3339Nano),
++	}); err != nil {
++		t.Fatal(err)
++	}
++	t.Setenv("CODEX_THREAD_ID", thread)
++	cfg, err := loadCityConfigWithoutBuiltinPackRefresh(city)
++	if err != nil {
++		t.Fatal(err)
++	}
++	dir := filepath.Join(home, ".codex", "sessions", now.Format("2006/01/02"))
++	if err := os.MkdirAll(dir, 0700); err != nil {
++		t.Fatal(err)
++	}
++	path := filepath.Join(dir, "rollout-"+now.Format("2006-01-02T15-04-05")+"-"+thread+".jsonl")
++	for _, tc := range []struct {
++		key, epoch, rollout, cwd, source string
++		start                            time.Time
++		accept                           bool
++	}{
++		{"", "2", "other", city, "cli", now, false},
++		{"", "2", thread, home, "cli", now, false},
++		{"", "2", thread, city, "exec", now, false},
++		{"", "2", thread, city, "cli", now.Add(-time.Minute), false},
++		{"", "2", thread, city, "cli", now.Add(time.Hour), false},
++		{"", "1", thread, city, "cli", now, false},
++		{"existing", "2", thread, city, "cli", now, false},
++		{"", "2", thread, city, "cli", now, true},
++	} {
++		if err := front.SetMarker(id, "session_key", tc.key); err != nil {
++			t.Fatal(err)
++		}
++		line, err := json.Marshal(map[string]any{"type": "session_meta", "payload": map[string]any{
++			"id": tc.rollout, "cwd": tc.cwd, "source": tc.source, "timestamp": tc.start,
++		}})
++		if err != nil {
++			t.Fatal(err)
++		}
++		if err := os.WriteFile(path, append(line, '\n'), 0600); err != nil {
++			t.Fatal(err)
++		}
++		var diag bytes.Buffer
++		_, stop := fencePoolGeneration(city, cfg, id, tc.epoch, hookClaimOptions{}, hookClaimOps{}, io.Discard, &diag)
++		want := tc.key
++		if tc.accept {
++			want = thread
++		}
++		got, err := front.Get(id)
++		if err != nil || stop == tc.accept || got.SessionKey != want {
++			t.Fatalf("%+v: stop=%v saved=%q %v %s", tc, stop, got.SessionKey, err, diag.String())
++		}
++	}
++}
++
  // TestHookCommandClaimAbsentSessionBeadDrainsStale proves a runtime whose session
  // bead is confirmed absent — GC_SESSION_ID names no bead in the store — is refused
  // as stale before the work query, not failed open into the claim path. A vanished
-@@ -861,3 +984,53 @@
+@@ -861,3 +1053,53 @@
  		t.Fatalf("result = %+v, want action=drain reason=no_work (probe returns no work)", result)
  	}
  }
