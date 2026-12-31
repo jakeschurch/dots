@@ -199,9 +199,10 @@ in
 
   # Add ability to used TouchID for sudo authentication
   security.pam.services.sudo_local.touchIdAuth = true;
-  # Approve sudo once per terminal session; a new tab or pane asks again.
+  # The sudo-session LaunchAgent clears this account-wide cache at login and logout.
   security.sudo.extraConfig = ''
     Defaults timestamp_timeout=-1
+    Defaults:${flake.config.me.username} timestamp_type=global
     Defaults pwfeedback
   '';
 }
