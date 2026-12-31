@@ -110,6 +110,19 @@ in
         end
       end
 
+      function gcctx
+        set -l configs ~/.gc/*/city.toml
+        if not set -q configs[1]
+          echo "No cities found in ~/.gc" >&2
+          return 1
+        end
+        set -l city (path dirname $configs | fzf --height 40% --reverse --prompt="GC City> ")
+        if test -n "$city"
+          set -gx GC_CITY "$city"
+          echo "✓ GC_CITY set to: $city"
+        end
+      end
+
       function ripvim
         rg --hidden --pcre2 --vimgrep $argv | nvim -q - -c copen
       end
@@ -161,6 +174,10 @@ in
       # Ctrl+P for awsp
       bind -M insert \cp 'awsp; commandline -f repaint'
       bind -M default \cp 'awsp; commandline -f repaint'
+
+      # Ctrl+G for gcctx
+      bind -M insert \cg 'gcctx; commandline -f repaint'
+      bind -M default \cg 'gcctx; commandline -f repaint'
 
       motd
     '';
