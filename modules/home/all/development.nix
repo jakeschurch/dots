@@ -341,6 +341,12 @@
           symbol = "☁️ ";
           format = "on [$symbol$profile]($style) ";
         };
+        custom.gascity = {
+          when = ''test -n "$GC_CITY"'';
+          shell = [ "sh" ];
+          command = ''basename "$GC_CITY"'';
+          format = "in [🤖 $output](bold cyan) ";
+        };
         kubernetes = {
           disabled = false;
           contexts = [
