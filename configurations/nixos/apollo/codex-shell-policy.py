@@ -28,6 +28,7 @@ allowed = [
     "GC_ALIAS",
     "GC_TEMPLATE",
     "GC_SESSION_ORIGIN",
+    "GC_RUNTIME_EPOCH",
 ]
 
 path = Path.home() / ".codex" / "config.toml"
