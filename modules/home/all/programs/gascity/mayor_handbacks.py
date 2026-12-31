@@ -19,8 +19,10 @@ ORDER BY c.created_at, c.id
 
 
 def recent():
+    # GC pins a schema-compatible binary for workspaces on a different bd release.
+    bd = os.environ.get("BD_BIN") or "bd"
     return json.loads(
-        subprocess.check_output(["rtk", "proxy", "bd", "sql", "--json", QUERY])
+        subprocess.check_output(["rtk", "proxy", bd, "sql", "--json", QUERY])
     )
 
 

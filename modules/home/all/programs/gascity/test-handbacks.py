@@ -1,11 +1,20 @@
 """Offline test of the order with simulated BD rows and mail delivery."""
 
+import os
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import mayor_handbacks as order
+
+for pin in ("", "/example/pinned bd"):
+    with (
+        patch.dict(os.environ, BD_BIN=pin),
+        patch.object(subprocess, "check_output", return_value=b"[]") as query,
+    ):
+        assert order.recent() == []
+        assert query.call_args.args[0][2:5] == [pin or "bd", "sql", "--json"]
 
 rows = [
     {"id": "feed0001-abcd", "issue_id": "demo-23", "status": "open"},
