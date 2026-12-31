@@ -48,6 +48,7 @@ with TemporaryDirectory() as tmp:
     assert policy["set"] == {"KEEP": "yes"}
     assert policy["inherit"] == "all"
     assert {"SSH_AUTH_SOCK", "GC_AGENT", "GC_SESSION_ID"} <= set(policy["include_only"])
+    assert "TMUX_TMPDIR" in policy["include_only"]
     assert "GC_INSTANCE_TOKEN" not in policy["include_only"]
     before = path.stat()
     assert before.st_mode & 0o777 == 0o600
