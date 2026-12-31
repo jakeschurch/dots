@@ -54,11 +54,6 @@ pkgs: {
     haskellPackages.cabal-fmt
   ];
 
-  lean = with pkgs; [
-    lean4
-    lean-fmt
-  ];
-
   prose = with pkgs; [
     codespell
     gitlint

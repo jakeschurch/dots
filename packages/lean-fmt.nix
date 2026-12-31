@@ -2,9 +2,12 @@
   lib,
   stdenv,
   fetchurl,
-  lean4,
+  pkgs,
   nix-update-script,
 }:
+let
+  lean4 = if stdenv.hostPlatform.system == "aarch64-darwin" then pkgs.lean4-bin else pkgs.lean4;
+in
 stdenv.mkDerivation (finalAttrs: {
   pname = "lean-fmt";
   version = "4.37.0";

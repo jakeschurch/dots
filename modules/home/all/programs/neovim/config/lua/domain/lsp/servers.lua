@@ -98,22 +98,26 @@ return {
   },
   expert = {},
   hls = {},
-  leanls = {
-    filetypes = { "lean" },
-    root_markers = {
-      { "lakefile.toml", "lakefile.lean" },
-      "lean-toolchain",
-      ".git",
-    },
-    cmd = function(dispatchers, config)
-      local root = config.root_dir or vim.fn.getcwd()
-      local cmd = { "lean", "--server" }
-      if vim.fs.root(root, { "lakefile.toml", "lakefile.lean" }) == root then
-        cmd = { "lake", "serve", "--" }
-      end
-      return vim.lsp.rpc.start(cmd, dispatchers, { cwd = root })
-    end,
-  },
+  leanls = vim.fn.executable("lean") == 1
+      and {
+        filetypes = { "lean" },
+        root_markers = {
+          { "lakefile.toml", "lakefile.lean" },
+          "lean-toolchain",
+          ".git",
+        },
+        cmd = function(dispatchers, config)
+          local root = config.root_dir or vim.fn.getcwd()
+          local cmd = { "lean", "--server" }
+          if
+            vim.fs.root(root, { "lakefile.toml", "lakefile.lean" }) == root
+          then
+            cmd = { "lake", "serve", "--" }
+          end
+          return vim.lsp.rpc.start(cmd, dispatchers, { cwd = root })
+        end,
+      }
+    or nil,
   dockerls = {},
   bashls = {},
   terraformls = {

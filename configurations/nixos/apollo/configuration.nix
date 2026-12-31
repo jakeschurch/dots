@@ -12,6 +12,10 @@
   # The NixOS system GC already reclaims old paths. Avoid a second,
   # user-level GC racing an unclean shutdown during large store cleanups.
   home-manager.users.jake.nix.gc.automatic = lib.mkForce false;
+  home-manager.users.jake.home.packages = with pkgs; [
+    lean4
+    lean-fmt
+  ];
 
   tablet.enable = true;
   profiles.desktop.enable = true;
