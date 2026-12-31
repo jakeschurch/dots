@@ -120,6 +120,20 @@ in
           fi
         };
 
+        function gcctx() {
+          local -a configs=(~/.gc/*/city.toml(N))
+          if (( ! $#configs )); then
+            echo "No cities found in ~/.gc" >&2
+            return 1
+          fi
+          local city
+          city=$(print -rl -- "''${configs[@]:h}" | fzf --height 40% --reverse --prompt="GC City> ")
+          if [[ -n "$city" ]]; then
+            export GC_CITY="$city"
+            echo "✓ GC_CITY set to: $city"
+          fi
+        }
+
         # Custom cd function
         function cd() {
           # Handle "cd" (no args)
@@ -205,6 +219,14 @@ in
         }
         zle -N awsp-widget
         bindkey '^P' awsp-widget
+
+        gcctx-widget() {
+            gcctx
+            zle reset-prompt
+        }
+        zle -N gcctx-widget
+        bindkey -M viins '^G' gcctx-widget
+        bindkey -M vicmd '^G' gcctx-widget
 
         motd
       ''
