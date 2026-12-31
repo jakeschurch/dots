@@ -2,6 +2,7 @@
   config,
   flake,
   lib,
+  osConfig ? { },
   pkgs,
   ...
 }:
@@ -9,6 +10,8 @@ let
   inherit (flake) inputs;
 
   llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
+  # Gas City 1.5.3 rejects the bundled Beads 1.5.0.
+  gascity = llmAgents.gascity.override { inherit (pkgs) beads dolt; };
   scopeEnabled = config.programs.agent-scope.enable;
 
   # 2026-11-12: executable wrappers also cover noninteractive fish/zsh and
@@ -101,8 +104,15 @@ in
     agent-deck
     pkgs.agentmaster
     llmAgents.agent-desktop
-    # Gas City 1.5.3 rejects the bundled Beads 1.5.0.
-    (llmAgents.gascity.override { inherit (pkgs) beads dolt; })
+    # Apollo's Codex shell passes the public wake epoch and filters private tokens.
+    (
+      if (osConfig.networking.hostName or null) == "apollo" then
+        gascity.overrideAttrs (old: {
+          patches = (old.patches or [ ]) ++ [ ./gascity-1.5.3.patch ];
+        })
+      else
+        gascity
+    )
     pkgs.dolt # gc init requires an author set with dolt config.
     activatePlugins
     (scopedAgent "claude" llmAgents.claude-code)
