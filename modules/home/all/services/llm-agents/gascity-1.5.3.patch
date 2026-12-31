@@ -24,7 +24,7 @@
  	if opts.Claim {
  		// F-A, at the earliest point that can answer it. tryHookClaim carries the
  		// same fence over the same predicate — it is the seam every ops-level
-@@ -322,8 +320,20 @@
+@@ -322,8 +320,22 @@
  		if marker := hookClaimNonTurnMarker(os.Environ()); marker != "" {
  			return writeHookClaimNonTurnDrain(marker, hookClaimOptions{JSON: opts.JSON}, stdout, stderr)
  		}
@@ -38,7 +38,9 @@
 +			strings.TrimSpace(os.Getenv("GC_TEMPLATE")) != "" {
 +			epoch := os.Getenv("GC_RUNTIME_EPOCH")
 +			recheck = func() (int, bool) {
-+				return fencePoolGeneration(cityPath, cfg, id, epoch, opts.JSON, stdout, stderr)
++				return fencePoolGeneration(cityPath, cfg, id, epoch,
++					hookClaimOptions{JSON: opts.JSON, DrainAck: opts.DrainAck},
++					hookClaimOps{DrainAck: hookRuntimeDrainAck}, stdout, stderr)
 +			}
 +			if code, stop := recheck(); stop {
 +				return code
@@ -46,7 +48,7 @@
  		}
  	}
 
-@@ -472,6 +482,7 @@
+@@ -472,6 +484,7 @@
  	routeTargets := hookClaimRouteTargets(hookClaimPrimaryRouteTarget(&a), resolvedAgentName, strings.TrimSpace(overrides["GC_TEMPLATE"]))
  	if opts.Claim {
  		claimOpts := hookClaimOptions{
@@ -54,13 +56,13 @@
  			Assignee:           assignee,
  			SessionID:          sessionID,
  			IdentityCandidates: identityCandidates,
-@@ -592,6 +603,34 @@
+@@ -592,6 +605,37 @@
  	return hookClaimSessionEligibility(info, instanceToken)
  }
 
 +// fencePoolGeneration detects a superseded launch, not a forged identity.
 +// Never acknowledge a drain for a replacement sharing the same session ID.
-+func fencePoolGeneration(cityPath string, cfg *config.City, id, epoch string, jsonOut bool, stdout, stderr io.Writer) (int, bool) {
++func fencePoolGeneration(cityPath string, cfg *config.City, id, epoch string, opts hookClaimOptions, ops hookClaimOps, stdout, stderr io.Writer) (int, bool) {
 +	generation, err := strconv.ParseUint(epoch, 10, 64)
 +	if err != nil || generation == 0 || strconv.FormatUint(generation, 10) != epoch {
 +		fmt.Fprintln(stderr, "gc hook --claim: cannot verify pool worker generation")
@@ -78,18 +80,21 @@
 +			return 1, true
 +		}
 +	} else if !info.Closed && info.Generation == epoch {
++		if session.State(strings.TrimSpace(info.MetadataState)) == session.StateDraining {
++			return writeHookClaimDrainPending(hookClaimLabel, id, opts, ops, stdout, stderr), true
++		}
 +		if verdict, _ := hookClaimSessionState(info); verdict == hookClaimSessionEligible {
 +			return 0, false
 +		}
 +	}
 +	fmt.Fprintln(stderr, "gc hook --claim: refusing stale pool worker generation or inactive session")
-+	return writeHookClaimStaleSessionDrain(hookCommandOptions{JSON: jsonOut}, stdout, stderr), true
++	return writeHookClaimStaleSessionDrain(hookCommandOptions{JSON: opts.JSON}, stdout, stderr), true
 +}
 +
  // classifyHookClaimSessionLookupError maps a session Store.Get error to a fence
  // verdict. session.Store.Get reports a CONFIRMED-absent id as the store not-found
  // error wrapped around beads.ErrNotFound, and a present-but-non-session id (the
-@@ -634,6 +673,10 @@
+@@ -634,6 +678,10 @@
  	if storedToken == "" || storedToken != strings.TrimSpace(instanceToken) {
  		return hookClaimSessionStale, "runtime instance token does not match the session bead"
  	}
@@ -100,7 +105,7 @@
  	switch state := session.State(strings.TrimSpace(info.MetadataState)); state {
  	case session.StateNone, session.StateActive, session.StateAwake, session.StateCreating, session.StateStartPending:
  		return hookClaimSessionEligible, ""
-@@ -732,6 +775,13 @@
+@@ -732,6 +780,13 @@
  		if isZeroHookStore(claimStore) {
  			break // selected store emptied and no later store has ready work
  		}
@@ -114,7 +119,7 @@
  		storeOpts := claimOpts
  		storeOpts.Env = queryEnv
  		if len(claimStore.env) > 0 {
-@@ -757,6 +807,11 @@
+@@ -757,6 +812,11 @@
  		// store is not stranded behind it; claimsErrored carries any write-failure
  		// signal to the shared drain.
  		remaining = removeHookStore(remaining, claimStore)
@@ -146,7 +151,7 @@
  	"github.com/gastownhall/gascity/internal/session"
  )
 
-@@ -251,6 +252,70 @@
+@@ -251,6 +252,96 @@
  	}
  }
 
@@ -211,6 +216,32 @@
 +	cmdHookWithOptions(nil, opts, &stdout, &stderr)
 +	if _, err := os.Stat(marker); err != nil {
 +		t.Fatalf("replacement could not query: %s", stderr.String())
++	}
++
++	// Only the current incarnation may acknowledge a pending drain.
++	if err := front.ApplyPatch(id, session.BeginDrainPatch(clock.Real{}.Now(), "test")); err != nil {
++		t.Fatal(err)
++	}
++	cfg, err := loadCityConfigWithoutBuiltinPackRefresh(city)
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, tc := range []struct {
++		epoch, reason string
++		code, acks    int
++	}{
++		{first, hookClaimReasonStaleSession, 1, 0},
++		{next, hookClaimReasonDrainPending, 0, 1},
++	} {
++		stdout.Reset()
++		stderr.Reset()
++		acks := 0
++		ops := hookClaimOps{DrainAck: func(io.Writer) error { acks++; return nil }}
++		code, stop := fencePoolGeneration(city, cfg, id, tc.epoch, hookClaimOptions{JSON: true, DrainAck: true}, ops, &stdout, &stderr)
++		var got hookClaimJSONResult
++		if !stop || code != tc.code || acks != tc.acks || json.Unmarshal(stdout.Bytes(), &got) != nil || got.Reason != tc.reason || got.DrainAcknowledged != (tc.acks == 1) {
++			t.Fatalf("epoch %s: code=%d stop=%v acks=%d %s %s", tc.epoch, code, stop, acks, stdout.String(), stderr.String())
++		}
 +	}
 +}
 +
@@ -340,7 +371,7 @@
 +	}
 +	var out, diag bytes.Buffer
 +	check := func() (int, bool) {
-+		return fencePoolGeneration(city, cfg, id, old["GC_RUNTIME_EPOCH"], true, &out, &diag)
++		return fencePoolGeneration(city, cfg, id, old["GC_RUNTIME_EPOCH"], hookClaimOptions{JSON: true}, hookClaimOps{}, &out, &diag)
 +	}
 +	if _, stop := check(); stop {
 +		t.Fatal("original generation refused before supersession")
