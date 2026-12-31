@@ -7,6 +7,10 @@
   lib,
   ...
 }:
+let
+  # GC accepts commas, semicolons and whitespace between supervisor environment names.
+  socketOptIn = "(^|[,;[:space:]])SSH_AUTH_SOCK([,;[:space:]]|$)";
+in
 {
   programs.ssh = {
     enable = true;
@@ -63,13 +67,23 @@
 
   programs.zsh.initContent = lib.optionalString osConfig.profiles.desktop.enable ''
     if [ -z "$SSH_CONNECTION" ]; then
-       export SSH_AUTH_SOCK="${config.home.homeDirectory}/.bitwarden-ssh-agent.sock"
-     fi
+      export SSH_AUTH_SOCK="${config.home.homeDirectory}/.bitwarden-ssh-agent.sock"
+      ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+        if [[ ! "$GC_SUPERVISOR_ENV" =~ '${socketOptIn}' ]]; then
+          export GC_SUPERVISOR_ENV="''${GC_SUPERVISOR_ENV:+$GC_SUPERVISOR_ENV,}SSH_AUTH_SOCK"
+        fi
+      ''}
+    fi
   '';
 
   programs.fish.shellInit = lib.optionalString osConfig.profiles.desktop.enable ''
     if test -z "$SSH_CONNECTION"
       set -gx SSH_AUTH_SOCK "$HOME/.bitwarden-ssh-agent.sock"
+      ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+        if not string match -rq '${socketOptIn}' -- "$GC_SUPERVISOR_ENV"
+          set -gx GC_SUPERVISOR_ENV (string join --no-empty , -- "$GC_SUPERVISOR_ENV" SSH_AUTH_SOCK)
+        end
+      ''}
     end
   '';
 }
