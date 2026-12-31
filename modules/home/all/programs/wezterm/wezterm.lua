@@ -181,6 +181,7 @@ config.show_new_tab_button_in_tab_bar = false
 config.show_close_tab_button_in_tabs = false
 config.color_scheme = "Gruvbox dark, soft (base16)"
 config.font_shaper = "Harfbuzz"
+config.font_dirs = { "@jetbrainsMono@/share/fonts" }
 config.font = wezterm.font_with_fallback(fonts)
 config.font_size = 14.0
 config.window_frame = {
