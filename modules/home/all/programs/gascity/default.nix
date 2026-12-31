@@ -1,6 +1,5 @@
 {
-  # Set prompt_template in the city's [[patches.agent]] for gastown.mayor
-  # to the absolute path of this file under the user's XDG config directory.
+  # New gascity cities embed this prompt. Gastown can opt in via [[patches.agent]].
   xdg.configFile."gascity/mayor.template.md".source = ./mayor.template.md;
   # Link this file into formulas/ in cities using the Forgejo workflow.
   xdg.configFile."gascity/mol-forgejo.toml".source = ./mol-forgejo.toml;

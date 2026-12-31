@@ -11,7 +11,20 @@ let
 
   llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
   # Gas City 1.5.3 rejects the bundled Beads 1.5.0.
-  gascity = llmAgents.gascity.override { inherit (pkgs) beads dolt; };
+  gascity = (llmAgents.gascity.override { inherit (pkgs) beads dolt; }).overrideAttrs (old: {
+    # Only the gascity template gets the custom Mayor. Minimal also uses mayor.md.
+    postPatch = (old.postPatch or "") + ''
+      cp ${../../programs/gascity/mayor.template.md} cmd/gc/prompts/mayor.template.md
+      substituteInPlace internal/config/config.go \
+        --replace-fail 'city := WizardCityWithProviders(name, defaultProvider, providers)' \
+          'city := WizardCityWithProviders(name, defaultProvider, providers)
+        city.Agents[0].PromptTemplate = "prompts/mayor.template.md"'
+    '';
+    # Apollo's Codex shell passes the public wake epoch and filters private tokens.
+    patches =
+      (old.patches or [ ])
+      ++ lib.optional ((osConfig.networking.hostName or null) == "apollo") ./gascity-1.5.3.patch;
+  });
   scopeEnabled = config.programs.agent-scope.enable;
 
   # 2026-11-12: executable wrappers also cover noninteractive fish/zsh and
@@ -82,15 +95,7 @@ in
   home.packages = [
     pkgs.agentmaster
     llmAgents.agent-desktop
-    # Apollo's Codex shell passes the public wake epoch and filters private tokens.
-    (
-      if (osConfig.networking.hostName or null) == "apollo" then
-        gascity.overrideAttrs (old: {
-          patches = (old.patches or [ ]) ++ [ ./gascity-1.5.3.patch ];
-        })
-      else
-        gascity
-    )
+    gascity
     pkgs.dolt # gc init requires an author set with dolt config.
     activatePlugins
     (scopedAgent "claude" llmAgents.claude-code)
