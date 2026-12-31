@@ -27,12 +27,31 @@ with (
         raise AssertionError("failed send marked successful")
     assert not state.exists()
     send.reset_mock(side_effect=True)
+    send.return_value.stdout = b'{"ok":true,"notified":true}'
     order.check("mayor", state)
     rows[-1]["status"] = "open"
     order.check("mayor", state)
     send.assert_called_once()
     args = send.call_args.args[0]
     assert "mayor" in args and "--notify" in args and "--dedup" in args
+    assert args[args.index("--from") + 1] == "controller" and "--json" in args
     assert "demo-23/feed0001, demo-1.5/42" in args[-1] and "demo-closed" not in args[-1]
-    order.check("gastown.mayor", Path(tmp) / "another-city.seen")
-    assert "gastown.mayor" in send.call_args.args[0]
+
+    # Mail creation can succeed without a wake. Retry the nudge even if
+    # the next mail send is suppressed as a duplicate.
+    other = Path(tmp) / "another-city.seen"
+    send.side_effect = [
+        subprocess.CompletedProcess([], 0, stdout=b'{"ok":true}'),
+        subprocess.CalledProcessError(1, "gc"),
+        subprocess.CompletedProcess([], 0, stdout=b'{"ok":true,"already_done":true}'),
+        subprocess.CompletedProcess([], 0),
+    ]
+    try:
+        order.check("gastown.mayor", other)
+    except subprocess.CalledProcessError:
+        pass
+    assert not other.exists()
+    order.check("gastown.mayor", other)
+    assert other.exists()
+    for call in send.call_args_list[2::2]:
+        assert call.args[0][3:6] == ["session", "nudge", "gastown.mayor"]

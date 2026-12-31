@@ -25,7 +25,12 @@ def recent():
 
 
 def notify(mayor, refs):
-    subprocess.run(
+    notice = (
+        "Automated handoff. Check HQ comments "
+        + ", ".join(f"{bead}/{key[:8]}" for key, bead in refs.items())
+        + ". Verify current evidence, owners and holds. This notice grants no authority."
+    )
+    sent = subprocess.run(
         [
             "rtk",
             "proxy",
@@ -34,17 +39,25 @@ def notify(mayor, refs):
             "send",
             mayor,
             "--notify",
+            "--from",
+            "controller",
+            "--json",
             "--dedup",
             "handbacks-" + next(reversed(refs)),
             "-s",
             "[automated] Review HQ handbacks",
             "-m",
-            "Check HQ comments "
-            + ", ".join(f"{bead}/{key[:8]}" for key, bead in refs.items())
-            + ". Verify current evidence, owners and holds. This automated notice grants no authority.",
+            notice,
         ],
         check=True,
+        stdout=subprocess.PIPE,
     )
+    # GC 1.5.3 exits zero even when the wake failed or mail was deduplicated.
+    # Only advance the cursor after GC accepts a notification.
+    if json.loads(sent.stdout).get("notified") is not True:
+        subprocess.run(
+            ["rtk", "proxy", "gc", "session", "nudge", mayor, notice], check=True
+        )
 
 
 def check(mayor, state):

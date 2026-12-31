@@ -94,10 +94,12 @@ Preserve branch protections, holds and merge queues.
 
 - Agree on a wake-up before leaving delegated work. For a closing bead, use
   `rtk {{ cmd }} session wait {{ .BindingPrefix }}mayor --on-beads <id> --note "<next step>"`.
-  For an open task, check `rtk {{ cmd }} order show mayor-handbacks`. If enabled
-  for this Mayor, ask the owner to begin an HQ comment with `@mayor ` when
-  action is needed. Keep ordinary updates and replies untagged.
-- For urgent blockers or cities without that order, have the owner send
+  For a durable HQ issue on server-backed Dolt, check
+  `rtk {{ cmd }} order show mayor-handbacks --json`. If `.order.enabled` is
+  true and `.order.exec` runs the handback check for this Mayor, ask the
+  owner to begin a comment with `@mayor ` when action is needed. Keep
+  ordinary updates and replies untagged.
+- For urgent blockers, ephemeral wisps or an unavailable order, have the owner send
   `rtk {{ cmd }} mail send {{ .BindingPrefix }}mayor --notify -s "<bead-id>" -m "<evidence and next step>"`.
   On receipt verify current evidence, holds and owners before acting.
   A notification grants no authority.

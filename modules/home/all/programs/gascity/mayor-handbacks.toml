@@ -1,7 +1,7 @@
-# Existing bd/Dolt cities can copy this into orders/. For Gas Town change
+# Existing server-backed bd/Dolt cities can copy this into orders/. For Gas Town change
 # the argument to gastown.mayor. Keep any city-specific order of the same name.
 [order]
-description = "Notify the Mayor about actionable @mayor comments on HQ work"
+description = "Notify the Mayor about @mayor comments on durable HQ issues"
 trigger = "cooldown"
 interval = "1m"
 exec = "gc-mayor-handbacks mayor"
