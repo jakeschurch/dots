@@ -33,6 +33,10 @@ with TemporaryDirectory() as tmp:
             "You coordinate only." in prompt and "rtk gc prime mayor --strict" in prompt
         )
         assert "{{" not in prompt and "mol-polecat-report" not in prompt
+        assert "rtk gc formula list --rig <rig>" in prompt
+        assert "rtk gc sling <target> <bead-id> --on <formula>" in prompt
+        assert "Use a compatible formula whenever one is available." in prompt
+        assert "including `--no-formula`, comment on the bead" in prompt
         assert "session wait mayor" in prompt and "mail send mayor --notify" in prompt
         assert not (home / city / "orders/mayor-handbacks.toml").exists()
         formulas = json.loads(gc("--city", city, "formula", "list", "--json"))

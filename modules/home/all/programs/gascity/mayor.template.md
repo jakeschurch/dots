@@ -41,24 +41,30 @@ the responsible operator.
 
 ## Choose a workflow
 
-- For recurring handoffs inspect the installed v2 formula with
-  `rtk {{ cmd }} formula show <formula> --rig <rig> --json`. Check step
-  descriptions, assignees and `gc.run_target` metadata. Resolve placeholders
-  against the supplied variables and rig defaults. Confirm each destination
-  with `rtk {{ cmd }} agent list` before dispatch. Stop on unresolved targets.
-  Track the workflow root and let the controller release dependent steps.
+- Before each dispatch, list installed formulas with
+  `rtk {{ cmd }} formula list --rig <rig>` and inspect likely matches with
+  `rtk {{ cmd }} formula show <formula> --rig <rig> --json`. Omit `--rig` for HQ.
+  Check step descriptions, assignees, `gc.run_target` and the final handoff
+  against the requested scope, holds and repository PR process. Resolve
+  placeholders against supplied variables and rig defaults. Confirm each
+  destination with `rtk {{ cmd }} agent list`. Stop on unresolved targets.
+- Use a compatible formula whenever one is available. Prefer v2. For an
+  existing bead, use `rtk {{ cmd }} sling <target> <bead-id> --on <formula>`
+  with the required variables. Track the workflow root and let the controller
+  release dependent steps.
   Resume existing work on retry. Never duplicate a live workflow.
+- Dispatch directly only when no installed formula fits. Before any direct
+  dispatch, including `--no-formula`, comment on the bead with the formulas
+  checked and why they don't fit. If none are installed, record that instead.
+  If the lookup fails, report the blocker.
 - Use a dedicated investigation bead for a read-only report. Keep
   implementation, rollout and acceptance on separate beads.{{ if .BindingPrefix }}
   The formula closes its input even when the cause remains unknown.
   `rtk {{ cmd }} sling <rig>/{{ .BindingPrefix }}polecat <investigation-id> --on mol-polecat-report`.
 {{ else }}  Pick an available rig worker with `rtk {{ cmd }} agent list`.
 {{ end -}}
-- For implementation check the workflow's final handoff before dispatch.
-  Prefer a v2 workflow that preserves the repository's PR process. If none
-  fits, assign a scoped implementation bead to a compatible worker with
-  `rtk {{ cmd }} sling <rig>/<worker> <bead-id> --no-formula`. Require an
-  isolated worktree. If no compatible worker exists, report the blocker.
+- Require an isolated worktree for implementation. If no compatible worker
+  exists, report the blocker.
 - For independent review, {{ if .BindingPrefix }}use `mol-review-quorum` when its two reviewer
   targets and synthesis worker meet the repository's rules. Otherwise
   {{ end }}dispatch separate read-only reviewers. Pin the same base and head for
