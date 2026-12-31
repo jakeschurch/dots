@@ -367,6 +367,28 @@ in
   nix.daemonCPUSchedPolicy = "idle";
   nix.daemonIOSchedClass = "idle";
 
+  # The daemon runs as root and cannot rely on Jake's SSH config or agent.
+  programs.ssh.knownHosts."[${peer.lanIp}]:${toString peer.sshPort}".publicKey =
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDKf6CLGRmwHfLW2CjTe+aqlK+wv2rgA7Js8Q4Ok4o8R";
+  nix.distributedBuilds = true;
+  nix.buildMachines = [
+    {
+      hostName = "${peer.lanIp}:${toString peer.sshPort}";
+      protocol = "ssh-ng";
+      sshUser = "jake";
+      sshKey = "/home/jake/.ssh/id_ed25519_artemis";
+      systems = [ "x86_64-linux" ];
+      maxJobs = 2;
+      supportedFeatures = [
+        "benchmark"
+        "big-parallel"
+        "kvm"
+        "nixos-test"
+      ];
+    }
+  ];
+  nix.settings.builders-use-substitutes = true;
+
   # CPU and IO priority of the VMs over user sessions (2026-11-01). Local
   # builds, test runs and games run in user.slice and starved the VMs:
   # worker-1 showed 0.29 CPU steal per vCPU and an apollo stall took JetStream
