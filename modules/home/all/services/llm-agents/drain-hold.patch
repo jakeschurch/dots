@@ -1,0 +1,104 @@
+--- a/cmd/gc/session_reconciler.go
++++ b/cmd/gc/session_reconciler.go
+@@ -862,5 +862,5 @@
+ 	batch := sessionpkg.AcknowledgeDrainPatch(clk.Now().UTC(), info.WakeMode == "fresh")
+ 	if hasAssignedWork {
+-		batch = sessionpkg.CompleteDrainPatch(clk.Now().UTC(), string(sessionpkg.SleepReasonIdle), info.WakeMode == "fresh")
++		batch = sessionpkg.CompleteDrainPatch(clk.Now().UTC(), string(sessionpkg.SleepReasonIdle), info)
+ 	}
+ 	// A drain-ack that completes a restart-request cycle (gc session reset →
+--- a/cmd/gc/session_wake.go
++++ b/cmd/gc/session_wake.go
+@@ -802,5 +802,5 @@
+ 		return
+ 	}
+-	batch := sessions.CompleteDrainPatch(clk.Now(), ds.reason, info.WakeMode == "fresh")
++	batch := sessions.CompleteDrainPatch(clk.Now(), ds.reason, info)
+ 	_ = sessFront.ApplyPatch(info.ID, batch)
+ }
+--- a/internal/session/lifecycle_transition.go
++++ b/internal/session/lifecycle_transition.go
+@@ -483,8 +483,14 @@
+
+ // CompleteDrainPatch records a completed controller drain as ordinary asleep.
+-func CompleteDrainPatch(now time.Time, reason string, freshWake bool) MetadataPatch {
++func CompleteDrainPatch(now time.Time, reason string, info Info) MetadataPatch {
+ 	patch := SleepPatch(now, reason)
+-	patch["state_reason"] = ""
+-	if freshWake {
++	// Clearing a suspension turns its held_until into a crash-recoverable heartbeat.
++	if info.SleepIntent == "" || info.SleepIntent == string(SleepReasonUserHold) {
++		delete(patch, "sleep_intent")
++	}
++	if info.SleepIntent == string(SleepReasonUserHold) {
++		patch["sleep_reason"] = info.SleepIntent
++	}
++	if info.WakeMode == "fresh" {
+ 		patch["session_key"] = ""
+ 		applyFreshWakeConversationReset(patch)
+--- a/internal/session/lifecycle_transition_test.go
++++ b/internal/session/lifecycle_transition_test.go
+@@ -198,5 +198,5 @@
+ 		{
+ 			name:  "complete drain fresh mode",
+-			patch: CompleteDrainPatch(now, "idle", true),
++			patch: CompleteDrainPatch(now, "idle", Info{WakeMode: "fresh", SleepIntent: "idle-stop-pending"}),
+ 			want: MetadataPatch{
+ 				"state":                      string(StateAsleep),
+@@ -717,4 +717,13 @@
+ }
+
++func TestCompleteDrainPatchLeavesSuspensionChangesToTheOperator(t *testing.T) {
++	for _, intent := range []string{"", "user-hold"} {
++		patch := CompleteDrainPatch(time.Now(), "idle", Info{SleepIntent: intent})
++		if _, ok := patch["sleep_intent"]; ok {
++			t.Fatalf("drain with intent %q could overwrite a concurrent suspend or wake", intent)
++		}
++	}
++}
++
+ func TestDrainCompletionPatchesClearStopPendingReason(t *testing.T) {
+ 	now := time.Date(2026, 5, 18, 4, 15, 0, 0, time.UTC)
+@@ -724,5 +733,5 @@
+ 	}{
+ 		{name: "acknowledge", patch: AcknowledgeDrainPatch(now, false)},
+-		{name: "complete", patch: CompleteDrainPatch(now, "idle", false)},
++		{name: "complete", patch: CompleteDrainPatch(now, "idle", Info{})},
+ 	}
+ 	for _, tt := range tests {
+--- a/cmd/gc/session_reconciler_test.go
++++ b/cmd/gc/session_reconciler_test.go
+@@ -11061,4 +11061,33 @@
+ 	})
+
++	for _, path := range []string{"acknowledged", "timeout"} {
++		t.Run("suspend survives "+path+" drain", func(t *testing.T) {
++			env, session, work := buildDeadHeldSessionWithWork("user-hold")
++			info := env.sessionInfo(session.ID)
++			front := sessionFrontDoor(env.store)
++			if path == "acknowledged" {
++				finalizeDrainAckStoppedSession("", env.cfg, env.store, nil, info, "worker", false,
++					nil, env.dt, env.clk, env.rec, &env.stderr)
++			} else {
++				completeDrain(info, front, &drainState{reason: "user-hold"}, env.clk)
++			}
++			if got := env.sessionInfo(session.ID); got.MetadataState != "asleep" || got.HeldUntil != info.HeldUntil {
++				t.Fatalf("drain state=%q held_until=%q, want asleep and %q", got.MetadataState, got.HeldUntil, info.HeldUntil)
++			}
++			if n := runTick(env, session, work); n != 0 || env.sp.IsRunning("worker") {
++				t.Fatalf("suspended worker respawned after drain, woken=%d", n)
++			}
++			if got := env.sessionInfo(session.ID); got.SleepIntent != "user-hold" || got.SleepReason != "user-hold" {
++				t.Fatalf("intent=%q reason=%q, want user-hold", got.SleepIntent, got.SleepReason)
++			}
++			if _, err := front.WakeSession(session.ID, env.clk.Now(), sessionpkg.WakeOpts{}); err != nil {
++				t.Fatal(err)
++			}
++			if n := runTick(env, session, work); n != 1 || !env.sp.IsRunning("worker") {
++				t.Fatalf("explicit wake failed after suspension, woken=%d, stderr=%s", n, env.stderr.String())
++			}
++		})
++	}
++
+ 	t.Run("suspend hold keeps dead session down", func(t *testing.T) {
+ 		env, session, work := buildDeadHeldSessionWithWork("user-hold")

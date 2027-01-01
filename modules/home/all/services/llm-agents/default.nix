@@ -25,6 +25,7 @@ let
       ./gascity-1.5.3.patch
       ./mayor-handbacks.patch
       ./nudge-maintenance.patch
+      ./drain-hold.patch
     ];
     postInstall = (old.postInstall or "") + ''
       makeWrapper ${lib.getExe pkgs.python3} "$out/bin/gc-mayor-handbacks" \
