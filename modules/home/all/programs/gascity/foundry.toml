@@ -3,6 +3,8 @@
 # Coalesce worker wakeups so slow cross-rig scans can finish between patrols.
 patrol_interval = "2m"
 tick_debounce = "75s"
+# Leave room for worker claims alongside dispatcher and patrol reservations.
+max_wakes_per_tick = 8
 nudge_dispatcher = "supervisor"
 max_restarts = 5
 restart_window = "1h"
