@@ -23,7 +23,7 @@
 +// On the common idle tick the queue is empty, the
  // maintenance passes are no-ops, and the store is never opened, so N idle
  // `gc nudge poll` sidecars no longer each dial the sql-server (~2 connections:
-@@ -2489,12 +2489,12 @@
+@@ -2489,12 +2489,13 @@
  }
 
 -// frontForState returns the front-door handle to use for the maintenance passes
@@ -41,10 +41,11 @@
 +	expired := func(item queuedNudge) bool {
 +		return !item.ExpiresAt.IsZero() && !item.ExpiresAt.After(now)
 +	}
-+	if len(state.Dead) > 0 || slices.ContainsFunc(state.Pending, expired) || slices.ContainsFunc(state.InFlight, expired) {
++	needsCheck := func(item queuedNudge) bool { return deadNudgeNeedsCheck(item, now) }
++	if slices.ContainsFunc(state.Dead, needsCheck) || slices.ContainsFunc(state.Pending, expired) || slices.ContainsFunc(state.InFlight, expired) {
  		m.ensureOpen()
  	}
-@@ -2526,11 +2526,4 @@
+@@ -2526,11 +2527,4 @@
  }
 
 -// nudgeQueueHasWork reports whether the queue holds any item a maintenance pass
@@ -56,35 +57,35 @@
 -
  func claimDueQueuedNudgesForTarget(cityPath string, target nudgeTarget, now time.Time) ([]queuedNudge, error) {
  	var (
-@@ -2554,5 +2547,5 @@
+@@ -2554,5 +2548,5 @@
  	var claimed []queuedNudge
  	err := withNudgeQueueState(cityPath, func(state *nudgeQueueState) error {
 -		front := maint.frontForState(state)
 +		front := maint.frontForState(state, now)
  		deadline := now.Add(nudgeEnqueueMaintenanceBudget)
  		if err := recoverExpiredInFlightNudges(state, front, now, deadline); err != nil {
-@@ -2594,5 +2587,5 @@
+@@ -2594,5 +2588,5 @@
  	var dead []queuedNudge
  	err := withNudgeQueueState(cityPath, func(state *nudgeQueueState) error {
 -		front := maint.frontForState(state)
 +		front := maint.frontForState(state, now)
  		deadline := now.Add(nudgeEnqueueMaintenanceBudget)
  		if err := recoverExpiredInFlightNudges(state, front, now, deadline); err != nil {
-@@ -2704,5 +2697,5 @@
+@@ -2704,5 +2698,5 @@
  	var dead []queuedNudge
  	err := withNudgeQueueState(cityPath, func(state *nudgeQueueState) error {
 -		front := maint.frontForState(state)
 +		front := maint.frontForState(state, now)
  		deadline := now.Add(nudgeEnqueueMaintenanceBudget)
  		if err := recoverExpiredInFlightNudgesWithClock(state, front, now, deadline, clk); err != nil {
-@@ -2913,5 +2906,5 @@
+@@ -2913,5 +2907,5 @@
  	return withNudgeQueueState(cityPath, func(state *nudgeQueueState) error {
  		now := time.Now()
 -		front := maint.frontForState(state)
 +		front := maint.frontForState(state, now)
  		deadline := now.Add(nudgeEnqueueMaintenanceBudget)
  		if err := recoverExpiredInFlightNudges(state, front, now, deadline); err != nil {
-@@ -2944,7 +2937,4 @@
+@@ -2944,7 +2938,4 @@
  		state.InFlight = inFlight
  		for _, item := range terminal {
 -			// terminal items come from a non-empty Pending/InFlight, so the
@@ -92,23 +93,60 @@
 -			// the cached handle here.
  			if err := markQueuedNudgeTerminal(maint.ensureOpen(), item, outcome, reason, commitBoundary, now); err != nil {
  				return err
-@@ -2990,5 +2980,5 @@
+@@ -2990,5 +2981,5 @@
  	return withNudgeQueueState(cityPath, func(state *nudgeQueueState) error {
  		now := time.Now()
 -		front := maint.frontForState(state)
 +		front := maint.frontForState(state, now)
  		deadline := now.Add(nudgeEnqueueMaintenanceBudget)
  		if err := recoverExpiredInFlightNudges(state, front, now, deadline); err != nil {
-@@ -3256,5 +3246,5 @@
+@@ -3256,5 +3247,5 @@
  	defer maint.close() //nolint:errcheck // best-effort
  	return withNudgeQueueState(cityPath, func(state *nudgeQueueState) error {
 -		front := maint.frontForState(state)
 +		front := maint.frontForState(state, now)
  		deadline := now.Add(nudgeMaintenanceSweepBudget)
  		if err := recoverExpiredInFlightNudges(state, front, now, deadline); err != nil {
+@@ -3332,4 +3323,15 @@
+ }
+
++// Share positive observations across pollers for one minute, but always
++// verify again before pruning and retry unconfirmed history on every pass.
++func deadNudgeNeedsCheck(item queuedNudge, now time.Time) bool {
++	if item.BeadID == "" {
++		return false
++	}
++	age := now.Sub(item.TerminalCheckedAt)
++	return item.DeadAt.IsZero() || item.DeadAt.Before(now.Add(-defaultQueuedNudgeDeadRetention)) ||
++		item.TerminalCheckedAt.IsZero() || age < 0 || age >= time.Minute
++}
++
+ // pruneDeadQueuedNudges removes dead-letter items older than defaultQueuedNudgeDeadRetention
+ // when a durable terminal bead record exists in the store. Items without a confirmed terminal
+@@ -3347,5 +3349,6 @@
+ 			break
+ 		}
+-		if item.BeadID != "" {
++		if deadNudgeNeedsCheck(item, now) {
++			item.TerminalCheckedAt = time.Time{}
+ 			if front == nil {
+ 				// No store available — retain the item to avoid data loss.
+@@ -3383,4 +3386,6 @@
+ 				// bead is gone would be retained forever and pay a store
+ 				// lookup on every sweep (gastownhall/gascity#5278).
++			} else if !shadow.Open && shadow.BeadID == item.BeadID {
++				item.TerminalCheckedAt = now.UTC()
+ 			}
+ 			if !item.DeadAt.IsZero() && item.DeadAt.Before(cutoff) {
 --- a/cmd/gc/cmd_nudge_test.go
 +++ b/cmd/gc/cmd_nudge_test.go
-@@ -5769,9 +5769,43 @@
+@@ -15,4 +15,5 @@
+
+ 	"github.com/gastownhall/gascity/internal/beads"
++	"github.com/gastownhall/gascity/internal/clock"
+ 	"github.com/gastownhall/gascity/internal/config"
+ 	"github.com/gastownhall/gascity/internal/mail"
+@@ -5769,9 +5770,117 @@
  }
 
 -// TestNudgePollHelpersOpenOnceWhenQueueHasWork pins the no-regression edge: when
@@ -154,10 +192,84 @@
 +	}
 +}
 +
++func TestNudgePollHelpersReuseConfirmedDeadShadow(t *testing.T) {
++	opens, closes := installCountingNudgeStoreSeam(t)
++	dir := t.TempDir()
++	now := time.Now()
++	item := newQueuedNudgeWithOptions("worker", "work", "session", now, queuedNudgeOptions{ID: "expired"})
++	item.ExpiresAt = now
++	if err := enqueueQueuedNudge(dir, item); err != nil {
++		t.Fatal(err)
++	}
++	if err := runNudgeQueueMaintenanceSweep(dir, now); err != nil {
++		t.Fatal(err)
++	}
++	before := *opens
++	for i := 1; i <= 4; i++ {
++		if _, err := claimDueQueuedNudgesMatching(dir, now.Add(time.Duration(i)*time.Second), func(queuedNudge) bool { return true }); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if *opens != before || *closes != before {
++		t.Fatalf("confirmed shadow reopened store: opens=%d closes=%d before=%d", *opens, *closes, before)
++	}
++	cutoff := now.Add(defaultQueuedNudgeDeadRetention)
++	_, _, dead, err := listQueuedNudges(dir, "worker", cutoff)
++	if err != nil || len(dead) != 1 || *opens != before+1 {
++		t.Fatalf("recheck at retention boundary: dead=%v opens=%d err=%v", dead, *opens, err)
++	}
++	_, _, dead, err = listQueuedNudges(dir, "worker", cutoff.Add(time.Nanosecond))
++	if err != nil || len(dead) != 0 || *opens != before+2 {
++		t.Fatalf("prune requires fresh check: dead=%v opens=%d err=%v", dead, *opens, err)
++	}
++}
++
++func TestNudgeDeadShadowChecksRemainPerItem(t *testing.T) {
++	now := time.Now()
++	fresh := queuedNudge{ID: "confirmed", BeadID: "closed", DeadAt: now.Add(-defaultQueuedNudgeDeadRetention), TerminalCheckedAt: now}
++	orphan := queuedNudge{ID: "orphan", DeadAt: fresh.DeadAt}
++	state := &nudgeQueueState{Dead: []queuedNudge{fresh, orphan}}
++	opens, _ := installCountingNudgeStoreSeam(t)
++	maint := nudgeMaintenanceStore{cityPath: t.TempDir()}
++	defer maint.close() //nolint:errcheck // counting test store
++	if maint.frontForState(state, now) != nil || *opens != 0 {
++		t.Fatal("opened store for confirmed or unbacked history")
++	}
++
++	for _, item := range []queuedNudge{
++		{BeadID: "unknown", TerminalCheckedAt: now},
++		{BeadID: "old", DeadAt: now.Add(-time.Minute), TerminalCheckedAt: now.Add(-time.Minute)},
++		{BeadID: "future", DeadAt: now, TerminalCheckedAt: now.Add(time.Second)},
++	} {
++		if !deadNudgeNeedsCheck(item, now) {
++			t.Fatalf("skipped recheck for %s", item.BeadID)
++		}
++	}
++
++	// The first lookup sees a queued shadow, then the repair write fails.
++	store := &advancingNudgeStore{fakeClock: &clock.Fake{Time: now}, failAfter: 1}
++	front := nudgeFrontDoor(beads.NudgesStore{Store: store})
++	state.Dead = append(state.Dead, queuedNudge{ID: "historical", BeadID: "open", DeadAt: now})
++	if err := pruneDeadQueuedNudges(state, front, now, noMaintenanceDeadline()); err != nil {
++		t.Fatal(err)
++	}
++	if store.operations() != 2 || len(state.Dead) != 3 || !state.Dead[2].TerminalCheckedAt.IsZero() {
++		t.Fatalf("failed repair: ops=%d dead=%v", store.operations(), state.Dead)
++	}
++	// Both the formerly confirmed record past retention and the failed repair
++	// need fresh lookups. Neither can be pruned on a lookup error.
++	if err := pruneDeadQueuedNudges(state, front, now.Add(time.Nanosecond), noMaintenanceDeadline()); err != nil {
++		t.Fatal(err)
++	}
++	if store.operations() != 4 || len(state.Dead) != 3 {
++		t.Fatalf("failed recheck: ops=%d dead=%v", store.operations(), state.Dead)
++	}
++}
++
 +func TestNudgePollHelpersOpenOnceForExpiryOrAck(t *testing.T) {
  	now := time.Now()
 
-@@ -5781,4 +5815,7 @@
+@@ -5781,4 +5890,7 @@
  		dir := t.TempDir()
  		item := newQueuedNudgeWithOptions("worker", "do work", "session", now, queuedNudgeOptions{ID: "n-work"})
 +		if name != "ack" {
@@ -165,7 +277,7 @@
 +		}
  		if err := enqueueQueuedNudge(dir, item); err != nil {
  			t.Fatalf("%s: enqueueQueuedNudge: %v", name, err)
-@@ -5788,5 +5825,5 @@
+@@ -5788,5 +5900,5 @@
  		run(dir)
  		if got := *opens - opensBefore; got != 1 {
 -			t.Fatalf("%s: opens delta=%d, want 1 (non-empty queue must open the front door exactly once)", name, got)
@@ -192,3 +304,9 @@
 +			if err := runNudgeQueueMaintenanceSweep(cityPath, item.ExpiresAt); err != nil {
  				t.Fatalf("maintenance sweep: %v", err)
  			}
+--- a/internal/nudgequeue/state.go
++++ b/internal/nudgequeue/state.go
+@@ -49,2 +49,3 @@
+ 	DeadAt            time.Time  `json:"dead_at,omitempty"`
++	TerminalCheckedAt time.Time  `json:"terminal_checked_at,omitzero"`
+ }
