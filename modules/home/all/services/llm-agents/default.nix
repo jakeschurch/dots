@@ -24,6 +24,7 @@ let
     patches = (old.patches or [ ]) ++ [
       ./gascity-1.5.3.patch
       ./mayor-handbacks.patch
+      ./nudge-maintenance.patch
     ];
     postInstall = (old.postInstall or "") + ''
       makeWrapper ${lib.getExe pkgs.python3} "$out/bin/gc-mayor-handbacks" \
