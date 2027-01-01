@@ -56,3 +56,30 @@ with TemporaryDirectory() as tmp:
     assert before.st_mode & 0o777 == 0o600
     activate(home)
     assert path.stat().st_ino == before.st_ino
+
+    city = home / "Projects/nix-foundry"
+    agents = city / ".gc/agents"
+    for name in ("boot", "deacon", "demo/witness", "other/witness", "unknown/witness"):
+        (agents / name).mkdir(parents=True)
+    (agents / "redirect").symlink_to(agents / "unknown")
+    (city / "city.toml").write_text(
+        'rigs = [{name="demo"}, {name="redirect"}, {name="other"}, {name="../unknown"}]\n'
+    )
+    with path.open("a") as stream:
+        stream.write(
+            f'\n[projects."{agents}/other/witness"]\ntrust_level = "untrusted"\n'
+        )
+    activate(home)
+    projects = tomllib.loads(path.read_text())["projects"]
+    assert projects == {
+        str(agents / name): {"trust_level": level}
+        for name, level in (
+            ("boot", "trusted"),
+            ("deacon", "trusted"),
+            ("demo/witness", "trusted"),
+            ("other/witness", "untrusted"),
+        )
+    }
+    before = path.stat()
+    activate(home)
+    assert path.stat().st_ino == before.st_ino

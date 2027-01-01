@@ -2,6 +2,7 @@
 let
   codex = lib.getExe' pkgs.codex-bin "codex";
   policyPython = pkgs.python3.withPackages (ps: [ ps.tomlkit ]);
+  checkSessions = "rtk ${lib.getExe pkgs.python3} -I ${./stale-sessions.py}";
 
   agentMemory = builtins.fetchGit {
     url = "https://git.jakeschurch.com/jake/agent-memory.git";
@@ -29,6 +30,22 @@ in
   # 2026-11-12: only new agent launches enter agents.slice. Existing sessions
   # keep their current cgroup until relaunched after Apollo's system/HM switch.
   home-manager.users.jake.programs.agent-scope.enable = true;
+  home-manager.users.jake.home.file."Projects/nix-foundry/orders/stale-sessions.toml".text = ''
+    [order]
+    description = "Request triage of stale Foundry sessions"
+    trigger = "cooldown"
+    interval = "15m"
+    exec = "${checkSessions}"
+    timeout = "60s"
+  '';
+  home-manager.users.jake.home.file."Projects/nix-foundry/orders/supervisor-mail.toml".text = ''
+    [order]
+    description = "Wake Foundry supervisors for unread mail sent without --notify"
+    trigger = "event"
+    on = "mail.sent"
+    exec = "${checkSessions} --mail-only"
+    timeout = "60s"
+  '';
 
   home-manager.users.jake.imports = [
     ({ lib, ... }: {
