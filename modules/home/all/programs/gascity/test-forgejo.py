@@ -62,6 +62,11 @@ name = "control-dispatcher"
         }
         assert workers == ready, (name, workers)
         bead = graph[name]
+        brief = bead["description"]
+        assert "Before Git fetch" in brief
+        assert "gc convoy status " in brief and "{{convoy_id}}" not in brief
+        assert "gc bd show <delivery-id>" in brief
+        assert "wait for it before writing" in brief and "GC_RUNTIME_EPOCH" in brief
         bead["status"] = "closed"
         bead["closed_at"] = bead["updated_at"]
         if outcome:

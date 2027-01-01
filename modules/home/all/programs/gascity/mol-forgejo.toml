@@ -17,8 +17,12 @@ metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fai
 description = """
 Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
 verify your claim is in_progress under your nonempty GC_SESSION_ID, without
-an alias. Stop and escalate a mismatch. Read the single tracked delivery bead
-from `rtk gc convoy status {{convoy_id}} --json` and the owning AGENTS.md.
+an alias. Stop and escalate a mismatch. Read the owning AGENTS.md.
+Before Git fetch, checkout, worktree creation or any other write, identify
+the single tracked delivery bead with `rtk gc convoy status {{convoy_id}} --json`.
+Read it with `rtk gc bd show <delivery-id>`. Stop on ambiguity. Honor its holds.
+If this step requires confirmation, notify the Mayor and wait for it before writing.
+For a requested runtime epoch use `rtk printenv GC_RUNTIME_EPOCH`.
 Stop on ambiguity, missing worker identity, conflicting owners or a hold.
 Verify every fetch and push URL (rtk git remote get-url --push --all <remote>),
 the authenticated tea login, actual repository and requested target branch
@@ -55,9 +59,15 @@ metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fai
 description = """
 Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
 verify your claim is in_progress under your nonempty GC_SESSION_ID, without
-an alias. Stop and escalate a mismatch. In a fresh session independent of the
-author and peer, read the unique closed, passing publication and referenced
-delivery bead. Use the gc.root_bead_id of your claimed step:
+an alias. Stop and escalate a mismatch.
+Before Git fetch, checkout, worktree creation or any other write, identify
+the single tracked delivery bead with `rtk gc convoy status {{convoy_id}} --json`.
+Read it with `rtk gc bd show <delivery-id>`. Stop on ambiguity. Honor its holds.
+If this step requires confirmation, notify the Mayor and wait for it before writing.
+For a requested runtime epoch use `rtk printenv GC_RUNTIME_EPOCH`.
+In a fresh session independent of the author and peer, verify that the unique
+closed, passing publication references that same delivery bead. Use the
+gc.root_bead_id of your claimed step:
 `rtk gc bd list --all --include-ephemeral --limit 0 --metadata-field gc.root_bead_id=<root> --metadata-field gc.step_ref=mol-forgejo.publish --json`
 Follow the repository review guide and work in a clean, isolated checkout.
 Verify the Forgejo PR still matches the recorded base and head. Review
@@ -79,9 +89,15 @@ metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fai
 description = """
 Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
 verify your claim is in_progress under your nonempty GC_SESSION_ID, without
-an alias. Stop and escalate a mismatch. In a fresh session independent of the
-author and peer, read the unique closed, passing publication and referenced
-delivery bead. Use the gc.root_bead_id of your claimed step:
+an alias. Stop and escalate a mismatch.
+Before Git fetch, checkout, worktree creation or any other write, identify
+the single tracked delivery bead with `rtk gc convoy status {{convoy_id}} --json`.
+Read it with `rtk gc bd show <delivery-id>`. Stop on ambiguity. Honor its holds.
+If this step requires confirmation, notify the Mayor and wait for it before writing.
+For a requested runtime epoch use `rtk printenv GC_RUNTIME_EPOCH`.
+In a fresh session independent of the author and peer, verify that the unique
+closed, passing publication references that same delivery bead. Use the
+gc.root_bead_id of your claimed step:
 `rtk gc bd list --all --include-ephemeral --limit 0 --metadata-field gc.root_bead_id=<root> --metadata-field gc.step_ref=mol-forgejo.publish --json`
 Follow the repository review guide and work in a clean, isolated checkout.
 Verify the Forgejo PR still matches the recorded base and head. Review
@@ -104,9 +120,13 @@ metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fai
 description = """
 Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
 verify your claim is in_progress under your nonempty GC_SESSION_ID, without
-an alias. Stop and escalate a mismatch. Read AGENTS.md and the single
-delivery bead in `rtk gc convoy status {{convoy_id}} --json`. Check its ID
-matches the publication. Read the publish, correctness and quality steps
+an alias. Stop and escalate a mismatch. Read the owning AGENTS.md.
+Before Git fetch, checkout, worktree creation or any other write, identify
+the single tracked delivery bead with `rtk gc convoy status {{convoy_id}} --json`.
+Read it with `rtk gc bd show <delivery-id>`. Stop on ambiguity. Honor its holds.
+If this step requires confirmation, notify the Mayor and wait for it before writing.
+For a requested runtime epoch use `rtk printenv GC_RUNTIME_EPOCH`.
+Check its ID matches the publication. Read the publish, correctness and quality steps
 from your claimed step's gc.root_bead_id only:
 `rtk gc bd list --all --include-ephemeral --limit 0 --metadata-field gc.root_bead_id=<root> --json`
 Require exactly one of each, closed with gc.outcome=pass.
