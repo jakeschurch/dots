@@ -44,6 +44,7 @@
     posy-cursors
     quintom-cursor-theme
     rose-pine-cursor
+    runelite
     simp1e-cursors
     vimix-cursors
     volantes-cursors
