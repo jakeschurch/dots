@@ -36,11 +36,18 @@ Fetch the target before starting and before commit, push and PR creation.
 Include its latest tip, preserve signatures and rerun required lint and tests
 after changes. Sign through Bitwarden with rtk git commit -S. On Apollo use
 SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock". Stop if signing fails.
-Push only the reviewed destination's feature branch. Reuse or create one PR
-with rtk tea pr create --login <login> --repo <owner/repo> --base <target>
---head <branch>. After a lost reply reconcile remote refs and PRs first.
+Push only the reviewed destination's feature branch. Reuse or create one PR.
+Write the full description to a file without passing it through output filters.
+Use `rtk proxy tea pulls create` with `--login <login> --repo <owner/repo>`
+and `--base <target> --head <branch> --description-file <file>`.
+For edits, recheck the existing body
+and head for concurrent changes, preserve other edits and use
+`rtk proxy tea pulls edit` with `--description-file`. After a lost reply
+reconcile remote refs and PRs first.
 
-Read the PR back with tea api. Verify open state, same repository, branches,
+Read back with `rtk proxy tea pulls <number> --output json` on the same repo
+and login. Compare the decoded body to the full intended text. Stop on a
+mismatch or an RTK truncation marker. Verify open state, same repository, branches,
 base and head against the fetched tip and tested commit. Record your session
 ID, work bead ID, repo, PR URL and number, branches, full base and head SHAs,
 merge base, file list and check evidence in this step's notes. Never merge.

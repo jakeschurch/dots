@@ -2,8 +2,8 @@
 
 import json
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
@@ -67,6 +67,12 @@ name = "control-dispatcher"
         assert "gc convoy status " in brief and "{{convoy_id}}" not in brief
         assert "gc bd show <delivery-id>" in brief
         assert "wait for it before writing" in brief and "GC_RUNTIME_EPOCH" in brief
+        if name == "publish":
+            assert "rtk proxy tea pulls create" in brief
+            assert "--description-file <file>" in brief
+            assert "rtk proxy tea pulls edit" in brief
+            assert "rtk proxy tea pulls <number> --output json" in brief
+            assert "Compare the decoded body to the full intended text" in brief
         bead["status"] = "closed"
         bead["closed_at"] = bead["updated_at"]
         if outcome:
