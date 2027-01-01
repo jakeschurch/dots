@@ -59,6 +59,16 @@ in
 
     environment.systemPackages = [
       (pkgs.writeShellApplication {
+        name = "umbriel-reconnect-hdmi";
+        runtimeInputs = [
+          config.programs.umbriel.package
+          pkgs.coreutils
+          pkgs.jq
+          pkgs.util-linux
+        ];
+        text = builtins.readFile ./umbriel-reconnect-hdmi.sh;
+      })
+      (pkgs.writeShellApplication {
         name = "umbriel-display-step";
         runtimeInputs = with pkgs; [
           systemd

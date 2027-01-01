@@ -42,22 +42,28 @@ check_step() {
 [[ $(<"$runtime/osd") == "msg brightness-osd 1.0" ]]
 [[ $(check_step "d 0.1" Brightness -0.1) == "d 0.1" ]]
 
+printf '#!/usr/bin/env bash\nexec bash -euo pipefail %q\n' "$(realpath "$(dirname "$0")/umbriel-reconnect-hdmi.sh")" >"$runtime/bin/umbriel-reconnect-hdmi"
+chmod +x "$runtime/bin/umbriel-reconnect-hdmi"
+export PATH="$runtime/bin:$PATH"
+
 WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 umbriel -c "$runtime/config.toml" >"$runtime/log" 2>&1 &
 server=$!
 export WAYLAND_DISPLAY=wayland-0 UMBRIEL_SOCKET="$runtime/umbriel-wayland-0.sock"
 
-expect_windows() {
+expect_state() {
   for _ in {1..60}; do
-    if [[ -S $UMBRIEL_SOCKET ]] && umbriel windows --json | jq -e "$1" >/dev/null; then
+    if [[ -S $UMBRIEL_SOCKET ]] && umbriel "$1" --json | jq -e "$2" >/dev/null; then
       return
     fi
     sleep 0.1
   done
-  echo "Expected $1" >&2
+  echo "Expected $1 matching $2" >&2
   tail -20 "$runtime/log" >&2
-  umbriel windows --json >&2
+  umbriel "$1" --json >&2
   exit 1
 }
+
+expect_windows() { expect_state windows "$1"; }
 
 expect_windows 'length == 0'
 foot sleep 45 >>"$runtime/log" 2>&1 &
@@ -120,3 +126,15 @@ for count in 3 4; do
   umbriel settle
   expect_windows "($geometry) == $balanced"
 done
+
+# Simulate the LG on the isolated compositor. Exercise both the shortcut and retry.
+umbriel output-create HDMI-A-1 3440x1440@100
+restored='any(.[]; .name == "HDMI-A-1" and .enabled and .powered) and all(.[]; .name != "apollo-hdmi-recovery")'
+wtype -M logo -M ctrl -M shift -k r
+expect_state outputs 'any(.[]; .name == "apollo-hdmi-recovery" and .enabled) and any(.[]; .name == "HDMI-A-1" and (.enabled | not))'
+expect_state outputs "$restored"
+umbriel output-create apollo-hdmi-recovery
+umbriel msg output-disable HDMI-A-1
+umbriel-reconnect-hdmi
+expect_state outputs "$restored"
+expect_windows 'length == 4'

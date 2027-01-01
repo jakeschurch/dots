@@ -52,6 +52,7 @@ name = "magic"
 "Mod+Shift+C" = { action = "spawn noctalia msg color-pick", repeat = false }
 "Mod+O" = { action = "spawn ocr-shot", repeat = false }
 "Mod+Shift+R" = { action = "spawn umbriel msg config-reload && noctalia msg wallpaper-next", repeat = false }
+"Mod+Ctrl+Shift+R" = { action = "spawn umbriel-reconnect-hdmi", allow_when_locked = true, repeat = false }
 "Mod+Shift+N" = { action = "spawn noctalia msg config-reload", repeat = false }
 
 "Mod+F" = { action = "window-toggle-maximize", repeat = false }
