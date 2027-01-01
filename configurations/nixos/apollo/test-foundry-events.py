@@ -1,5 +1,8 @@
 """Exercise the on-demand config and fallback without contacting a city."""
 
+import fcntl
+import json
+import os
 import runpy
 import subprocess
 import sys
@@ -7,6 +10,7 @@ import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 here = Path(__file__).parent
 script = here.parents[2] / "modules/home/all/programs/gascity/foundry-events.py"
@@ -74,3 +78,26 @@ assert watch["unread"](
         dict(msg, assignee="human"),
     ],
 ) == {target: ["msg", "again"]}
+
+# A simultaneous scan yields. The cooldown can pick up a missed mail event.
+snapshot = {"ok": True, "sessions": [dict(worker, template=target, state="asleep")]}
+with (
+    TemporaryDirectory() as tmp,
+    patch.dict(os.environ, GC_CITY=tmp),
+    patch(
+        "subprocess.check_output",
+        side_effect=list(map(json.dumps, (snapshot, snapshot, [msg]))),
+    ),
+    patch("subprocess.run") as send,
+):
+    runtime = Path(tmp) / ".gc/runtime"
+    runtime.mkdir(parents=True)
+    with (runtime / "supervisor-mail.lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        with patch.object(sys, "argv", ["stale-sessions.py", "--mail-only"]):
+            runpy.run_path(str(here / "stale-sessions.py"), run_name="__main__")
+        send.assert_not_called()
+    with patch.object(sys, "argv", ["stale-sessions.py"]):
+        runpy.run_path(str(here / "stale-sessions.py"), run_name="__main__")
+    send.assert_called_once()
+    assert send.call_args.args[0][4] == target

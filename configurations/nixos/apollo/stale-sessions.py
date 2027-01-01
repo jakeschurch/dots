@@ -1,11 +1,13 @@
 """Periodic backstop for stale Gas City workers. Never restart or unhold a worker."""
 
+import fcntl
 import hashlib
 import json
 import os
 import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 
 def alerts(sessions, now):
@@ -70,23 +72,13 @@ def dedup(target, ids, now):
     return f"foundry-alert-{target}-{now:%Y%m%d%H}-{digest}"
 
 
-if __name__ == "__main__":
-    result = census("session", "list")
-    if not result["ok"]:
-        raise SystemExit("Session census failed")
-    sessions = result["sessions"]
-    now = datetime.now(UTC)
-    stale = {} if "--mail-only" in sys.argv else alerts(sessions, now)
-    pending = unread(
-        sessions, census("bd", "list", "--type=message", "--status=open", "--limit=0")
-    )
-    for target in pending.keys() | stale.keys():
-        ids = pending.get(target, []) + stale.get(target, [])
+def notify(pending, now, *, stale=False):
+    for target, ids in pending.items():
         message = "Triage and archive handled inbox alerts. Respect holds. $ponytail:ponytail full."
-        if target in stale:
+        if stale:
             message += (
                 " Check for stalled assignments, ignoring idle workers and waits, on sessions "
-                + ", ".join(stale[target])
+                + ", ".join(ids)
             )
         subprocess.run(
             [
@@ -107,3 +99,27 @@ if __name__ == "__main__":
             ],
             check=True,
         )
+
+
+def check_mail(sessions, now):
+    # GC advances the event cursor before exec, so the 15m order must retry.
+    # GC mail dedup is a read followed by a write. Never race another scan.
+    lock = Path(os.environ["GC_CITY"]) / ".gc/runtime/supervisor-mail.lock"
+    with lock.open("a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        messages = census("bd", "list", "--type=message", "--status=open", "--limit=0")
+        notify(unread(sessions, messages), now)
+
+
+if __name__ == "__main__":
+    result = census("session", "list")
+    if not result["ok"]:
+        raise SystemExit("Session census failed")
+    sessions = result["sessions"]
+    now = datetime.now(UTC)
+    if "--mail-only" not in sys.argv:
+        notify(alerts(sessions, now), now, stale=True)
+    check_mail(sessions, now)
