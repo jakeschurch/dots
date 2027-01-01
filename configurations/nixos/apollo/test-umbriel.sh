@@ -16,7 +16,7 @@ cleanup() {
   rm -rf "$runtime"
 }
 trap cleanup EXIT
-sed '/^autostart = /d' "${1:-$(dirname "$0")/umbriel.toml}" >"$runtime/config.toml"
+sed '/^autostart = /d; s/spawn systemctl [^"]*/spawn false/g' "${1:-$(dirname "$0")/umbriel.toml}" >"$runtime/config.toml"
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET DBUS_SESSION_BUS_ADDRESS UMBRIEL_SOCKET
 export HOME="$runtime" XDG_RUNTIME_DIR="$runtime" XDG_STATE_HOME="$runtime/state"
 export XDG_CONFIG_HOME="$runtime/config" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$runtime/no-bus"
@@ -129,10 +129,14 @@ done
 
 # Simulate the LG on the isolated compositor. Exercise both the shortcut and retry.
 umbriel output-create HDMI-A-1 3440x1440@100
+umbriel msg output-disable HEADLESS-1
 restored='any(.[]; .name == "HDMI-A-1" and .enabled and .powered) and all(.[]; .name != "apollo-hdmi-recovery")'
-wtype -M logo -M ctrl -M shift -k r
-expect_state outputs 'any(.[]; .name == "apollo-hdmi-recovery" and .enabled) and any(.[]; .name == "HDMI-A-1" and (.enabled | not))'
-expect_state outputs "$restored"
+for layer in reset resize powermenu; do
+  umbriel msg submap "$layer"
+  wtype -M logo -M ctrl -M shift -k r
+  expect_state outputs 'any(.[]; .name == "apollo-hdmi-recovery" and .enabled) and any(.[]; .name == "HDMI-A-1" and (.enabled | not))'
+  expect_state outputs "$restored"
+done
 umbriel output-create apollo-hdmi-recovery
 umbriel msg output-disable HDMI-A-1
 umbriel-reconnect-hdmi

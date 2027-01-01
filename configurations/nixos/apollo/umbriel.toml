@@ -98,6 +98,7 @@ name = "magic"
 "Mod+Shift+9" = "window-move-to-workspace 9 --create"
 
 "Mod+R" = { action = "submap resize", repeat = false }
+"submap[resize],Mod+Ctrl+Shift+R" = { action = "spawn umbriel-reconnect-hdmi", allow_when_locked = true, repeat = false, submap = "reset" }
 "submap[resize],H" = "window-modify-primary-extent -0.04"
 "submap[resize],J" = "window-modify-secondary-extent +0.04"
 "submap[resize],K" = "window-modify-secondary-extent -0.04"
@@ -106,6 +107,7 @@ name = "magic"
 "submap[resize],Escape" = "submap reset"
 
 "Mod+P" = { action = "submap powermenu", repeat = false }
+"submap[powermenu],Mod+Ctrl+Shift+R" = { action = "spawn umbriel-reconnect-hdmi", allow_when_locked = true, repeat = false, submap = "reset" }
 "submap[powermenu],L" = { action = "spawn noctalia msg session lock", submap = "reset" }
 "submap[powermenu],P" = { action = "spawn systemctl poweroff", submap = "reset" }
 "submap[powermenu],R" = { action = "spawn systemctl reboot", submap = "reset" }
