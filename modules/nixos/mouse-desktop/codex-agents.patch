@@ -1,0 +1,112 @@
+--- a/plugin.toml
++++ b/plugin.toml
+@@ -11,5 +11,5 @@
+ icon = "robot"
+-description = "Claude Code and Codex sessions: status, context, plan usage, jump to the WezTerm pane, read the last message."
+-tags = ["bar", "panel", "service", "ai", "development", "productivity", "hyprland"]
+-dependencies = ["jq", "sqlite3", "curl", "wezterm", "hyprctl", "xdg-open"]
++description = "Codex CLI sessions, status, context, plan usage and last message."
++tags = ["bar", "panel", "service", "ai", "development", "productivity"]
++dependencies = ["xdg-open"]
+
+@@ -50,20 +50,2 @@
+ [[setting]]
+-key = "claude_config_dirs"
+-type = "string_list"
+-label_key = "settings.claude_config_dirs.label"
+-description_key = "settings.claude_config_dirs.description"
+-default = []
+-advanced = true
+-
+-[[setting]]
+-key = "claude_context_window"
+-type = "int"
+-label_key = "settings.claude_context_window.label"
+-description_key = "settings.claude_context_window.description"
+-default = 1000000
+-min = 100000
+-max = 2000000
+-advanced = true
+-
+-[[setting]]
+ key = "codex_home"
+@@ -90,5 +72,4 @@
+   label_key = "settings.provider.label"
+-  default = "claude"
++  default = "codex"
+   options = [
+-    { value = "claude", label_key = "settings.provider.claude" },
+     { value = "codex", label_key = "settings.provider.codex" },
+@@ -113,2 +94,2 @@
+ dismiss_on_outside_click = true
+-capture_keys = ["left", "right", "up", "down", "Return", "space", "t"]
++capture_keys = ["up", "down", "Return", "space"]
+--- a/service.luau
++++ b/service.luau
+@@ -222,5 +222,3 @@
+   ticks += 1
+-  if ticks % 2 == 1 then refreshClaude() else refreshCodex() end
+-  refreshClaudeLimits(false)
+-  refreshWeek("claude", false)
++  if ticks % 2 == 0 then refreshCodex() end
+   refreshWeek("codex", false)
+@@ -230,4 +228,4 @@
+ local function refreshAll()
+-  refreshClaude(); refreshCodex(); refreshClaudeLimits(true)
+-  refreshWeek("claude", true); refreshWeek("codex", true)
++  refreshCodex()
++  refreshWeek("codex", true)
+   spawnNext()
+--- a/panel.luau
++++ b/panel.luau
+@@ -6,3 +6,3 @@
+
+-local tab = noctalia.state.get("tab") or "claude"
++local tab = "codex"
+ local data = { claude = shared.data("claude"), codex = shared.data("codex") }
+@@ -51,3 +51,3 @@
+   local kids = {}
+-  for _, p in ipairs(shared.ORDER) do
++  for _, p in ipairs({ "codex" }) do
+     local P = shared.PROVIDERS[p]
+@@ -124,7 +124,4 @@
+   local actions = {
+-    cardAction(k, "arrow-up-right", s.pane and `Go to pane {s.pane}` or "Go to terminal",
+-      function() shared.focus(s); panel.close() end, "primary"),
+     cardAction(k, open and "chevron-down" or "message-2", open and "Hide last message" or "Show last message",
+       function() expanded[k] = not expanded[k]; render() end, open and "secondary" or nil),
+-    cardAction(k, "file-text", "Open transcript", function() shared.openTranscript(s); panel.close() end),
+     cardAction(k, "folder-open", "Open folder", function() shared.openFolder(s); panel.close() end),
+@@ -188,3 +185,3 @@
+     onHover = hoverHandler(k),
+-    onClick = function() shared.focus(s); panel.close() end,
++    onClick = function() expanded[k] = not expanded[k]; render() end,
+   }, {
+@@ -238,4 +235,3 @@
+     ui.row({ gap = 12, align = "center" }, {
+-      iconLine("arrow-up-right", "click card or ↗ to go to pane"),
+-      iconLine("keyboard", "←→ tab · ↑↓ ⏎ · space msg · t transcript"),
++      iconLine("keyboard", "↑↓ select · click or Enter to show last message"),
+     }),
+@@ -251,7 +247,3 @@
+   end
+-  if chord == "left" or chord == "right" then
+-    tab = tab == "claude" and "codex" or "claude"
+-    selected = nil
+-    noctalia.state.set("tab", tab)
+-  elseif chord == "up" or chord == "down" then
++  if chord == "up" or chord == "down" then
+     local i = cur()
+@@ -259,11 +251,5 @@
+     selected = list[i] and key(list[i]) or nil
+-  elseif chord == "Return" then
+-    local _, s = cur()
+-    if s then shared.focus(s); panel.close() return end
+-  elseif chord == "space" then
++  elseif chord == "Return" or chord == "space" then
+     local _, s = cur()
+     if s then expanded[key(s)] = not expanded[key(s)] end
+-  elseif chord == "t" then
+-    local _, s = cur()
+-    if s then shared.openTranscript(s); panel.close() return end
+   end

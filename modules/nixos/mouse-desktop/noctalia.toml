@@ -41,7 +41,7 @@ radius = 12
 background_opacity = 0.65
 capsule = true
 widget_spacing = 6
-start = ["launcher", "desktop", "clipboard", "screen_toolkit", "meeting_bar"]
+start = ["launcher", "desktop", "clipboard", "screen_toolkit", "meeting_bar", "codex_agents"]
 center = ["workspaces", "clock", "media"]
 end = ["tray", "mx", "displays", "notifications", "brightness", "nightlight", "volume", "control-center", "session"]
 
@@ -81,7 +81,7 @@ max_length = 190.0
 title_scroll = "on_hover"
 
 [plugins]
-enabled = ["alexander/screen-toolkit", "gamaraan/mx-control", "prponkshe/umbriel-displays", "vn1k/cursor", "yuta/meeting-bar"]
+enabled = ["alexander/screen-toolkit", "gamaraan/mx-control", "prponkshe/umbriel-displays", "vn1k/cursor", "yuta/meeting-bar", "jakeschurch/agents"]
 
 [[plugins.source]]
 name = "official"
@@ -107,6 +107,11 @@ type = "prponkshe/umbriel-displays:bar"
 
 [widget.meeting_bar]
 type = "yuta/meeting-bar:bar"
+
+[widget.codex_agents]
+type = "jakeschurch/agents:bar"
+provider = "codex"
+show_limits = false
 
 [plugin_settings."yuta/meeting-bar"]
 fullscreen_reminders = false

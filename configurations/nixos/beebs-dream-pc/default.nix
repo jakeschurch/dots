@@ -22,6 +22,15 @@
     capitaine-cursors-themed
     catppuccin-cursors.mochaMauve
     catppuccin-cursors.lattePink
+    chatgpt
+    codex
+    (makeDesktopItem {
+      name = "codex";
+      desktopName = "Codex";
+      exec = "${kdePackages.konsole}/bin/konsole -e ${codex}/bin/codex";
+      icon = "chatgpt";
+      categories = [ "Development" ];
+    })
     colloid-cursors
     comixcursors.Opaque_Black
     everforest-cursors
@@ -30,6 +39,7 @@
     graphite-cursors
     gruppled-black-cursors
     gruppled-white-cursors
+    jagex-launcher
     layan-cursors
     lyra-cursors
     maplestory-cursor
@@ -44,7 +54,6 @@
     posy-cursors
     quintom-cursor-theme
     rose-pine-cursor
-    runelite
     simp1e-cursors
     vimix-cursors
     volantes-cursors

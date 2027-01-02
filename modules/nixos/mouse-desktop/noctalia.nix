@@ -1,5 +1,6 @@
 {
   config,
+  flake,
   lib,
   pkgs,
   ...
@@ -99,7 +100,15 @@
       ''f %h/.config/umbriel/config.toml 0600 - - - include.files = ["/etc/xdg/umbriel/config.toml"]''
     ];
     environment.etc."xdg/noctalia/config.toml".source = ./noctalia.toml;
-    environment.etc."noctalia-plugins".source = import ./meeting-bar.nix { inherit pkgs; };
+    environment.etc."noctalia-plugins".source = pkgs.linkFarm "noctalia-plugins" {
+      meeting-bar = "${import ./meeting-bar.nix { inherit pkgs; }}/meeting-bar";
+      # Umbriel and Konsole need the Codex panel without Hyprland or WezTerm actions.
+      agents =
+        flake.inputs.noctalia-agents.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
+          {
+            patches = [ ./codex-agents.patch ];
+          };
+    };
     environment.etc."xdg/noctalia/templates/umbriel-border.toml".text = ''
       [colors.border]
       focused = "#{{colors.primary.default.hex_stripped}}FF"
