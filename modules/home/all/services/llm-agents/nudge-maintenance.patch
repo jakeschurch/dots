@@ -310,3 +310,40 @@
  	DeadAt            time.Time  `json:"dead_at,omitempty"`
 +	TerminalCheckedAt time.Time  `json:"terminal_checked_at,omitzero"`
  }
+--- a/internal/nudgequeue/store.go
++++ b/internal/nudgequeue/store.go
+@@ -236 +236,8 @@
+-		if err := s.store.Close(beadID); err != nil {
++		// Avoid rereading the reason we just wrote while holding the queue lock.
++		var err error
++		if c, ok := s.store.Store.(interface{ CloseWithReason(string, string) error }); ok {
++			err = c.CloseWithReason(beadID, update["close_reason"])
++		} else {
++			err = s.store.Close(beadID)
++		}
++		if err != nil {
+--- a/internal/nudgequeue/store_test.go
++++ b/internal/nudgequeue/store_test.go
+@@ -108 +108,22 @@
++func TestTerminalizeBdStoreReadsOnlyToConfirmClose(t *testing.T) {
++	var ops []string
++	bd := beads.NewBdStore(t.TempDir(), func(_, _ string, args ...string) ([]byte, error) {
++		ops = append(ops, args[0])
++		if args[0] == "close" {
++			want := []string{"close", "--force", "--json", "--reason", canonicalCloseReason("injected"), "gc-123"}
++			if !reflect.DeepEqual(args, want) {
++				t.Errorf("close args = %q, want %q", args, want)
++			}
++		}
++		return []byte(`[{"id":"gc-123","status":"closed","metadata":{"close_reason":"nudge delivered via provider injection"}}]`), nil
++	})
++	st := NewStore(beads.NudgesStore{Store: bd})
++	if err := st.Terminalize(Item{BeadID: "gc-123"}, "injected", "", "", time.Now()); err != nil {
++		t.Fatal(err)
++	}
++	if got := strings.Join(ops, " "); got != "update close show" {
++		t.Fatalf("bd calls = %s, want update close show", got)
++	}
++}
++
+ // TestTerminalizeEmitsByteIdenticalWrites proves Terminalize stamps the exact
