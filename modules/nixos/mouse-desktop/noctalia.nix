@@ -106,7 +106,10 @@
       agents =
         flake.inputs.noctalia-agents.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
           {
-            patches = [ ./codex-agents.patch ];
+            patches = [
+              ../../../lib/noctalia-agents/codex-desktop.patch
+              ./codex-agents.patch
+            ];
             postPatch = "${config.programs.noctalia.package}/bin/noctalia plugins lint .";
           };
     };

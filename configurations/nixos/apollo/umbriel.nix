@@ -90,6 +90,10 @@ in
     home-manager.users.jake.programs.noctalia-agents.package =
       flake.inputs.noctalia-agents.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
         {
+          patches = [
+            ../../../lib/noctalia-agents/codex-desktop.patch
+            ../../../lib/noctalia-agents/desktop-cards.patch
+          ];
           postPatch = ''
             substituteInPlace bar.luau \
               --replace-fail '  local vertical = barWidget.isVertical()' \

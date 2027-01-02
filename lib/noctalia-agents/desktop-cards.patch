@@ -1,0 +1,20 @@
+--- a/panel.luau
++++ b/panel.luau
+@@ -131,2 +131,3 @@
+   }
++  if s.desktop then table.remove(actions, 1) end
+   for _, a in ipairs(actions) do a.props.opacity = (on or open) and 1 or 0.35 end
+@@ -188,3 +189,6 @@
+     onHover = hoverHandler(k),
+-    onClick = function() shared.focus(s); panel.close() end,
++    onClick = function()
++      if s.desktop then expanded[k] = not expanded[k]; render()
++      else shared.focus(s); panel.close() end
++    end,
+   }, {
+@@ -261,3 +265,4 @@
+     local _, s = cur()
+-    if s then shared.focus(s); panel.close() return end
++    if s and s.desktop then expanded[key(s)] = not expanded[key(s)]
++    elseif s then shared.focus(s); panel.close() return end
+   elseif chord == "space" then

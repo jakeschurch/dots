@@ -1,0 +1,102 @@
+--- a/scripts/codex.sh
++++ b/scripts/codex.sh
+@@ -2,3 +2,3 @@
+ # codex.sh CACHE_DIR [CODEX_HOME]: print {"sessions": [...], "limits": {...}|null} for every live
+-# Codex CLI process.
++# Codex CLI process and loaded app-server thread.
+ #
+@@ -32,4 +32,12 @@
+ # code-mode helper share the name but are not interactive sessions.
++desktop="$cache/codex-desktop.tsv"
++: > "$desktop"
+ procs=""
+-for pid in $(pgrep -x 'codex|\.codex-wrapped'); do
++for pid in $(pgrep -u "$(id -u)" -x 'codex|\.codex-wrapped'); do
++  # A single desktop server holds a rollout open per loaded thread, including helpers.
++  if [ "$(tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | sed -n '2p')" = app-server ]; then
++    find "/proc/$pid/fd" -lname "$home/sessions/*/rollout-*.jsonl" -printf '%l\n' 2>/dev/null |
++      sed -nE "s/^.*-([0-9a-f-]{36})\\.jsonl$/($pid,'\\1')/p" >> "$desktop"
++    continue
++  fi
+   case $(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null) in *app-server*|*code-mode-host*|*mcp-server*) continue ;; esac
+@@ -83,3 +91,13 @@
+ # ── per-session details ──────────────────────────────────────────────────────
+-threads=$(cut -f3 "$map" | sort -u | awk 'NF { printf "%s'\''%s'\''", (NR > 1 ? "," : ""), $1 }')
++live="$cache/codex-live.tsv"
++cp "$map" "$live"
++if [ -s "$desktop" ] && [ -f "$state" ]; then
++  # Match only user threads in this Codex home. Prefer CLI panes on overlap.
++  sql "$state" "WITH loaded(pid, thread) AS (VALUES $(paste -sd, "$desktop"))
++    SELECT pid, 'desktop', id FROM loaded JOIN threads ON id = thread
++    WHERE agent_path IS NULL AND NOT archived AND source IN ('vscode','cli')
++      AND coalesce(thread_source, 'user') = 'user' AND attached_thread_parent_id IS NULL;" |
++    awk -F'\t' 'FILENAME != "-" {seen[$3]=1; next} !seen[$3]++' "$map" - >> "$live"
++fi
++threads=$(cut -f3 "$live" | sort -u | awk 'NF { printf "%s'\''%s'\''", (NR > 1 ? "," : ""), $1 }')
+ meta="[]"
+@@ -91,2 +109,11 @@
+   [ -n "$meta" ] || meta="[]"
++fi
++
++# A large turn can push task_started outside the rollout tail.
++turns="{}"
++history="$home/thread_history_1.sqlite"
++if [ -s "$desktop" ] && [ -n "$threads" ] && [ -f "$history" ]; then
++  turns=$(sql "$history" "SELECT json_group_object(thread_id, status)
++    FROM thread_turns WHERE thread_id IN ($threads) AND rollout_ordinal = (
++      SELECT max(t.rollout_ordinal) FROM thread_turns t WHERE t.thread_id = thread_turns.thread_id);")
+ fi
+@@ -113,11 +140,15 @@
+   [ -n "$r" ] || continue
+-  env=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null)
+-  printf '{"pid":%s,"thread":"%s","pane":"%s","sock":"%s","tmuxPane":"%s"}\n' "$pid" "$thread" \
+-    "$(printf '%s\n' "$env" | sed -n 's/^WEZTERM_PANE=//p')" \
+-    "$(printf '%s\n' "$env" | sed -n 's/^WEZTERM_UNIX_SOCKET=//p')" \
+-    "$(printf '%s\n' "$env" | sed -n 's/^TMUX_PANE=//p')" >> "$cache/codex-live.jsonl"
++  if [ "$_st" = desktop ]; then
++    printf '{"pid":%s,"thread":"%s","desktop":true,"pane":"","sock":"","tmuxPane":""}\n' "$pid" "$thread" >> "$cache/codex-live.jsonl"
++  else
++    env=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null)
++    printf '{"pid":%s,"thread":"%s","pane":"%s","sock":"%s","tmuxPane":"%s"}\n' "$pid" "$thread" \
++      "$(printf '%s\n' "$env" | sed -n 's/^WEZTERM_PANE=//p')" \
++      "$(printf '%s\n' "$env" | sed -n 's/^WEZTERM_UNIX_SOCKET=//p')" \
++      "$(printf '%s\n' "$env" | sed -n 's/^TMUX_PANE=//p')" >> "$cache/codex-live.jsonl"
++  fi
+   printf '{"thread":"%s","d":%s}\n' "$thread" "$(details "$r")" >> "$cache/codex-details.jsonl"
+-done < "$map"
++done < "$live"
+
+-jq -nc --argjson meta "$meta" --slurpfile live "$cache/codex-live.jsonl" --slurpfile det "$cache/codex-details.jsonl" '
++jq -nc --argjson turns "${turns:-null}" --argjson meta "$meta" --slurpfile live "$cache/codex-live.jsonl" --slurpfile det "$cache/codex-details.jsonl" '
+   ($det | map({ (.thread): .d }) | add // {}) as $d
+@@ -129,3 +160,8 @@
+       tmuxPane: ($l.tmuxPane | if . == "" then null else . end)
+-    } + $x + { model: ($x.model // .model), effort: ($x.effort // .effort) } ]' > "$cache/codex-sessions.json"
++    } + $x + { model: ($x.model // .model), effort: ($x.effort // .effort) }
++    | if $l.desktop then .desktop = true | .mode = "Desktop"
++        | if $turns[.id] then .status = (if $turns[.id] == "inProgress" then "busy" else "idle" end)
++            | .aborted = ($turns[.id] | IN("interrupted", "failed"))
++          else . end
++      else . end ]' > "$cache/codex-sessions.json"
+
+--- a/service.luau
++++ b/service.luau
+@@ -71,4 +71,5 @@
+   for _, s in ipairs(sessions) do
+-    seen[s.pid] = true
+-    local t = tracked[provider][s.pid]
++    local key = s.desktop and s.id or s.pid
++    seen[key] = true
++    local t = tracked[provider][key]
+     if t then
+@@ -82,3 +83,3 @@
+       t = {}
+-      tracked[provider][s.pid] = t
++      tracked[provider][key] = t
+     end
+--- a/panel.luau
++++ b/panel.luau
+@@ -13,2 +13,2 @@
+
+-local function key(s) return `{s.provider}:{s.pid}` end
++local function key(s) return `{s.provider}:{s.desktop and s.id or s.pid}` end

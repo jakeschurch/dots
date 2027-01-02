@@ -5,7 +5,7 @@
 -description = "Claude Code and Codex sessions: status, context, plan usage, jump to the WezTerm pane, read the last message."
 -tags = ["bar", "panel", "service", "ai", "development", "productivity", "hyprland"]
 -dependencies = ["jq", "sqlite3", "curl", "wezterm", "hyprctl", "xdg-open"]
-+description = "Codex CLI sessions, status, context, plan usage and last message."
++description = "Codex desktop and CLI sessions, status, context, plan usage and last message."
 +tags = ["bar", "panel", "service", "ai", "development", "productivity"]
 +dependencies = ["xdg-open"]
 
