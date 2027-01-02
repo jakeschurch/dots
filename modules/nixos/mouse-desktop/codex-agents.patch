@@ -77,6 +77,15 @@
        function() expanded[k] = not expanded[k]; render() end, open and "secondary" or nil),
 -    cardAction(k, "file-text", "Open transcript", function() shared.openTranscript(s); panel.close() end),
      cardAction(k, "folder-open", "Open folder", function() shared.openFolder(s); panel.close() end),
+@@ -160,5 +157,5 @@
+   if s.mode then chips[#chips + 1] = chip("shield", s.mode) end
+-  if s.context then
+-    local p = math.min(1, s.context / shared.contextMax(s))
+-    chips[#chips + 1] = chip("stack-2", `{shared.tokens(s.context)} / {shared.tokens(shared.contextMax(s))}`,
++  if s.context and s.contextMax and s.contextMax > 0 then
++    local p = math.min(1, s.context / s.contextMax)
++    chips[#chips + 1] = chip("stack-2", `{shared.tokens(s.context)} / {shared.tokens(s.contextMax)}`,
+       ui.progress({ progress = p, width = 36, height = 4, fill = p > 0.8 and "error" or "primary" }))
 @@ -188,3 +185,3 @@
      onHover = hoverHandler(k),
 -    onClick = function() shared.focus(s); panel.close() end,
@@ -110,3 +119,14 @@
 -    local _, s = cur()
 -    if s then shared.openTranscript(s); panel.close() return end
    end
+--- a/shared.luau
++++ b/shared.luau
+@@ -73,8 +73,2 @@
+
+--- Context window for a session: Codex reports it; Claude doesn't, so use the setting.
+-function M.contextMax(s)
+-  if s.contextMax then return s.contextMax end
+-  return tonumber(noctalia.getConfig("claude_context_window")) or 1000000
+-end
+-
+ -- The window closest to its limit, for compact readouts.

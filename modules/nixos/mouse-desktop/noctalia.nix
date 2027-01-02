@@ -107,6 +107,7 @@
         flake.inputs.noctalia-agents.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs
           {
             patches = [ ./codex-agents.patch ];
+            postPatch = "${config.programs.noctalia.package}/bin/noctalia plugins lint .";
           };
     };
     environment.etc."xdg/noctalia/templates/umbriel-border.toml".text = ''
