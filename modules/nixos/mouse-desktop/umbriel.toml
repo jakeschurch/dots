@@ -15,6 +15,7 @@ mode = "stacking"
 "Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+L" = "spawn noctalia msg session lock"
+"Mod+S" = { action = "spawn noctalia msg screenshot-region", repeat = false }
 "Mod+V" = "spawn noctalia msg panel-toggle clipboard"
 "Mod+W" = { action = "spawn noctalia msg wallpaper-next", repeat = false }
 "Mod+Shift+R" = { action = "spawn umbriel msg config-reload; noctalia msg config-reload", repeat = false }

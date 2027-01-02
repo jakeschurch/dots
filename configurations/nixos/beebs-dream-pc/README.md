@@ -89,6 +89,7 @@ in Noctalia Settings → Location → Night Light.
 | Super+Up / Super+Shift+Up | Workspace overview / window spread |
 | Super+1–9 / Super+Shift+1–9 | Select a workspace / move the window and follow it |
 | Super+F / Super+L | Toggle fullscreen / lock |
+| Super+S | Drag to select a screenshot region. Press Esc to cancel. |
 | Super+V | Clipboard history |
 | Super+W | Next wallpaper in the selected folder |
 | Super+Shift+R | Reload Umbriel and Noctalia |
@@ -113,7 +114,7 @@ Use `/pan` to limit results to panels. These searches also work without a prefix
 | Sound, volume, microphone | Audio controls |
 | Wi-Fi, internet | Network controls |
 | Appearance, theme | Appearance settings |
-| Screenshot, snip | Select a region to capture |
+| Screenshot, snip | Select a region to capture, just like Super+S |
 | OCR, copy text | Select a region to copy its text to the clipboard |
 | Screen Toolkit, color picker, QR code | Screen Toolkit tools |
 

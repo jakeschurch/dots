@@ -206,6 +206,7 @@
     pamixer
     xauth
     ddcutil
+    jagex-launcher
     gdb # so `coredumpctl gdb <exe>` can walk crash cores (e.g. fish reader panics)
   ];
 
