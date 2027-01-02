@@ -316,29 +316,42 @@
 -		if err := s.store.Close(beadID); err != nil {
 +		// Avoid rereading the reason we just wrote while holding the queue lock.
 +		var err error
-+		if c, ok := s.store.Store.(interface{ CloseWithReason(string, string) error }); ok {
-+			err = c.CloseWithReason(beadID, update["close_reason"])
++		if c, ok := s.store.Store.(interface{ CloseNudge(string, string) error }); ok {
++			err = c.CloseNudge(beadID, update["close_reason"])
 +		} else {
 +			err = s.store.Close(beadID)
 +		}
 +		if err != nil {
---- a/internal/nudgequeue/store_test.go
-+++ b/internal/nudgequeue/store_test.go
-@@ -108 +108,22 @@
-+func TestTerminalizeBdStoreReadsOnlyToConfirmClose(t *testing.T) {
+--- a/cmd/gc/nudge_beads.go
++++ b/cmd/gc/nudge_beads.go
+@@ -100 +100,10 @@
++// CloseNudge uses the recorded reason only for a direct bd backend.
++// Other stores may have their own Close bookkeeping.
++func (s *beadPolicyStore) CloseNudge(id, reason string) error {
++	if bd, ok := s.Store.(*beads.BdStore); ok {
++		return bd.CloseWithReason(id, reason)
++	}
++	return s.Close(id)
++}
++
+ // nudgeFrontDoor wraps a strongly-typed nudges store as the nudge object's
+--- a/cmd/gc/cmd_nudge_test.go
++++ b/cmd/gc/cmd_nudge_test.go
+@@ -30 +30,22 @@
++func TestNudgePolicyStoreReadsOnlyToConfirmClose(t *testing.T) {
 +	var ops []string
 +	bd := beads.NewBdStore(t.TempDir(), func(_, _ string, args ...string) ([]byte, error) {
 +		ops = append(ops, args[0])
 +		if args[0] == "close" {
-+			want := []string{"close", "--force", "--json", "--reason", canonicalCloseReason("injected"), "gc-123"}
-+			if !reflect.DeepEqual(args, want) {
-+				t.Errorf("close args = %q, want %q", args, want)
++			want := "close --force --json --reason nudge delivered via provider injection gc-123"
++			if got := strings.Join(args, " "); got != want {
++				t.Errorf("bd %s, want %s", got, want)
 +			}
 +		}
 +		return []byte(`[{"id":"gc-123","status":"closed","metadata":{"close_reason":"nudge delivered via provider injection"}}]`), nil
 +	})
-+	st := NewStore(beads.NudgesStore{Store: bd})
-+	if err := st.Terminalize(Item{BeadID: "gc-123"}, "injected", "", "", time.Now()); err != nil {
++	store := beads.NudgesStore{Store: wrapStoreWithBeadPolicies(bd, nil)}
++	if err := markQueuedNudgeTerminal(store, queuedNudge{BeadID: "gc-123"}, "injected", "", "", time.Now()); err != nil {
 +		t.Fatal(err)
 +	}
 +	if got := strings.Join(ops, " "); got != "update close show" {
@@ -346,4 +359,4 @@
 +	}
 +}
 +
- // TestTerminalizeEmitsByteIdenticalWrites proves Terminalize stamps the exact
+ func intPtrNudge(n int) *int { return &n }
