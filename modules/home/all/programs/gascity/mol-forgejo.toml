@@ -15,6 +15,9 @@ id = "publish"
 title = "Implement and publish one Forgejo PR"
 metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
 description = """
+Before any Git command in a shared checkout, set GIT_OPTIONAL_LOCKS=0
+for each invocation, including the first `rtk env GIT_OPTIONAL_LOCKS=0 git status`.
+Keep shared checkouts read-only. Use a private clone for fetches and writes.
 Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
 verify your claim is in_progress under your nonempty GC_SESSION_ID, without
 an alias. Stop and escalate a mismatch. Read the owning AGENTS.md.
@@ -64,6 +67,9 @@ title = "Review correctness and recovery independently"
 needs = ["publish"]
 metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
 description = """
+Before any Git command in a shared checkout, set GIT_OPTIONAL_LOCKS=0
+for each invocation, including the first `rtk env GIT_OPTIONAL_LOCKS=0 git status`.
+Keep shared checkouts read-only. Use a private clone for fetches and writes.
 Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
 verify your claim is in_progress under your nonempty GC_SESSION_ID, without
 an alias. Stop and escalate a mismatch.
@@ -94,6 +100,9 @@ title = "Review quality and service boundaries independently"
 needs = ["publish"]
 metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
 description = """
+Before any Git command in a shared checkout, set GIT_OPTIONAL_LOCKS=0
+for each invocation, including the first `rtk env GIT_OPTIONAL_LOCKS=0 git status`.
+Keep shared checkouts read-only. Use a private clone for fetches and writes.
 Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
 verify your claim is in_progress under your nonempty GC_SESSION_ID, without
 an alias. Stop and escalate a mismatch.
@@ -125,6 +134,9 @@ title = "Verify approvals, merge through Forgejo and confirm the landed revision
 needs = ["correctness", "quality"]
 metadata = { "gc.scope_ref" = "delivery", "gc.scope_role" = "member", "gc.on_fail" = "abort_scope" }
 description = """
+Before any Git command in a shared checkout, set GIT_OPTIONAL_LOCKS=0
+for each invocation, including the first `rtk env GIT_OPTIONAL_LOCKS=0 git status`.
+Keep shared checkouts read-only. Use a private clone for fetches and writes.
 Use rtk and $ponytail:ponytail full in the owning rig. Before any writes
 verify your claim is in_progress under your nonempty GC_SESSION_ID, without
 an alias. Stop and escalate a mismatch. Read the owning AGENTS.md.

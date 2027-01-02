@@ -63,6 +63,8 @@ name = "control-dispatcher"
         assert workers == ready, (name, workers)
         bead = graph[name]
         brief = bead["description"]
+        assert brief.startswith("Before any Git command in a shared checkout")
+        assert "GIT_OPTIONAL_LOCKS=0" in brief.split("Before Git fetch", 1)[0]
         assert "Before Git fetch" in brief
         assert "gc convoy status " in brief and "{{convoy_id}}" not in brief
         assert "gc bd show <delivery-id>" in brief
