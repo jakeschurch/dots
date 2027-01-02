@@ -30,7 +30,7 @@ def check(plugin, home):
             (
                 thread,
                 str(path),
-                name,
+                name * 40000 if name == "idle" else name,
                 "subagent" if name == "guardian" else "vscode",
                 name == "archived",
             ),
@@ -69,7 +69,7 @@ def check(plugin, home):
             assert poll() == [
                 ("busy", "Desktop", "busy"),
                 ("duplicate", None, "idle"),
-                ("idle", "Desktop", "idle"),
+                ("idle" * 30, "Desktop", "idle"),
             ]
         assert poll() == [("duplicate", None, "idle")]
     assert poll() == []

@@ -46,7 +46,7 @@
 +    FROM thread_turns WHERE thread_id IN ($threads) AND rollout_ordinal = (
 +      SELECT max(t.rollout_ordinal) FROM thread_turns t WHERE t.thread_id = thread_turns.thread_id);")
  fi
-@@ -113,11 +140,15 @@
+@@ -113,11 +140,17 @@
    [ -n "$r" ] || continue
 -  env=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null)
 -  printf '{"pid":%s,"thread":"%s","pane":"%s","sock":"%s","tmuxPane":"%s"}\n' "$pid" "$thread" \
@@ -67,9 +67,11 @@
 +done < "$live"
 
 -jq -nc --argjson meta "$meta" --slurpfile live "$cache/codex-live.jsonl" --slurpfile det "$cache/codex-details.jsonl" '
-+jq -nc --argjson turns "${turns:-null}" --argjson meta "$meta" --slurpfile live "$cache/codex-live.jsonl" --slurpfile det "$cache/codex-details.jsonl" '
++# Keep titles and prompts out of process arguments and avoid the argument size limit.
++printf '%s\n%s\n' "$meta" "${turns:-null}" | jq -nc --slurpfile live "$cache/codex-live.jsonl" --slurpfile det "$cache/codex-details.jsonl" '
++  input as $meta | input as $turns |
    ($det | map({ (.thread): .d }) | add // {}) as $d
-@@ -129,3 +160,8 @@
+@@ -129,3 +162,8 @@
        tmuxPane: ($l.tmuxPane | if . == "" then null else . end)
 -    } + $x + { model: ($x.model // .model), effort: ($x.effort // .effort) } ]' > "$cache/codex-sessions.json"
 +    } + $x + { model: ($x.model // .model), effort: ($x.effort // .effort) }
