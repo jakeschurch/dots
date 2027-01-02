@@ -13,7 +13,7 @@
 -for pid in $(pgrep -x 'codex|\.codex-wrapped'); do
 +for pid in $(pgrep -u "$(id -u)" -x 'codex|\.codex-wrapped'); do
 +  # A single desktop server holds a rollout open per loaded thread, including helpers.
-+  if [ "$(tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null | sed -n '2p')" = app-server ]; then
++  if grep -zFxq app-server "/proc/$pid/cmdline" 2>/dev/null; then
 +    find "/proc/$pid/fd" -lname "$home/sessions/*/rollout-*.jsonl" -printf '%l\n' 2>/dev/null |
 +      sed -nE "s/^.*-([0-9a-f-]{36})\\.jsonl$/($pid,'\\1')/p" >> "$desktop"
 +    continue

@@ -59,7 +59,7 @@ def check(plugin, home):
         start = Path(f"/proc/{cli.pid}/stat").read_text().split()[21]
         (cache / "codex-map.tsv").write_text(f"{cli.pid}\t{start}\t{thread}\t1\n")
         with subprocess.Popen(
-            [binary, "app-server"],
+            [binary, "-B", "-s", "app-server"],
             cwd=home,
             stdin=subprocess.PIPE,
             pass_fds=[f.fileno() for f in files],
